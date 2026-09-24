@@ -1,0 +1,150 @@
+// Review Watcher rules — pure functions, no I/O (easy to test and to change).
+//
+// A review gets an alert when it is serious enough for someone to act on:
+//   critical: food-safety words (food poisoning, cockroach, hair, raw, expired …) in any language we see
+//   high:     rating <= 2, or a negative review about FOOD_QUALITY / CLEANLINESS
+// Everything else is stored (for trends) but not alerted.
+
+export const CATEGORIES = ['FOOD_QUALITY', 'SERVICE', 'DELIVERY', 'PRICE', 'CLEANLINESS', 'OTHER'];
+
+// Lower-case substrings. English + Malay + common Manglish spellings.
+export const FOOD_SAFETY_WORDS = [
+  'food poisoning', 'poisoning', 'keracunan', 'sakit perut', 'stomach ache', 'stomachache', 'diarrh', 'cirit',
+  'muntah', 'vomit', 'cockroach', 'lipas', 'insect', 'serangga', 'ulat', 'worm', 'fly in', 'lalat',
+  'hair in', 'rambut', 'plastic', 'plastik', 'raw', 'mentah', 'undercooked', 'tak masak', 'expired', 'basi',
+  'spoiled', 'spoilt', 'rotten', 'busuk', 'mould', 'mold', 'kulat', 'allergy', 'allergic', 'alergi',
+];
+
+// Worth noting in the alert, but not a safety issue on their own.
+export const WATCH_WORDS = [
+  'wrong order', 'salah order', 'missing', 'tertinggal', 'tak sampai', 'never arrived', 'not delivered',
+  'refund', 'scam', 'tipu', 'rude', 'kurang ajar', 'cold', 'sejuk', 'late', 'lambat', 'dirty', 'kotor',
+];
+
+export const SUGGESTED_FIX = {
+  FOOD_QUALITY: 'Review prep & holding times with the kitchen; spot-check pizzas before dispatch.',
+  SERVICE: 'Coach front-of-house on greeting and complaint handling; check staffing at peak hours.',
+  DELIVERY: 'Check rider handover times and packaging; review delivery-platform prep time settings.',
+  PRICE: 'Check promo/price display on platforms matches POS; consider value bundles.',
+  CLEANLINESS: 'Run a cleanliness audit (dining area, washroom, kitchen) and tighten the closing checklist.',
+  OTHER: 'Read the reviews in detail; check order accuracy (wrong/missing items).',
+};
+
+const SENTIMENTS = ['positive', 'neutral', 'negative'];
+
+export function sentimentFromRating(rating) {
+  if (rating == null) return null;
+  const r = Number(rating);
+  return r >= 4 ? 'positive' : r <= 2 ? 'negative' : 'neutral';
+}
+
+// A word counts only where it STARTS a word ("raw" matches "raw pizza" but not "strawberry";
+// "diarrh" still matches "diarrhea"). Letters of any script count as word characters.
+const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const findWords = (text, words) => {
+  const t = String(text || '').toLowerCase();
+  return words.filter((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(w)}`, 'u').test(t));
+};
+
+/**
+ * Turn a review + model output into the review_classifications row (+ alert decision).
+ * review: { id, rating, comment, platform }
+ * model:  { categories: string[], sentiment?: string } | null (null = no text to classify)
+ */
+export function decide(review, model) {
+  const hasText = Boolean(String(review.comment || '').trim());
+  const categories = hasText ? (model?.categories || []).filter((c) => CATEGORIES.includes(c)) : [];
+  let sentiment = SENTIMENTS.includes(model?.sentiment) ? model.sentiment : null;
+  if (!sentiment) sentiment = sentimentFromRating(review.rating) || 'neutral';
+
+  const safety = findWords(review.comment, FOOD_SAFETY_WORDS);
+  const watch = findWords(review.comment, WATCH_WORDS);
+  const rating = review.rating == null ? null : Number(review.rating);
+  const lowRating = rating != null && rating <= 2;
+  const negativeCore = sentiment === 'negative' && categories.some((c) => c === 'FOOD_QUALITY' || c === 'CLEANLINESS');
+
+  const severity = safety.length ? 'critical' : lowRating || negativeCore ? 'high' : null;
+
+  // Who should follow up (recommendation shown in the alert text; ops is always told)
+  const route = [];
+  if (severity) route.push('Ops');
+  if (severity && (lowRating || sentiment === 'negative')) route.push('CS follow-up');
+  if (severity && sentiment === 'negative' && categories.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE')) route.push('Menu review');
+
+  const why = [];
+  if (rating != null) why.push(`${rating}★`);
+  why.push(sentiment);
+  if (categories.length) why.push(categories.join(', '));
+  if (safety.length) why.push(`food-safety words: ${safety.join(', ')}`);
+  else if (watch.length) why.push(`mentions: ${watch.join(', ')}`);
+  if (route.length) why.push(`→ ${route.join(', ')}`);
+
+  return {
+    row: {
+      review_id: review.id,
+      categories,
+      sentiment,
+      flagged_items: [...safety, ...watch],
+      summary_reason: why.join(' · '),
+      requires_alert: Boolean(severity),
+    },
+    severity,
+  };
+}
+
+// ---------- weekly trends ----------
+const MIN = 60 * 1000;
+const DAY = 24 * 60 * MIN;
+const TZ = 8 * 60 * MIN; // MYT / SGT
+
+const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+// Last complete Monday–Sunday week in MYT, relative to `now`.
+export function lastWeek(now = Date.now()) {
+  const local = new Date(now + TZ);
+  const dow = (local.getUTCDay() + 6) % 7; // Mon=0 … Sun=6
+  const todayStartLocal = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  const thisMonLocal = todayStartLocal - dow * DAY;
+  const startLocal = thisMonLocal - 7 * DAY;
+  return {
+    week_start_date: ymd(startLocal),
+    week_end_date: ymd(startLocal + 6 * DAY),
+    fromIso: new Date(startLocal - TZ).toISOString(), // inclusive, UTC
+    toIso: new Date(thisMonLocal - TZ).toISOString(), // exclusive, UTC
+  };
+}
+
+const isComplaint = (r) => r.sentiment === 'negative' || (r.rating != null && Number(r.rating) <= 2);
+
+/**
+ * rows: [{ outlet_id, rating, categories: [], sentiment }]  (one per classified review in the week)
+ * returns weekly_outlet_trends rows (one per outlet with at least one review)
+ */
+export function weeklyTrends(rows, week) {
+  const by = new Map();
+  for (const r of rows) {
+    if (!by.has(r.outlet_id)) by.set(r.outlet_id, []);
+    by.get(r.outlet_id).push(r);
+  }
+  const out = [];
+  for (const [outlet_id, list] of by) {
+    const rated = list.filter((r) => r.rating != null);
+    const count = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
+    for (const r of list) if (isComplaint(r)) for (const c of r.categories || []) if (c in count) count[c] += 1;
+    const top = CATEGORIES.reduce((best, c) => (count[c] > (best ? count[best] : 0) ? c : best), null);
+    out.push({
+      outlet_id,
+      week_start_date: week.week_start_date,
+      week_end_date: week.week_end_date,
+      total_reviews: list.length,
+      average_rating: rated.length ? Math.round((rated.reduce((s, r) => s + Number(r.rating), 0) / rated.length) * 100) / 100 : null,
+      food_quality_complaints: count.FOOD_QUALITY,
+      service_complaints: count.SERVICE,
+      delivery_complaints: count.DELIVERY,
+      cleanliness_complaints: count.CLEANLINESS,
+      top_complaint_driver: top,
+      suggested_fix: top ? SUGGESTED_FIX[top] : null,
+    });
+  }
+  return out;
+}
