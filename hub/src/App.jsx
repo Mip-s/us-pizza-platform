@@ -5,6 +5,7 @@ import Hub from './pages/Hub.jsx';
 import ModulePage from './pages/ModulePage.jsx';
 import Login from './pages/Login.jsx';
 import NoAccess from './pages/NoAccess.jsx';
+import ChangePassword from './pages/ChangePassword.jsx';
 
 // Whole hub is behind login. What each role sees: HUB_ROLES / HOD_ROLES (auth.jsx), allowedRoles (modules.jsx).
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Hub />} />
+        <Route path="account/password" element={<ChangePassword />} />
         <Route path=":moduleKey" element={<ModulePage />} />
       </Route>
     </Routes>

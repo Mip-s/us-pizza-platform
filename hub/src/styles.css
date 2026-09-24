@@ -201,3 +201,11 @@ section + section { margin-top: 48px; }
 .outlet-table { table-layout: fixed; }
 .outlet-table th:first-child { width: 30%; }
 .outlet-table tbody th { overflow: hidden; text-overflow: ellipsis; }
+
+/* Account / change password */
+.account-wrap { display: grid; place-items: start center; padding: 8px 0 24px; }
+.account-card { max-width: 420px; }
+.field-hint { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.form-success { color: #1c7d5b; background: #eafbf3; border: 1px solid #bfe9d5; border-radius: 10px; font-size: 13px; margin-bottom: 4px; padding: 10px 12px; }
+.as-link { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
+.account-link { text-decoration: none; display: inline-block; }

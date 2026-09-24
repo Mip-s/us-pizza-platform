@@ -25,6 +25,7 @@ npm run deploy     # build + deploy to Cloudflare
 | `src/auth.jsx` | Login state + role check: `HUB_ROLES` (who can sign in), `HOD_ROLES` (who sees outlet health) |
 | `src/supabase.js` | Supabase client (public URL + publishable key only) |
 | `src/pages/Login.jsx`, `NoAccess.jsx` | Sign-in and no-access screens |
+| `src/pages/ChangePassword.jsx` | `/account/password`: signed-in user changes own password (checks current one first) |
 | `src/modules.jsx` | The list of dashboards. Set `url` when one goes live. |
 | `src/pages/Hub.jsx` | Home: HOD Operations panel, then the dashboard cards |
 | `src/components/HodPanel.jsx` | HOD Operations: red/amber/green per outlet, needs-attention list, outlets by region + search |
@@ -55,7 +56,7 @@ only in Cloudflare Worker secrets, for future `/api` endpoints.
 |---|---|---|---|
 | HOD outlet health | all outlets | – | – |
 | POS Uptime Monitor | ✓ | ✓ | ✓ |
-| Review Watcher | ✓ | ✓ | – |
+| Review Watcher | ✓ | ✓ | ✓ |
 | Maintenance Tracker | ✓ | ✓ | ✓ |
 | GRN & Stock Chaser | ✓ | ✓ | ✓ |
 
