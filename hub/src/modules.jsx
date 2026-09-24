@@ -14,7 +14,7 @@ export const MODULES = [
     key: 'uptime',
     name: 'POS Uptime Monitor',
     desc: 'Live POS, KDS, kiosk and ODS status for every outlet, with downtime alerts.',
-    url: 'https://uptime-us-pizza-dashboard.fazdagroll.workers.dev',
+    url: '/uptime', // served inside the hub (forwarded to the uptime Worker)
     allowedRoles: null,
     icon: <Icon><path d="M3 12h4l3-8 4 16 3-8h4" /></Icon>,
   },

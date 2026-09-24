@@ -6,7 +6,7 @@ see depends on your role.
 
 | Module | Status |
 |---|---|
-| POS Uptime Monitor | Live → links to the uptime Worker |
+| POS Uptime Monitor | Live at `/uptime` (served by the uptime Worker through a service binding) |
 | Review Watcher | Coming soon (placeholder at `/review`) |
 | Maintenance Tracker | Coming soon (`/maintenance`) |
 | GRN & Stock Chaser | Coming soon (`/grn`) |
@@ -32,7 +32,7 @@ npm run deploy     # build + deploy to Cloudflare
 | `src/pages/ModulePage.jsx` | "Coming soon" page / redirect for live modules |
 | `src/components/` | Layout (header/footer), ModuleCard |
 | `src/styles.css` | Styles (same palette as the uptime dashboard) |
-| `static/` | Logo + manifest, copied to the site root |
+| `static/` | Logo, manifest and `sw.js` (the one service worker for the whole site: push alerts) |
 | `worker/index.js` | Worker: `/api/health`, `/api/hod`, everything else → app |
 | `wrangler.jsonc` | Cloudflare config |
 
@@ -61,3 +61,9 @@ only in Cloudflare Worker secrets, for future `/api` endpoints.
 
 Change cards with `allowedRoles` in `src/modules.jsx`; outlet health with `HOD_ROLES` in both
 `src/auth.jsx` and `worker/hod.js`. Accounts with no role in `profiles` get "No access".
+
+## One site, several Workers
+`/uptime/*` is forwarded to the **uptime-us-pizza-dashboard** Worker (`services` binding in
+`wrangler.jsonc`). Both apps are on one site, so they share the Supabase login and the single
+service worker (`static/sw.js`, keep identical to the uptime repo's `public/sw.js`).
+Future dashboards can be mounted the same way (`/maintenance`, `/review`, `/grn`).

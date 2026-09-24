@@ -9,8 +9,10 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/uptime", "/uptime/*"]
   },
+  // /uptime/* is served by the POS Uptime Monitor Worker (its own repo), forwarded internally.
+  "services": [{ "binding": "UPTIME", "service": "uptime-us-pizza-dashboard" }],
   // Read-only use of the uptime monitor's live state (same database as uptime-us-pizza-dashboard)
   "d1_databases": [
     {

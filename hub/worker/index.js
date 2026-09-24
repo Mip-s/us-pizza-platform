@@ -1,6 +1,7 @@
 // US Pizza Operations hub — Worker
 //   /api/health     -> simple check
-//   /api/hod        -> HOD Operations outlet health (operations team only)
+//   /api/hod        -> HOD Operations outlet health
+//   /uptime, /uptime/* -> POS Uptime Monitor Worker (service binding UPTIME), same site = shared login
 //   everything else -> the React app (./dist)
 
 import { handleHod } from './hod.js';
@@ -11,6 +12,9 @@ const json = (obj, status = 200) =>
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+
+    // Mounted dashboards: forwarded as-is; the uptime Worker strips the /uptime prefix itself.
+    if (pathname === '/uptime' || pathname.startsWith('/uptime/')) return env.UPTIME.fetch(request);
 
     try {
       if (pathname === '/api/health') return json({ ok: true });
