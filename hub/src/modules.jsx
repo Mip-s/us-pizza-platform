@@ -23,7 +23,7 @@ export const MODULES = [
     name: 'Review Watcher',
     desc: 'Customer reviews from every platform, auto-categorised with complaint alerts and weekly trends.',
     url: null,
-    allowedRoles: ['operations_team', 'area_manager'],
+    allowedRoles: null,
     icon: <Icon><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></Icon>,
   },
   {
