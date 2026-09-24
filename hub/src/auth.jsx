@@ -1,0 +1,55 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { supabase } from './supabase.js';
+
+// Roles allowed into the hub. Add 'area_manager' / 'outlet_manager' here to open it up later.
+export const HUB_ROLES = ['operations_team'];
+
+export const ROLE_LABELS = {
+  operations_team: 'Operations Team',
+  area_manager: 'Area Manager',
+  outlet_manager: 'Outlet Manager',
+};
+
+const AuthContext = createContext(null);
+export const useAuth = () => useContext(AuthContext);
+
+// status: 'loading' | 'signed_out' | 'denied' | 'ready'
+export function AuthProvider({ children }) {
+  const [state, setState] = useState({ status: 'loading', user: null, profile: null });
+
+  const loadProfile = useCallback(async (session) => {
+    if (!session) {
+      setState({ status: 'signed_out', user: null, profile: null });
+      return;
+    }
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('full_name, role')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+    if (error) console.error('profile load failed:', error.message);
+    const profile = data || null;
+    setState({
+      status: profile && HUB_ROLES.includes(profile.role) ? 'ready' : 'denied',
+      user: session.user,
+      profile,
+    });
+  }, []);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => loadProfile(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // Token refreshes don't change who is signed in; skip re-checking the profile.
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        // Defer: Supabase recommends not awaiting other calls inside this callback.
+        setTimeout(() => loadProfile(session), 0);
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadProfile]);
+
+  const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password });
+  const signOut = () => supabase.auth.signOut();
+
+  return <AuthContext.Provider value={{ ...state, signIn, signOut }}>{children}</AuthContext.Provider>;
+}

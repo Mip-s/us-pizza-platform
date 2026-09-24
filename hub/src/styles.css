@@ -26,8 +26,9 @@ body {
 }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 42px 20px 64px; }
 
-.hub-header { display: flex; align-items: center; gap: 18px; margin-bottom: 44px; }
-.hub-header img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; box-shadow: 0 8px 20px #203a6424; }
+.hub-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 44px; }
+.brand { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.brand img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; box-shadow: 0 8px 20px #203a6424; }
 .eyebrow { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 8px; }
 h1 { font-size: clamp(30px, 5vw, 46px); letter-spacing: -.05em; line-height: 1; margin: 0; }
 h1 span { color: var(--accent); }
@@ -69,3 +70,31 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
 
 main { display: block; }
 
+
+/* Signed-in user (same look as the uptime dashboard) */
+.user-badge { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: 0 8px 24px #203a6410; max-width: 100%; }
+.user-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; color: white; background: linear-gradient(135deg, var(--blue), var(--ink)); border-radius: 10px; font-weight: 800; font-size: 15px; }
+.user-text { min-width: 0; }
+.user-text strong, .user-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-text strong { font-size: 13px; }
+.user-text small { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.logout-button { color: #65738a; background: #f1f4fa; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 700; padding: 8px 12px; margin-left: 6px; flex: 0 0 auto; transition: .15s ease; }
+.logout-button:hover { color: #bd3446; background: #fff0f1; border-color: #f3c6cc; }
+
+/* Login / no-access */
+.boot { min-height: 100vh; }
+.login-shell { display: grid; place-items: center; min-height: calc(100vh - 5px); padding: 24px 16px; }
+.login-card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 20px 44px #203a6418; padding: 32px 28px; }
+.login-logo { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; box-shadow: 0 8px 20px #203a6424; margin-bottom: 18px; }
+.login-title { font-size: 28px; letter-spacing: -.04em; margin: 0 0 6px; }
+.login-title span { color: var(--accent); }
+.login-subtitle { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 22px; overflow-wrap: anywhere; }
+.login-label { display: block; color: var(--ink); font-size: 12px; font-weight: 700; margin: 14px 0 6px; }
+.login-input { width: 100%; color: var(--ink); background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; padding: 11px 12px; transition: .15s ease; }
+.login-input:focus { outline: none; border-color: var(--blue); background: white; box-shadow: 0 0 0 3px #1f3a9324; }
+.login-button { display: block; width: 100%; color: white; background: var(--ink); border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 700; margin-top: 22px; padding: 12px; text-align: center; text-decoration: none; transition: .15s ease; }
+.login-button:hover:not(:disabled) { background: #9c0d24; }
+.login-button:disabled { opacity: .6; cursor: default; }
+.login-error { color: #bd3446; background: #fff0f1; border: 1px solid #f3c6cc; border-radius: 10px; font-size: 13px; margin-bottom: 4px; padding: 10px 12px; }
+.secondary-button { display: block; width: 100%; color: #65738a; background: #f1f4fa; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 700; margin-top: 10px; padding: 11px; }
+.secondary-button:hover { color: #bd3446; background: #fff0f1; border-color: #f3c6cc; }

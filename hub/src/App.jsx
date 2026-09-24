@@ -1,10 +1,19 @@
 import { Routes, Route } from 'react-router-dom';
+import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import Hub from './pages/Hub.jsx';
 import ModulePage from './pages/ModulePage.jsx';
+import Login from './pages/Login.jsx';
+import NoAccess from './pages/NoAccess.jsx';
 
-// Later: wrap these routes in an auth guard (Supabase login) and add a /login route.
+// Whole hub is behind login: operations team only (see HUB_ROLES in auth.jsx).
 export default function App() {
+  const { status } = useAuth();
+
+  if (status === 'loading') return <div className="boot" aria-busy="true" />;
+  if (status === 'signed_out') return <Login />;
+  if (status === 'denied') return <NoAccess />;
+
   return (
     <Routes>
       <Route element={<Layout />}>
