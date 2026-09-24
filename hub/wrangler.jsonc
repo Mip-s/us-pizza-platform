@@ -1,0 +1,17 @@
+// US Pizza Operations hub — React app (./dist) served by a Cloudflare Worker.
+// Deploy: npm run deploy   (builds, then uploads)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "us-pizza-operations",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  }
+  // Later, for metrics: bind the uptime monitor's D1 database here, e.g.
+  // "d1_databases": [{ "binding": "UPTIME_DB", "database_name": "us-pizza-monitoring",
+  //                    "database_id": "2d96bd1e-fb42-4209-aff8-9ce8de35ffec" }]
+}

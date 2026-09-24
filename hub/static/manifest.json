@@ -1,0 +1,9 @@
+{
+  "name": "US Pizza Operations",
+  "short_name": "US Pizza Ops",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#14203f",
+  "icons": [{ "src": "/logo.jpeg", "sizes": "447x447", "type": "image/jpeg" }]
+}

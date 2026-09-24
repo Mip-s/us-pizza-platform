@@ -1,0 +1,71 @@
+/* US Pizza Operations hub — same palette as the uptime dashboard */
+:root {
+  --ink: #14203f;
+  --muted: #6b7690;
+  --line: #e3e7f0;
+  --surface: #ffffff;
+  --bg: #f5f6fa;
+  --accent: #c8102e;
+  --accent-light: #fdeef1;
+  --blue: #1f3a93;
+  --blue-light: #ebeffb;
+  --green: #1c7d5b;
+  --green-light: #eafbf3;
+  --green-dot: #2caf82;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: radial-gradient(circle at 85% -10%, #fdeef1 0, transparent 35%),
+              radial-gradient(circle at 5% 0%, #ebeffb 0, transparent 40%), var(--bg);
+  min-height: 100vh;
+  border-top: 5px solid;
+  border-image: linear-gradient(90deg, var(--accent) 0 33%, #ffffff 33% 66%, var(--blue) 66% 100%) 1;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 42px 20px 64px; }
+
+.hub-header { display: flex; align-items: center; gap: 18px; margin-bottom: 44px; }
+.hub-header img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; box-shadow: 0 8px 20px #203a6424; }
+.eyebrow { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 8px; }
+h1 { font-size: clamp(30px, 5vw, 46px); letter-spacing: -.05em; line-height: 1; margin: 0; }
+h1 span { color: var(--accent); }
+
+.grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+.card {
+  display: flex; flex-direction: column; gap: 14px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 22px; text-decoration: none; color: inherit;
+  box-shadow: 0 8px 24px #203a6410;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.card:hover { transform: translateY(-2px); border-color: #aebbe6; box-shadow: 0 14px 30px #203a641c; }
+.card:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--blue-light); color: var(--blue); }
+.icon svg { width: 22px; height: 22px; }
+.badge { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 5px 10px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.badge.live { color: var(--green); background: var(--green-light); }
+.badge.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green-dot); }
+.badge.soon { color: var(--muted); background: #f1f4fa; }
+.card h2 { font-size: 19px; letter-spacing: -.02em; margin: 0; }
+.card p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; flex: 1; }
+.open { font-size: 13px; font-weight: 800; color: var(--blue); }
+.card.is-soon .icon { background: #f1f4fa; color: var(--muted); }
+.card.is-soon .open { color: var(--muted); }
+
+/* Placeholder page */
+.soon-page { text-align: center; padding: 60px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 24px #203a6410; }
+.soon-page .icon { margin: 0 auto 18px; width: 60px; height: 60px; border-radius: 16px; }
+.soon-page .icon svg { width: 28px; height: 28px; }
+.soon-page h2 { font-size: 26px; letter-spacing: -.03em; margin: 0 0 10px; }
+.soon-page p { color: var(--muted); margin: 0 auto 26px; max-width: 420px; line-height: 1.5; }
+.back { display: inline-block; color: #fff; background: var(--blue); border-radius: 10px; padding: 11px 18px; font-weight: 700; font-size: 14px; text-decoration: none; }
+.back:hover { background: #16295e; }
+
+footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: center; }
+
+main { display: block; }
+
