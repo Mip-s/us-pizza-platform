@@ -1,37 +1,46 @@
 // Review Watcher — Cloudflare Worker
 //
 // Reviews are inserted into Supabase (review_watcher.reviews) by whatever ingests them.
-// This Worker does the rest, replacing the old Supabase trigger + classify-review Edge Function:
+// This Worker does the rest (replacing the old Supabase trigger + classify-review Edge Function):
 //
 //   cron */5 * * * *   classify new reviews (Modal: category + sentiment) -> review_classifications
-//                      serious ones -> review_alerts + push to ops / outlet + area managers
+//                      serious ones -> review_alerts + same-day push (outlet / CS / HOD by severity)
 //   cron 0 17 * * SUN  (Mon 01:00 MYT) last week's numbers -> weekly_outlet_trends
-//   GET /api/health    simple check
+//
+// Web (mounted in the Operations hub at /review, which forwards /review/* here):
+//   GET  /api/health
+//   GET  /api/data?days=30        reviews, open alerts, weekly trends for the signed-in user's outlets
+//   POST /api/alerts/:id          acknowledge / resolve an alert (+ note)
+//   everything else               the dashboard page (./dist)
 
-import { classifyPending } from './classify.js';
-import { buildWeeklyTrends } from './trends.js';
+import { runScheduled } from './jobs.js';
+import { handleData, handleAlertUpdate } from './api.js';
 
+// Note: this entry file may only export the handlers (the Workers runtime rejects other exports).
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
 
-export const WEEKLY_CRON = '0 17 * * SUN';
-
-export async function runScheduled(cron, env) {
-  if (cron === WEEKLY_CRON) {
-    const r = await buildWeeklyTrends(env);
-    console.log(`weekly trends ${r.week}: ${r.outlets} outlet(s), ${r.reviews} review(s)`);
-    return r;
-  }
-  const r = await classifyPending(env);
-  if (r.classified) console.log(`classified ${r.classified}, alerts ${r.alerts}, pushed ${r.pushed}`);
-  return r;
-}
-
 export default {
-  async fetch(request) {
-    const { pathname } = new URL(request.url);
-    if (pathname === '/api/health') return json({ ok: true });
-    return json({ error: 'not found' }, 404);
+  async fetch(request, env) {
+    // The app is built under /review and the hub forwards /review/* here: strip the prefix.
+    const url = new URL(request.url);
+    if (url.pathname === '/review' || url.pathname.startsWith('/review/')) {
+      url.pathname = url.pathname.slice('/review'.length) || '/';
+      request = new Request(url, request);
+    }
+    const { pathname } = url;
+
+    try {
+      if (pathname === '/api/health') return json({ ok: true });
+      if (pathname === '/api/data' && request.method === 'GET') return await handleData(request, env);
+      const m = pathname.match(/^\/api\/alerts\/([0-9a-f-]{36})$/);
+      if (m && request.method === 'POST') return await handleAlertUpdate(request, env, m[1]);
+    } catch (err) {
+      console.error(`${pathname} failed:`, err.stack || err.message);
+      return json({ error: 'internal error' }, 500);
+    }
+    if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
+    return env.ASSETS.fetch(request);
   },
 
   async scheduled(event, env, ctx) {

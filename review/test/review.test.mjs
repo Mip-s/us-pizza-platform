@@ -4,7 +4,7 @@ import { decide, lastWeek, weeklyTrends, sentimentFromRating } from '../worker/r
 import { classifyPending } from '../worker/classify.js';
 import { buildWeeklyTrends } from '../worker/trends.js';
 import { pushText } from '../worker/push.js';
-import { runScheduled, WEEKLY_CRON } from '../worker/index.js';
+import { runScheduled, WEEKLY_CRON } from '../worker/jobs.js';
 
 // ---------------- rules ----------------
 test('food-safety words -> critical alert, even with a good rating', () => {
@@ -16,7 +16,14 @@ test('food-safety words -> critical alert, even with a good rating', () => {
   assert.equal(row.requires_alert, true);
   assert.deepEqual(row.flagged_items, ['rambut']);
   assert.match(row.summary_reason, /food-safety words: rambut/);
-  assert.match(row.summary_reason, /Ops, CS follow-up, Menu review/);
+  assert.match(row.summary_reason, /→ Outlet, CS, HOD, Menu review/);
+});
+
+test('routing: critical -> outlet+CS+HOD, low-star with comment -> outlet+CS, negative food -> outlet', () => {
+  assert.deepEqual(decide({ id: 1, rating: 5, comment: 'ada lipas' }, { categories: [], sentiment: 'negative' }).route, ['outlet', 'cs', 'ops']);
+  assert.deepEqual(decide({ id: 2, rating: 2, comment: 'late again' }, { categories: ['DELIVERY'], sentiment: 'negative' }).route, ['outlet', 'cs']);
+  assert.deepEqual(decide({ id: 3, rating: 3, comment: 'soggy base' }, { categories: ['FOOD_QUALITY'], sentiment: 'negative' }).route, ['outlet']);
+  assert.deepEqual(decide({ id: 4, rating: 3, comment: 'ok la' }, { categories: ['OTHER'], sentiment: 'neutral' }).route, []);
 });
 
 test('low rating -> high alert; positive review -> no alert', () => {
@@ -26,16 +33,16 @@ test('low rating -> high alert; positive review -> no alert', () => {
   assert.equal(ok.row.requires_alert, false);
 });
 
-test('negative FOOD_QUALITY/CLEANLINESS alerts even at 3 stars; negative PRICE does not', () => {
-  assert.equal(decide({ id: 'c', rating: 3, comment: 'pizza was soggy' }, { categories: ['FOOD_QUALITY'], sentiment: 'negative' }).severity, 'high');
+test('negative FOOD_QUALITY/CLEANLINESS alerts (warning) even at 3 stars; negative PRICE does not', () => {
+  assert.equal(decide({ id: 'c', rating: 3, comment: 'pizza was soggy' }, { categories: ['FOOD_QUALITY'], sentiment: 'negative' }).severity, 'warning');
   assert.equal(decide({ id: 'd', rating: 3, comment: 'bit pricey' }, { categories: ['PRICE'], sentiment: 'negative' }).severity, null);
 });
 
-test('rating-only review (no text): no categories, sentiment from rating', () => {
+test('rating-only review (no text): no categories, sentiment from rating, no alert (nothing for CS to follow up)', () => {
   const { row, severity } = decide({ id: 'e', rating: 2, comment: '  ' }, null);
   assert.deepEqual(row.categories, []);
   assert.equal(row.sentiment, 'negative');
-  assert.equal(severity, 'high');
+  assert.equal(severity, null);
   assert.equal(sentimentFromRating(4), 'positive');
   assert.equal(sentimentFromRating(3), 'neutral');
 });

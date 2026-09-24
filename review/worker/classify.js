@@ -52,10 +52,15 @@ export async function classifyPending(env) {
   for (const d of toAlert) {
     const [alert] = await db.insert('review_alerts', [{ review_id: d.review.id, outlet_id: d.review.outlet_id, status: 'pending' }]);
     try {
-      const sent = await sendReviewPush(env, d.review, d.row, d.severity);
-      if (sent > 0) {
-        pushed += sent;
-        await db.patch(`review_alerts?id=eq.${alert.id}`, { status: 'sent', sent_to_ops: true });
+      const sent = await sendReviewPush(env, d.review, d.row, d.severity, d.route);
+      if (sent.total > 0) {
+        pushed += sent.total;
+        // sent_to_ops = the outlet side (outlet/area manager or HOD) got it; sent_to_cs = CS got it
+        await db.patch(`review_alerts?id=eq.${alert.id}`, {
+          status: 'sent',
+          sent_to_ops: sent.outlet + sent.ops > 0,
+          sent_to_cs: sent.cs > 0,
+        });
       }
     } catch (err) {
       console.error(`push failed for review ${d.review.id}:`, err.message); // alert stays 'pending' for the dashboard

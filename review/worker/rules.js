@@ -1,8 +1,9 @@
 // Review Watcher rules — pure functions, no I/O (easy to test and to change).
 //
-// A review gets an alert when it is serious enough for someone to act on:
-//   critical: food-safety words (food poisoning, cockroach, hair, raw, expired …) in any language we see
-//   high:     rating <= 2, or a negative review about FOOD_QUALITY / CLEANLINESS
+// A review gets an alert when someone should act on it the same day (see decide()):
+//   critical: food-safety words (food poisoning, cockroach, hair, raw, expired …) -> outlet + CS + HOD
+//   high:     1–2★ WITH a comment -> outlet + CS (CS reaches out to the customer)
+//   warning:  negative review about FOOD_QUALITY / CLEANLINESS -> outlet
 // Everything else is stored (for trends) but not alerted.
 
 export const CATEGORIES = ['FOOD_QUALITY', 'SERVICE', 'DELIVERY', 'PRICE', 'CLEANLINESS', 'OTHER'];
@@ -60,16 +61,21 @@ export function decide(review, model) {
   const safety = findWords(review.comment, FOOD_SAFETY_WORDS);
   const watch = findWords(review.comment, WATCH_WORDS);
   const rating = review.rating == null ? null : Number(review.rating);
-  const lowRating = rating != null && rating <= 2;
-  const negativeCore = sentiment === 'negative' && categories.some((c) => c === 'FOOD_QUALITY' || c === 'CLEANLINESS');
+  const lowStarWithComment = hasText && rating != null && rating <= 2;
+  const negativeCore = hasText && sentiment === 'negative' && categories.some((c) => c === 'FOOD_QUALITY' || c === 'CLEANLINESS');
 
-  const severity = safety.length ? 'critical' : lowRating || negativeCore ? 'high' : null;
+  // Severity + who gets it (same day):
+  //   critical  food-safety words            -> outlet + CS + HOD (ops team)
+  //   high      low-star (<=2) with comment  -> outlet + CS (CS reaches out to the customer)
+  //   warning   negative food/cleanliness    -> outlet
+  let severity = null;
+  let route = [];
+  if (safety.length) [severity, route] = ['critical', ['outlet', 'cs', 'ops']];
+  else if (lowStarWithComment) [severity, route] = ['high', ['outlet', 'cs']];
+  else if (negativeCore) [severity, route] = ['warning', ['outlet']];
 
-  // Who should follow up (recommendation shown in the alert text; ops is always told)
-  const route = [];
-  if (severity) route.push('Ops');
-  if (severity && (lowRating || sentiment === 'negative')) route.push('CS follow-up');
-  if (severity && sentiment === 'negative' && categories.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE')) route.push('Menu review');
+  // Menu team: recommended when a negative review is about the food or price (no channel yet)
+  const menu = Boolean(severity) && sentiment === 'negative' && categories.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
 
   const why = [];
   if (rating != null) why.push(`${rating}★`);
@@ -77,7 +83,8 @@ export function decide(review, model) {
   if (categories.length) why.push(categories.join(', '));
   if (safety.length) why.push(`food-safety words: ${safety.join(', ')}`);
   else if (watch.length) why.push(`mentions: ${watch.join(', ')}`);
-  if (route.length) why.push(`→ ${route.join(', ')}`);
+  const names = { outlet: 'Outlet', cs: 'CS', ops: 'HOD' };
+  if (route.length) why.push(`→ ${[...route.map((r) => names[r]), ...(menu ? ['Menu review'] : [])].join(', ')}`);
 
   return {
     row: {
@@ -89,6 +96,7 @@ export function decide(review, model) {
       requires_alert: Boolean(severity),
     },
     severity,
+    route,
   };
 }
 
