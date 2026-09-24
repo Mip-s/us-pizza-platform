@@ -1,6 +1,6 @@
-// Every 5 minutes: find reviews without a classification, classify them (Modal: category +
+// On every review insert (Supabase webhook): find reviews without a classification, classify them (Modal: category +
 // sentiment SetFit models), store the result, open alerts for serious ones and push them.
-// Anything that fails (Modal asleep, network) simply stays unclassified and is retried next run.
+// Anything that fails (Modal asleep, network) stays unclassified and is retried on the next insert.
 
 import { sb } from './supabase.js';
 import { decide } from './rules.js';

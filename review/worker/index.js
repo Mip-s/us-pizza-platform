@@ -3,8 +3,9 @@
 // Reviews are inserted into Supabase (review_watcher.reviews) by whatever ingests them.
 // This Worker does the rest (replacing the old Supabase trigger + classify-review Edge Function):
 //
-//   cron */5 * * * *   classify new reviews (Modal: category + sentiment) -> review_classifications
-//                      serious ones -> review_alerts + same-day push (outlet / CS / HOD by severity)
+//   POST /api/classify  called by Supabase (trigger + pg_net) right after reviews are inserted:
+//                       classify every unclassified review (Modal: category + sentiment) -> review_classifications
+//                       serious ones -> review_alerts + same-day push (outlet / CS / HOD by severity)
 //   cron 0 17 * * SUN  (Mon 01:00 MYT) last week's numbers -> weekly_outlet_trends
 //
 // Web (mounted in the Operations hub at /review, which forwards /review/* here):
@@ -14,7 +15,7 @@
 //   everything else               the dashboard page (./dist)
 
 import { runScheduled } from './jobs.js';
-import { handleData, handleAlertUpdate } from './api.js';
+import { handleData, handleAlertUpdate, handleClassifyWebhook } from './api.js';
 
 // Note: this entry file may only export the handlers (the Workers runtime rejects other exports).
 const json = (obj, status = 200) =>
@@ -32,6 +33,8 @@ export default {
 
     try {
       if (pathname === '/api/health') return json({ ok: true });
+      // Instant path: Supabase calls this the moment a review is inserted (trigger + pg_net).
+      if (pathname === '/api/classify' && request.method === 'POST') return await handleClassifyWebhook(request, env);
       if (pathname === '/api/data' && request.method === 'GET') return await handleData(request, env);
       const m = pathname.match(/^\/api\/alerts\/([0-9a-f-]{36})$/);
       if (m && request.method === 'POST') return await handleAlertUpdate(request, env, m[1]);

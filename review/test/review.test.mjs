@@ -177,7 +177,7 @@ test('classifyPending: classifies new reviews in one model call, alerts only ser
   assert.equal(state.alerts.length, 2);
 });
 
-test('classifyPending: model down -> nothing written, retried next run', async () => {
+test('classifyPending: model down -> nothing written, picked up by the next insert', async () => {
   const { env, state } = fakeWorld({ reviews: REVIEWS, modalFails: true });
   await assert.rejects(() => classifyPending(env), /model API 503/);
   assert.equal(state.classifications.length, 0);
@@ -203,4 +203,27 @@ test('keyword matching respects word starts (no strawberry = raw, chocolate = la
   assert.deepEqual(flags('had diarrhea after'), ['diarrh']);
   assert.deepEqual(flags('Delivery late, pizza cold.'), ['cold', 'late']);
   assert.deepEqual(flags('(lipas!) kat meja'), ['lipas']);
+});
+
+test('instant webhook: wrong/missing secret -> 401, right secret -> classifies now, model down -> 502 with reason', async () => {
+  const { default: worker } = await import('../worker/index.js');
+  const call = (env, secret) =>
+    worker.fetch(new Request('https://x/review/api/classify', { method: 'POST', headers: secret ? { 'x-webhook-secret': secret } : {} }), env);
+
+  const { env, state } = fakeWorld({ reviews: REVIEWS });
+  env.CLASSIFY_WEBHOOK_SECRET = 's3cret-value';
+  assert.equal((await call(env)).status, 401);
+  assert.equal((await call(env, 's3cret-valuX')).status, 401);
+  assert.equal((await call({ ...env, CLASSIFY_WEBHOOK_SECRET: undefined }, 'anything')).status, 401);
+  assert.equal(state.modalCalls.length, 0);
+
+  const ok = await call(env, 's3cret-value');
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { ok: true, classified: 4, alerts: 2, pushed: 0 });
+
+  const down = fakeWorld({ reviews: REVIEWS, modalFails: true });
+  down.env.CLASSIFY_WEBHOOK_SECRET = 's3cret-value';
+  const bad = await call(down.env, 's3cret-value');
+  assert.equal(bad.status, 502);
+  assert.match((await bad.json()).error, /model API 503/);
 });

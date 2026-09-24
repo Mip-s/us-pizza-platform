@@ -1,4 +1,4 @@
-// Review Watcher — Cloudflare Worker: logic (crons) + dashboard page and API (mounted in the hub at /review).
+// Review Watcher — Cloudflare Worker: logic (instant webhook + weekly cron) + dashboard page and API (mounted in the hub at /review).
 // Data lives in Supabase schema review_watcher.
 //
 // Secrets (Worker → Settings → Variables and Secrets, type Secret):
@@ -21,7 +21,6 @@
   },
   "triggers": {
     "crons": [
-      "*/5 * * * *",   // classify new reviews, create alerts, push
       "0 17 * * SUN"   // Monday 01:00 MYT: weekly outlet trends for last week
     ]
   },

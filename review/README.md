@@ -6,7 +6,7 @@ after that. The dashboard is mounted in the Operations hub at **`/review`** (the
 `/review/*` here), so it shares the hub login and alerts.
 
 ```
-reviews (Supabase) ──every 5 min──▶ Worker ──one batch──▶ Modal (category + sentiment SetFit)
+reviews (Supabase) ──instantly (trigger → POST /api/classify)──▶ Worker ──one batch──▶ Modal (category + sentiment SetFit)
                                       │
                                       ├─▶ review_classifications  (categories, sentiment, flagged_items,
                                       │                             summary_reason, requires_alert)
@@ -18,8 +18,8 @@ Monday 01:00 MYT ──▶ Worker ──▶ weekly_outlet_trends (last Mon–Sun
 
 | File | What |
 |---|---|
-| `worker/index.js` | Entry: crons, `/api/*`, serves the page (`dist/`). Only exports handlers. |
-| `worker/jobs.js` | What each cron runs |
+| `worker/index.js` | Entry: `/api/*` (incl. `POST /api/classify` webhook), weekly cron, serves the page (`dist/`). Only exports handlers. |
+| `worker/jobs.js` | Weekly cron job |
 | `worker/api.js` | Dashboard API: `/api/data` (reviews, alerts, trends for the user's outlets), `POST /api/alerts/:id` |
 | `src/` | Dashboard page (React + Vite, built under `/review/`) |
 | `worker/classify.js` | Finds unclassified reviews, calls Modal, writes classifications + alerts |
@@ -53,13 +53,18 @@ CS writes *customer outreach* notes, everyone else *outlet/ops* notes, when ackn
    the page is built automatically by the `build` step in `wrangler.jsonc`).
 3. Worker → Settings → Variables and Secrets (type **Secret**):
    `SUPABASE_SERVICE_ROLE_KEY`, `SETFIT_API_URL` (Modal predict URL), `SETFIT_API_KEY`, `VAPID_PRIVATE_KEY`
-   (same private key as the uptime Worker; leave it out to run without push).
+   (same private key as the uptime Worker; leave it out to run without push), and
+   `CLASSIFY_WEBHOOK_SECRET` (same value as Supabase Vault secret `review_watcher_webhook_secret`).
 4. Once it's classifying, remove the old Supabase pieces (they'd classify twice otherwise):
    trigger `on_new_review_classify` + function `review_watcher.trigger_classify_new_review`,
    Edge Function `classify-review`, test helper `review_watcher.seed_random_review`.
 
 ## Notes
-- Failures (Modal cold/down) write nothing; the reviews are simply picked up again 5 minutes later.
+- Instant: Supabase trigger `on_review_insert_classify` (one call per INSERT statement, via pg_net) calls
+  `https://us-pizza-operations.fazdagroll.workers.dev/review/api/classify`. Each call classifies **every**
+  unclassified review, so if one fails (Modal down), those reviews are picked up by the next insert.
+  Responses (incl. errors): `select status_code, content from net._http_response order by created desc limit 5;`
+- Test data: `select * from review_watcher.seed_random_review(10);` (1–50 realistic reviews, one webhook call).
 - One classification per review (unique `review_id`) → no double alerts even if runs overlap.
 - `sent_to_ops` = pushed to the outlet side (outlet/area manager or HOD); `sent_to_cs` = pushed to CS.
   `sent_to_menu` stays false until the Menu team has a channel (recommendation is in `summary_reason`).

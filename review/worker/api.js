@@ -6,6 +6,7 @@
 // service key, filtered to exactly those outlets.
 
 import { sb } from './supabase.js';
+import { classifyPending } from './classify.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 export const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service'];
@@ -102,4 +103,30 @@ export async function handleAlertUpdate(request, env, alertId) {
   }
   await db.patch(`review_alerts?id=eq.${encodeURIComponent(alertId)}`, patch);
   return json({ ok: true });
+}
+
+// ---------- Instant classification webhook ----------
+// Supabase (trigger on review_watcher.reviews + pg_net) POSTs here right after reviews are inserted,
+// with header x-webhook-secret = CLASSIFY_WEBHOOK_SECRET (Worker secret; same value in Supabase Vault).
+// Runs the same classifyPending() as the 5-min cron, so overlapping runs can't double-alert.
+function sameSecret(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function handleClassifyWebhook(request, env) {
+  if (!env.CLASSIFY_WEBHOOK_SECRET || !sameSecret(request.headers.get('x-webhook-secret'), env.CLASSIFY_WEBHOOK_SECRET)) {
+    return json({ error: 'unauthorized' }, 401);
+  }
+  try {
+    const r = await classifyPending(env);
+    console.log(`webhook: classified ${r.classified}, alerts ${r.alerts}, pushed ${r.pushed}`);
+    return json({ ok: true, ...r });
+  } catch (err) {
+    // Shown in Supabase (net._http_response) so failures are visible; the next insert retries.
+    console.error('webhook classify failed:', err.stack || err.message);
+    return json({ ok: false, error: err.message }, 502);
+  }
 }
