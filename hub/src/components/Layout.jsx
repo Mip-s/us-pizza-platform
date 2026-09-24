@@ -27,7 +27,7 @@ export default function Layout() {
             <small>{ROLE_LABELS[profile?.role] || ''}</small>
           </div>
           <Link to="/account/password" className="logout-button account-link" title="Change password">
-            Password
+            Change password
           </Link>
           <button type="button" className="logout-button" onClick={signOut}>
             Sign out

@@ -209,3 +209,9 @@ section + section { margin-top: 48px; }
 .form-success { color: #1c7d5b; background: #eafbf3; border: 1px solid #bfe9d5; border-radius: 10px; font-size: 13px; margin-bottom: 4px; padding: 10px 12px; }
 .as-link { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
 .account-link { text-decoration: none; display: inline-block; }
+/* Phones: name on the first row, account buttons on a second row */
+@media (max-width: 520px) {
+  .user-badge { flex-wrap: wrap; width: 100%; }
+  .user-badge .user-text { flex: 1 1 calc(100% - 44px); }
+  .user-badge .logout-button { flex: 1 1 0; margin-left: 0; text-align: center; }
+}
