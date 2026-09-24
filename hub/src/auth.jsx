@@ -4,7 +4,7 @@ import { supabase } from './supabase.js';
 // Roles that can sign in to the hub. What each role SEES is decided per section:
 //   - dashboard cards: `allowedRoles` in modules.jsx
 //   - HOD outlet health: HOD_ROLES below (and HOD_ROLES in worker/hod.js)
-export const HUB_ROLES = ['operations_team', 'area_manager', 'outlet_manager'];
+export const HUB_ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service'];
 // HOD outlet health (the main hub view) is for the HOD / operations team only.
 export const HOD_ROLES = ['operations_team'];
 
@@ -14,6 +14,7 @@ export const ROLE_LABELS = {
   operations_team: 'Operations Team',
   area_manager: 'Area Manager',
   outlet_manager: 'Outlet Manager',
+  customer_service: 'Customer Service',
 };
 
 const AuthContext = createContext(null);

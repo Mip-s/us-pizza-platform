@@ -2,6 +2,7 @@
 //   /api/health     -> simple check
 //   /api/hod        -> HOD Operations outlet health
 //   /uptime, /uptime/* -> POS Uptime Monitor Worker (service binding UPTIME), same site = shared login
+//   /review, /review/* -> Review Watcher Worker (service binding REVIEW)
 //   everything else -> the React app (./dist)
 
 import { handleHod } from './hod.js';
@@ -15,6 +16,7 @@ export default {
 
     // Mounted dashboards: forwarded as-is; the uptime Worker strips the /uptime prefix itself.
     if (pathname === '/uptime' || pathname.startsWith('/uptime/')) return env.UPTIME.fetch(request);
+    if (pathname === '/review' || pathname.startsWith('/review/')) return env.REVIEW.fetch(request);
 
     try {
       if (pathname === '/api/health') return json({ ok: true });
