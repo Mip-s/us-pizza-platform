@@ -1,6 +1,9 @@
 // US Pizza Operations hub — Worker
-//   /api/*          -> hub API (empty for now; add metrics endpoints here later)
+//   /api/health     -> simple check
+//   /api/hod        -> HOD Operations outlet health (operations team only)
 //   everything else -> the React app (./dist)
+
+import { handleHod } from './hod.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
@@ -9,8 +12,13 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
 
-    if (pathname === '/api/health') return json({ ok: true });
-    // e.g. if (pathname === '/api/summary') return handleSummary(request, env);
+    try {
+      if (pathname === '/api/health') return json({ ok: true });
+      if (pathname === '/api/hod') return await handleHod(request, env);
+    } catch (err) {
+      console.error(`${pathname} failed:`, err.stack || err.message);
+      return json({ error: 'internal error' }, 500);
+    }
 
     if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(request);

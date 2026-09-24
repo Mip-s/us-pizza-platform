@@ -1,8 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
 
-// Roles allowed into the hub. Add 'area_manager' / 'outlet_manager' here to open it up later.
-export const HUB_ROLES = ['operations_team'];
+// Roles that can sign in to the hub. What each role SEES is decided per section:
+//   - dashboard cards: `allowedRoles` in modules.jsx
+//   - HOD outlet health: HOD_ROLES below (and HOD_ROLES in worker/hod.js)
+export const HUB_ROLES = ['operations_team', 'area_manager', 'outlet_manager'];
+export const HOD_ROLES = ['operations_team', 'area_manager'];
+
+export const canSeeModule = (module, role) => !module.allowedRoles || module.allowedRoles.includes(role);
 
 export const ROLE_LABELS = {
   operations_team: 'Operations Team',

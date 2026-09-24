@@ -1,7 +1,7 @@
 // The dashboards shown on the hub.
 //  - url: set it when a dashboard goes live; null = "Coming soon" placeholder page at /<key>
-//  - allowedRoles: not used yet. When login is added, only these roles will see the card
-//    (null = everyone).
+//  - allowedRoles: which roles see the card (null = every signed-in role).
+//    Roles: operations_team, area_manager, outlet_manager
 
 const Icon = ({ children }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -23,7 +23,7 @@ export const MODULES = [
     name: 'Review Watcher',
     desc: 'Customer reviews from every platform, auto-categorised with complaint alerts and weekly trends.',
     url: null,
-    allowedRoles: null,
+    allowedRoles: ['operations_team', 'area_manager'],
     icon: <Icon><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></Icon>,
   },
   {

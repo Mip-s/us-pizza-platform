@@ -6,7 +6,7 @@ import ModulePage from './pages/ModulePage.jsx';
 import Login from './pages/Login.jsx';
 import NoAccess from './pages/NoAccess.jsx';
 
-// Whole hub is behind login: operations team only (see HUB_ROLES in auth.jsx).
+// Whole hub is behind login. What each role sees: HUB_ROLES / HOD_ROLES (auth.jsx), allowedRoles (modules.jsx).
 export default function App() {
   const { status } = useAuth();
 

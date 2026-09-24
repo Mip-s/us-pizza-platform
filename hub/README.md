@@ -1,8 +1,8 @@
 # US Pizza Operations hub
 
 Landing page with a button for each operations dashboard. React (Vite) app served by a
-Cloudflare Worker. Login required: **operations team only** (Supabase, same accounts as the
-uptime monitor). Other roles see a "No access" page with a link to the uptime monitor.
+Cloudflare Worker. Login required (Supabase, same accounts as the uptime monitor); what you
+see depends on your role.
 
 | Module | Status |
 |---|---|
@@ -22,24 +22,42 @@ npm run deploy     # build + deploy to Cloudflare
 ## Layout
 | Path | What |
 |---|---|
-| `src/auth.jsx` | Login state + role check. Allowed roles: `HUB_ROLES` |
+| `src/auth.jsx` | Login state + role check: `HUB_ROLES` (who can sign in), `HOD_ROLES` (who sees outlet health) |
 | `src/supabase.js` | Supabase client (public URL + publishable key only) |
 | `src/pages/Login.jsx`, `NoAccess.jsx` | Sign-in and no-access screens |
 | `src/modules.jsx` | The list of dashboards. Set `url` when one goes live. |
-| `src/pages/Hub.jsx` | Home grid (metrics row goes here later) |
+| `src/pages/Hub.jsx` | Home: HOD Operations panel, then the dashboard cards |
+| `src/components/HodPanel.jsx` | HOD Operations: red/amber/green per outlet, needs-attention list, outlets by region + search |
+| `worker/hod.js` | `/api/hod`: checks ops role, outlets+regions from Supabase (user's token), device status from uptime D1 |
 | `src/pages/ModulePage.jsx` | "Coming soon" page / redirect for live modules |
 | `src/components/` | Layout (header/footer), ModuleCard |
 | `src/styles.css` | Styles (same palette as the uptime dashboard) |
 | `static/` | Logo + manifest, copied to the site root |
-| `worker/index.js` | Worker: `/api/*` endpoints (only `/api/health` now), everything else → app |
+| `worker/index.js` | Worker: `/api/health`, `/api/hod`, everything else → app |
 | `wrangler.jsonc` | Cloudflare config |
 
 ## Planned
 - **Alerts in the hub:** service worker + "Enable alerts" with the uptime monitor's VAPID public key.
 - **Per-card roles:** filter cards by `allowedRoles` once other roles are let in.
-- **Metrics:** bind the uptime D1 database in `wrangler.jsonc`, add `/api/summary` in
-  `worker/index.js`, show it on the hub.
+- **HOD signals:** Z report, stock count and complaints are placeholders (`NOT_CONNECTED` in
+  `worker/hod.js`); plug each in when its source exists. Daily outlet health summary (push/email).
 
 ## Security note
 Only public values go in `src/` (it becomes public JavaScript). The Supabase secret key belongs
 only in Cloudflare Worker secrets, for future `/api` endpoints.
+
+## HOD Operations rules
+- Outlet colour = worst of its signals. **Red** = needs attention (POS down, or 2+ device types fully down).
+  **Amber** = warning (some devices down). **Green** = fine. **Grey** = no data yet.
+
+## Who sees what
+| | Operations | Area manager | Outlet manager |
+|---|---|---|---|
+| HOD outlet health | all outlets | their outlets only (Supabase RLS) | – |
+| POS Uptime Monitor | ✓ | ✓ | ✓ |
+| Review Watcher | ✓ | ✓ | – |
+| Maintenance Tracker | ✓ | ✓ | ✓ |
+| GRN & Stock Chaser | ✓ | ✓ | ✓ |
+
+Change cards with `allowedRoles` in `src/modules.jsx`; outlet health with `HOD_ROLES` in both
+`src/auth.jsx` and `worker/hod.js`. Accounts with no role in `profiles` get "No access".

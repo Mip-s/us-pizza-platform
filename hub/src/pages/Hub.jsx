@@ -1,20 +1,37 @@
 import { useEffect } from 'react';
+import { useAuth, HOD_ROLES, canSeeModule } from '../auth.jsx';
 import { MODULES } from '../modules.jsx';
 import ModuleCard from '../components/ModuleCard.jsx';
+import HodPanel from '../components/HodPanel.jsx';
 
-// Home: one card per dashboard.
-// Later: a metrics row (live outlet status, uptime %, recent alerts) goes above the grid,
-// and MODULES gets filtered by the signed-in user's role (module.allowedRoles).
+// Home: HOD Operations (outlet health) first, then one card per dashboard —
+// both filtered by the signed-in user's role.
 export default function Hub() {
+  const { profile } = useAuth();
+  const role = profile?.role;
+  const modules = MODULES.filter((m) => canSeeModule(m, role));
+  const showHod = HOD_ROLES.includes(role);
+
   useEffect(() => {
     document.title = 'US Pizza Operations';
   }, []);
 
   return (
-    <div className="grid">
-      {MODULES.map((m) => (
-        <ModuleCard key={m.key} module={m} />
-      ))}
-    </div>
+    <>
+      {showHod && <HodPanel scoped={role !== 'operations_team'} />}
+      <section aria-labelledby="modules-title">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow">Dashboards</div>
+            <h2 id="modules-title">Operations tools</h2>
+          </div>
+        </div>
+        <div className="grid">
+          {modules.map((m) => (
+            <ModuleCard key={m.key} module={m} />
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
