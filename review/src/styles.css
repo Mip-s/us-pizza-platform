@@ -25,7 +25,6 @@ h2 { font-size: 18px; letter-spacing: -.02em; margin: 0; }
 .top p { margin: 0; font-size: 14px; }
 .back { display: inline-block; color: var(--blue); font-size: 12px; font-weight: 800; text-decoration: none; margin-bottom: 12px; }
 .back:hover { text-decoration: underline; }
-.who { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; }
 
 .error { color: #bd3446; background: #fff0f1; border: 1px solid #f3c6cc; border-radius: 10px; font-size: 13px; padding: 10px 12px; margin-bottom: 14px; }
 
@@ -106,4 +105,38 @@ textarea { width: 100%; font: inherit; font-size: 16px; color: var(--ink); backg
 .gate-card h1 { font-size: 26px; }
 .gate-card p { margin: 0 0 18px; font-size: 14px; line-height: 1.5; }
 .gate-logo { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; margin-bottom: 14px; }
-@media (max-width: 600px) { .who { align-items: flex-start; } }
+
+/* Header tools — same as the POS Uptime Monitor */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.tool { display: inline-flex; align-items: center; gap: 8px; color: #65738a; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; padding: 12px 14px; box-shadow: 0 8px 24px #203a6410; transition: .15s ease; }
+.tool:hover:not(:disabled) { border-color: #aebbe6; color: var(--blue); }
+.tool:disabled { cursor: default; opacity: .65; }
+.refresh-icon { display: inline-block; font-size: 14px; line-height: 1; }
+.refresh-icon.spinning { animation: spin .8s linear infinite; }
+.push-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--st-none); }
+.push-toggle.push-on { color: #1c7d5b; background: #eafbf3; border-color: #bfe9d5; }
+.push-toggle.push-on .push-dot { background: #2caf82; }
+.user-badge { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; box-shadow: 0 8px 24px #203a6410; min-width: 0; }
+.user-avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; color: #fff; background: linear-gradient(135deg, var(--blue), var(--ink)); border-radius: 10px; font-weight: 800; font-size: 14px; }
+.user-text { min-width: 0; }
+.user-text strong, .user-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-text strong { font-size: 13px; }
+.user-text small { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.logout-button { color: #65738a; background: #f1f4fa; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; padding: 7px 11px; flex: 0 0 auto; }
+.logout-button:hover { color: #bd3446; background: #fff0f1; border-color: #f3c6cc; }
+.updated { margin: -6px 0 12px; }
+.update-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px 14px; color: var(--blue); background: var(--blue-light); border: 1px solid #c9d3f0; border-radius: 12px; font-size: 13px; font-weight: 600; }
+.update-banner button { flex: 0 0 auto; border: 0; border-radius: 9px; color: #fff; background: var(--blue); cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; padding: 8px 12px; }
+html, body { overscroll-behavior-y: contain; }
+.pull-indicator { position: fixed; top: -48px; left: 50%; z-index: 50; display: flex; align-items: center; gap: 8px; padding: 9px 16px; color: var(--blue); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 22px #203a6420; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transform: translate(-50%, 0); transition: transform .25s ease, opacity .2s ease; }
+.pull-visible { opacity: 1; }
+.pull-refreshing { transform: translate(-50%, 72px); }
+.pull-arrow { display: inline-grid; place-items: center; width: 16px; height: 16px; font-size: 14px; transition: transform .15s ease; }
+.pull-refreshing .pull-arrow { border: 2px solid #d7ddf0; border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 700px) {
+  .toolbar { justify-content: flex-start; width: 100%; }
+  .toolbar .tool { flex: 1 1 0; justify-content: center; }
+  .toolbar .user-badge { flex: 1 1 100%; }
+  .toolbar .user-text { flex: 1 1 auto; }
+}

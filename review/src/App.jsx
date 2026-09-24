@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, api, HUB_URL } from './supabase.js';
+import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 
 const REFRESH_MS = 60 * 1000;
 const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood', google: 'Google' };
@@ -147,6 +148,9 @@ export default function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [days, setDays] = useState(30);
+  const [refreshing, setRefreshing] = useState(false);
+  const push = usePush(session);
+  const { updateReady, check: checkForUpdate } = useUpdateCheck();
   const [f, setF] = useState({ outlet: '', platform: '', sentiment: '', category: '', q: '', showResolved: false });
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
@@ -171,6 +175,22 @@ export default function App() {
     const t = setInterval(load, REFRESH_MS);
     return () => clearInterval(t);
   }, [session, load]);
+
+  // Refresh button / pull-to-refresh: also picks up a new dashboard version
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      if (await checkForUpdate()) {
+        window.location.reload();
+        return;
+      }
+      await load();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+  const pullDistance = usePullToRefresh(handleRefresh);
+  const signOut = () => supabase.auth.signOut();
 
   const outletName = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o.name])), [data]);
 
@@ -227,8 +247,22 @@ export default function App() {
 
   const platforms = [...new Set((data?.reviews || []).map((r) => r.platform))].sort();
 
+  const pullVisible = pullDistance > 0 || refreshing;
+  const clock = (ms) => new Date(ms).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' });
+
   return (
     <div className="wrap">
+      <div
+        className={`pull-indicator ${pullVisible ? 'pull-visible' : ''} ${refreshing ? 'pull-refreshing' : ''}`}
+        style={pullDistance > 0 ? { transform: `translate(-50%, ${pullDistance}px)`, transition: 'none' } : undefined}
+        aria-hidden="true"
+      >
+        <span className="pull-arrow" style={{ transform: `rotate(${refreshing ? 0 : Math.min(pullDistance / PULL_THRESHOLD, 1) * 180}deg)` }}>
+          {refreshing ? '' : '↓'}
+        </span>
+        <span>{refreshing ? 'Refreshing…' : pullDistance >= PULL_THRESHOLD ? 'Release to refresh' : 'Pull to refresh'}</span>
+      </div>
+
       <header className="top">
         <div>
           <a className="back" href={hubHome}>← Operations Hub</a>
@@ -236,13 +270,44 @@ export default function App() {
           <h1>Customer reviews</h1>
           <p className="muted">Grab, foodpanda, ShopeeFood and Google — classified automatically, serious ones sent the same day.</p>
         </div>
-        {data && (
-          <div className="who">
-            <strong>{data.name}</strong>
-            <span className="muted small">{ROLE[data.role] || data.role} · {data.outlets.length} outlet{data.outlets.length === 1 ? '' : 's'}</span>
+        <div className="toolbar">
+          <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing} title="Refresh reviews and alerts now">
+            <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
+            {refreshing ? 'Refreshing…' : 'Refresh'}
+          </button>
+          {(push.supported || push.needsIosInstall) && (
+            <button
+              type="button"
+              className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`}
+              onClick={push.subscribed ? push.disable : push.enable}
+              disabled={push.busy}
+              title={push.needsIosInstall ? 'Add to Home Screen first (iOS requirement)' : push.error || undefined}
+            >
+              <span className="push-dot" aria-hidden="true" />
+              {push.busy ? 'Working…' : push.subscribed ? 'Alerts on' : push.needsIosInstall ? 'Enable alerts (install first)' : 'Enable alerts'}
+            </button>
+          )}
+          <div className="user-badge">
+            <div className="user-avatar" aria-hidden="true">{(data?.name || session.user?.email || '?').charAt(0).toUpperCase()}</div>
+            <div className="user-text">
+              <strong>{data?.name || session.user?.email}</strong>
+              <small>
+                {data ? `${ROLE[data.role] || data.role} · ${data.outlets.length} outlet${data.outlets.length === 1 ? '' : 's'}` : 'Signed in'}
+              </small>
+            </div>
+            <button type="button" className="logout-button" onClick={signOut}>Sign out</button>
           </div>
-        )}
+        </div>
       </header>
+
+      {push.error && <div className="error">{push.error}</div>}
+      {updateReady && (
+        <div className="update-banner">
+          <span>A new version of Review Watcher is available.</span>
+          <button type="button" onClick={() => window.location.reload()}>Update now</button>
+        </div>
+      )}
+      {data && <p className="updated muted small">Updated {clock(data.generated_at)} · refreshes every minute</p>}
 
       {error && error !== 'signed_out' && <div className="error">Couldn't load reviews: {error}</div>}
 
