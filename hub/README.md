@@ -53,7 +53,7 @@ only in Cloudflare Worker secrets, for future `/api` endpoints.
 ## Who sees what
 | | Operations | Area manager | Outlet manager |
 |---|---|---|---|
-| HOD outlet health | all outlets | their outlets only (Supabase RLS) | – |
+| HOD outlet health | all outlets | – | – |
 | POS Uptime Monitor | ✓ | ✓ | ✓ |
 | Review Watcher | ✓ | ✓ | – |
 | Maintenance Tracker | ✓ | ✓ | ✓ |

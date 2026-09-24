@@ -2,8 +2,8 @@
 //
 // Auth: the hub sends the user's Supabase access token. We ask Supabase who it is and
 // check profiles.role is in HOD_ROLES (RLS lets a user read their own profile).
-// Area managers get only their own outlets: the outlets query runs with THEIR token,
-// so Supabase RLS returns just the outlets they manage.
+// (If area managers are ever added to HOD_ROLES, RLS already limits them to their own outlets,
+// because the outlets query runs with THEIR token.)
 // Outlets + regions come from Supabase with the SAME user token (RLS: ops sees all),
 // live device status comes from the uptime monitor's D1 database (binding UPTIME_DB).
 //
@@ -21,7 +21,7 @@ const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const LABEL = { pos: 'POS', kds: 'KDS', kiosk: 'SOK', ods: 'ODS', delivery: 'Delivery' };
 const RANK = { red: 3, amber: 2, green: 1, grey: 0 };
 // Keep in sync with HOD_ROLES in src/auth.jsx
-const HOD_ROLES = ['operations_team', 'area_manager'];
+const HOD_ROLES = ['operations_team'];
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {

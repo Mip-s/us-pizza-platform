@@ -5,7 +5,8 @@ import { supabase } from './supabase.js';
 //   - dashboard cards: `allowedRoles` in modules.jsx
 //   - HOD outlet health: HOD_ROLES below (and HOD_ROLES in worker/hod.js)
 export const HUB_ROLES = ['operations_team', 'area_manager', 'outlet_manager'];
-export const HOD_ROLES = ['operations_team', 'area_manager'];
+// HOD outlet health (the main hub view) is for the HOD / operations team only.
+export const HOD_ROLES = ['operations_team'];
 
 export const canSeeModule = (module, role) => !module.allowedRoles || module.allowedRoles.includes(role);
 
