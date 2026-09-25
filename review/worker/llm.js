@@ -17,6 +17,8 @@ const MAX_REVIEWS = 15; // complaints per outlet sent to the model (keeps token 
 const MAX_CHARS = 400; // per review comment
 const TIMEOUT_MS = 5 * 60 * 1000; // covers a dedicated endpoint's cold start (model loading)
 const RETRIES = 3; // per batch, on 429 / 5xx / timeout / unreadable reply
+const WARMUP_MS = 8 * 60 * 1000; // a scaled-to-zero dedicated endpoint answers 503 until its GPU container is up
+const WARMUP_POLL_MS = 15 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const SYSTEM = [
@@ -43,6 +45,32 @@ async function withTimeout(url, init) {
   } finally {
     clearTimeout(t);
   }
+}
+
+// Wake the endpoint and wait until a container is serving (503/502/504 = still starting).
+// 401/403 = wrong token (stop now). Anything else (200, 404 …) = the server is answering.
+export async function warmUp(env) {
+  const scale = env.LLM_WAIT_SCALE ?? 1;
+  const deadline = Date.now() + WARMUP_MS;
+  let last = 'no answer';
+  for (let i = 0; ; i++) {
+    try {
+      const res = await withTimeout(`${base(env)}/v1/models`, { headers: headers(env) });
+      if (res.status === 401 || res.status === 403) {
+        const err = new Error(`endpoint refused the token (${res.status}) — check MODAL_LLM_KEY`);
+        err.permanent = true;
+        throw err;
+      }
+      if (![429, 502, 503, 504].includes(res.status)) return i; // ready
+      last = `HTTP ${res.status}`;
+    } catch (err) {
+      if (err.permanent) throw err;
+      last = err.name === 'AbortError' ? 'timed out' : err.message;
+    }
+    if (Date.now() + WARMUP_POLL_MS * scale > deadline) break;
+    await sleep(WARMUP_POLL_MS * scale);
+  }
+  throw new Error(`endpoint still not ready after ${WARMUP_MS / 60000} min (last: ${last}) — check the container logs in Modal`);
 }
 
 async function modelName(env) {
@@ -156,7 +184,7 @@ async function askBatchWithRetry(env, model, items) {
       last = err.name === 'AbortError' ? new Error('timed out') : err;
       if (err.permanent) break; // wrong token / model: retrying won't help
     }
-    if (attempt < RETRIES) await sleep(scale * Math.max((last.retryAfter || 0) * 1000, [5000, 15000, 30000][attempt]));
+    if (attempt < RETRIES) await sleep(scale * Math.max((last.retryAfter || 0) * 1000, [10000, 30000, 60000][attempt]));
   }
   throw last;
 }
@@ -170,6 +198,15 @@ export async function suggestFixes(env, items) {
   if (items.length === 0) return out;
   if (!llmEnabled(env)) {
     out.error = !env.MODAL_LLM_URL ? 'MODAL_LLM_URL is not set' : 'MODAL_LLM_KEY secret is not set on the review-watcher Worker';
+    return out;
+  }
+  // Wait for the GPU to be up before sending outlets (otherwise every request gets an instant 503)
+  try {
+    const polls = await warmUp(env);
+    if (polls) console.log(`LLM endpoint ready after ~${polls * 15}s warm-up`);
+  } catch (err) {
+    console.error('LLM endpoint not ready, using fixed lines:', err.message);
+    out.error = err.message;
     return out;
   }
   let model;

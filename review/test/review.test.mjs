@@ -106,7 +106,11 @@ function fakeWorld({ reviews, modalFails = false, llm = null }) {
     const body = init.body ? JSON.parse(init.body) : undefined;
     if (u.host === 'llm.test') {
       assert.equal(init.headers.Authorization, 'Bearer wk-1.ws-2');
-      if (u.pathname === '/v1/models') return reply({ data: [{ id: 'zai-org/GLM-5.3-Flash-NVFP4' }] });
+      if (u.pathname === '/v1/models') {
+        state.modelsCalls = (state.modelsCalls || 0) + 1;
+        if (state.coldPolls > 0) { state.coldPolls--; return new Response('no container', { status: 503 }); }
+        return reply({ data: [{ id: 'zai-org/GLM-5.3-Flash-NVFP4' }] });
+      }
       state.llmCalls.push(body);
       return llm(body);
     }
@@ -328,4 +332,25 @@ test('weekly: shared-endpoint mode (LLM_BATCH 8) sends all outlets in one reques
   const r = await runScheduled(WEEKLY_CRON, env);
   assert.equal(state.llmCalls.length, 1);
   assert.equal(r.ai, 2);
+});
+
+test('weekly: dedicated endpoint cold start (503s) -> waits until ready, then answers', async () => {
+  const { env, state } = fakeWorld({
+    reviews: REVIEWS,
+    llm: (body) => llmReply(JSON.stringify({ outlets: codesIn(body).map((code) => ({ code, summary: 's', fix: 'f' })) })),
+  });
+  state.coldPolls = 3; // 3 × 503 before the container is up
+  await classifyPending(env);
+  const r = await runScheduled(WEEKLY_CRON, env);
+  assert.equal(r.ai, 2);
+  assert.ok(state.modelsCalls >= 4);
+});
+
+test('weekly: wrong token during warm-up -> clear error, fixed lines', async () => {
+  const { env, state } = fakeWorld({ reviews: REVIEWS, llm: () => llmReply('{}') });
+  globalThis.fetch = ((orig) => async (url, init) => (String(url).includes('llm.test/v1/models') ? new Response('no', { status: 401 }) : orig(url, init)))(globalThis.fetch);
+  await classifyPending(env);
+  const r = await runScheduled(WEEKLY_CRON, env);
+  assert.equal(r.ai, 0);
+  assert.match(r.ai_error, /refused the token/);
 });
