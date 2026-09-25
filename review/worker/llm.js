@@ -8,20 +8,22 @@
 // Only complaint text, rating, platform and categories are sent — never customer names.
 // Anything that fails returns null for that outlet, and the caller keeps the fixed line.
 
-const MAX_REVIEWS = 15; // most recent complaints per outlet (keeps token use predictable)
+const MAX_REVIEWS = 15; // complaints per outlet sent to the model (keeps token use predictable)
 const MAX_CHARS = 400; // per review comment
-const CONCURRENCY = 2; // shared endpoints can refuse bursts (429)
-const TIMEOUT_MS = 90 * 1000;
-const RETRIES = 2; // on 429 / 5xx / timeout / reply without JSON
+const BATCH = 8; // outlets per request — shared endpoints rate-limit (429) bursts of single calls
+const TIMEOUT_MS = 120 * 1000;
+const RETRIES = 3; // per batch, on 429 / 5xx / timeout / unreadable reply
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const SYSTEM = [
   'You are an operations advisor for US Pizza, a pizza restaurant chain in Malaysia and Singapore.',
-  'You get one outlet\'s customer complaint reviews from one week. Reviews may be in English, Malay or Manglish.',
-  'Reply with ONLY a JSON object, no other text: {"summary": "...", "fix": "..."}',
+  'You get several outlets, each with its customer complaint reviews from one week. Reviews may be in English, Malay or Manglish.',
+  'For EVERY outlet, write:',
   '- summary: one sentence in English (max 30 words) naming the main recurring problem(s) customers describe.',
   '- fix: 1-2 concrete actions the outlet manager can do this week (max 45 words), in English.',
-  'Base both only on the reviews given. Do not invent details, names or numbers. If the reviews are vague, say so briefly.',
+  'Base each outlet only on its own reviews. Do not invent details, names or numbers. If the reviews are vague, say so briefly.',
+  'Reply with ONLY a JSON object, no other text:',
+  '{"outlets": [{"code": "<outlet code>", "summary": "...", "fix": "..."}]}',
 ].join('\n');
 
 export const llmEnabled = (env) => Boolean(env.MODAL_LLM_URL && env.MODAL_LLM_KEY);
@@ -49,29 +51,51 @@ async function modelName(env) {
   return id;
 }
 
-// Pull the first {...} JSON object out of a reply (models sometimes wrap it in ``` or add text).
-export function parseReply(text) {
-  const s = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '');
-  const start = s.indexOf('{');
-  const end = s.lastIndexOf('}');
+// Pull the JSON object out of a reply (models sometimes wrap it in ``` or add text / thinking).
+function extractJson(text) {
+  const t = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '');
+  const start = t.indexOf('{');
+  const end = t.lastIndexOf('}');
   if (start < 0 || end <= start) return null;
   try {
-    const o = JSON.parse(s.slice(start, end + 1));
-    const summary = String(o.summary || '').trim().slice(0, 300);
-    const fix = String(o.fix || '').trim().slice(0, 400);
-    return summary && fix ? { summary, fix } : null;
+    return JSON.parse(t.slice(start, end + 1));
   } catch {
     return null;
   }
 }
+const cleanPair = (o) => {
+  const summary = String(o?.summary || '').trim().slice(0, 300);
+  const fix = String(o?.fix || '').trim().slice(0, 400);
+  return summary && fix ? { summary, fix } : null;
+};
+
+// Single {summary, fix} (kept for tests / one-outlet replies)
+export function parseReply(text) {
+  return cleanPair(extractJson(text));
+}
+
+// Batch reply -> Map(code -> {summary, fix})
+export function parseBatchReply(text) {
+  const o = extractJson(text);
+  const out = new Map();
+  for (const x of Array.isArray(o?.outlets) ? o.outlets : []) {
+    const pair = cleanPair(x);
+    if (pair && x.code != null) out.set(String(x.code).trim(), pair);
+  }
+  return out;
+}
 
 export function buildPrompt(item) {
+  return outletBlock(item);
+}
+
+function outletBlock(item) {
   const t = item.trend;
   const lines = item.complaints
     .slice(0, MAX_REVIEWS)
     .map((c, i) => `${i + 1}. ${c.rating ?? '-'}★ ${c.platform || ''} [${(c.categories || []).join(', ') || 'uncategorised'}]: ${String(c.comment || '(no comment)').replace(/\s+/g, ' ').slice(0, MAX_CHARS)}`);
   return [
-    `Outlet: ${item.code || ''} ${item.name || ''}`.trim(),
+    `### Outlet code: ${item.code} — ${item.name || ''}`.trim(),
     `Week: ${t.week_start_date} to ${t.week_end_date}`,
     `Reviews this week: ${t.total_reviews}, average rating: ${t.average_rating ?? 'n/a'}`,
     `Complaints by category: food quality ${t.food_quality_complaints}, service ${t.service_complaints}, delivery ${t.delivery_complaints}, cleanliness ${t.cleanliness_complaints}`,
@@ -82,47 +106,53 @@ export function buildPrompt(item) {
   ].join('\n');
 }
 
-// Retry wrapper: transient errors and replies that got cut off before the JSON.
-async function askWithRetry(env, model, item) {
-  let last;
-  for (let attempt = 0; attempt <= RETRIES; attempt++) {
-    if (attempt) await sleep(2000 * attempt);
-    try {
-      const r = await ask(env, model, item);
-      if (r) return r;
-      last = new Error('reply was not valid JSON');
-    } catch (err) {
-      last = err;
-      if (err.permanent) break; // 400/401/403/404: retrying won't help
-    }
-  }
-  throw last;
-}
+const batchPrompt = (items) =>
+  `${items.length} outlet(s). Answer for every outlet code listed.\n\n` + items.map(outletBlock).join('\n\n');
 
-async function ask(env, model, item) {
+// One request for a batch of outlets -> Map(code -> {summary, fix}). Throws on HTTP errors.
+async function askBatch(env, model, items) {
   const res = await withTimeout(`${base(env)}/v1/chat/completions`, {
     method: 'POST',
     headers: headers(env),
     body: JSON.stringify({
       model,
       temperature: 0.3,
-      max_tokens: 1500, // room for models that "think" before the JSON
+      max_tokens: 400 + items.length * 250, // room for models that "think" before the JSON
       messages: [
         { role: 'system', content: SYSTEM },
-        { role: 'user', content: buildPrompt(item) },
+        { role: 'user', content: batchPrompt(items) },
       ],
     }),
   });
   if (!res.ok) {
     const err = new Error(`chat ${res.status} ${(await res.text()).slice(0, 200)}`);
+    err.status = res.status;
+    err.retryAfter = Number(res.headers.get('retry-after')) || 0;
     err.permanent = [400, 401, 403, 404].includes(res.status);
     throw err;
   }
   const body = await res.json();
-  const msg = body?.choices?.[0]?.message || {};
-  const parsed = parseReply(msg.content);
-  if (!parsed && body?.choices?.[0]?.finish_reason === 'length') throw new Error('reply cut off (max_tokens) before the JSON');
+  const parsed = parseBatchReply(body?.choices?.[0]?.message?.content);
+  if (parsed.size === 0 && body?.choices?.[0]?.finish_reason === 'length') throw new Error('reply cut off (max_tokens) before the JSON');
   return parsed;
+}
+
+// Retries: waits longer each time, and as long as Modal asks (Retry-After) on 429.
+async function askBatchWithRetry(env, model, items) {
+  const scale = env.LLM_WAIT_SCALE ?? 1; // tests set 0 to skip the waits
+  let last;
+  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    try {
+      const got = await askBatch(env, model, items);
+      if (got.size > 0) return got;
+      last = new Error('reply was not valid JSON');
+    } catch (err) {
+      last = err.name === 'AbortError' ? new Error('timed out') : err;
+      if (err.permanent) break; // wrong token / model: retrying won't help
+    }
+    if (attempt < RETRIES) await sleep(scale * Math.max((last.retryAfter || 0) * 1000, [5000, 15000, 30000][attempt]));
+  }
+  throw last;
 }
 
 // items: [{ outlet_id, code, name, trend, complaints: [{ rating, platform, comment, categories }] }]
@@ -145,19 +175,22 @@ export async function suggestFixes(env, items) {
     return out;
   }
   const failures = [];
-  const queue = [...items];
-  const worker = async () => {
-    while (queue.length) {
-      const item = queue.shift();
-      try {
-        out.set(item.outlet_id, await askWithRetry(env, model, item));
-      } catch (err) {
-        failures.push(err.name === 'AbortError' ? 'timed out' : err.message);
-        console.warn(`LLM failed for ${item.code}: ${err.message} — fixed line kept`);
+  // One batch at a time (no parallel requests), short pause between batches.
+  for (let i = 0; i < items.length; i += BATCH) {
+    const batch = items.slice(i, i + BATCH);
+    if (i) await sleep((env.LLM_WAIT_SCALE ?? 1) * 2000);
+    try {
+      const got = await askBatchWithRetry(env, model, batch);
+      for (const item of batch) {
+        const r = got.get(String(item.code));
+        if (r) out.set(item.outlet_id, r);
+        else failures.push(`no answer for ${item.code}`);
       }
+    } catch (err) {
+      console.warn(`LLM batch ${batch.map((b) => b.code).join(',')} failed: ${err.message} — fixed lines kept`);
+      failures.push(...batch.map(() => err.message));
     }
-  };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
-  if (failures.length) out.error = `${failures.length} of ${items.length} outlet(s) failed (model ${model}): ${failures[0]}`;
+  }
+  if (failures.length) out.error = `${failures.length} of ${items.length} outlet(s) fell back (model ${model}): ${failures[0]}`;
   return out;
 }

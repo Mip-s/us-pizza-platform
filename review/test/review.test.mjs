@@ -99,7 +99,7 @@ test('push text', () => {
 function fakeWorld({ reviews, modalFails = false, llm = null }) {
   const state = { classifications: [], alerts: [], trends: [], modalCalls: [], patches: [], llmCalls: [] };
   const env = { SUPABASE_URL: 'https://sb.test', SUPABASE_SERVICE_ROLE_KEY: 'svc', SETFIT_API_URL: 'https://modal.test/predict', SETFIT_API_KEY: 'k' };
-  if (llm) Object.assign(env, { MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'wk-1.ws-2', MODAL_LLM_MODEL: '' });
+  if (llm) Object.assign(env, { MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'wk-1.ws-2', MODAL_LLM_MODEL: '', LLM_WAIT_SCALE: 0 });
   const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url);
@@ -240,14 +240,16 @@ test('instant webhook: wrong/missing secret -> 401, right secret -> classifies n
 
 
 // ---------------- AI suggested fixes (Modal shared endpoint) ----------------
-import { parseReply, buildPrompt } from '../worker/llm.js';
+import { parseReply, parseBatchReply, buildPrompt } from '../worker/llm.js';
+// Batch answer for every "Outlet code: X" in the prompt
+const codesIn = (body) => [...body.messages[1].content.matchAll(/Outlet code: (\S+)/g)].map((m) => m[1]);
 
 const llmReply = (content, status = 200) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status });
 
 test('weekly: outlets with complaints get an AI summary + fix; no complaints = no AI call', async () => {
   const { env, state } = fakeWorld({
     reviews: REVIEWS,
-    llm: (body) => llmReply('```json\n{"summary": "Pizza arrives cold and late.", "fix": "Check rider handover time and use insulated bags."}\n```'),
+    llm: (body) => llmReply('```json\n' + JSON.stringify({ outlets: codesIn(body).map((code) => ({ code, summary: 'Pizza arrives cold and late.', fix: 'Check rider handover time and use insulated bags.' })) }) + '\n```'),
   });
   await classifyPending(env);
   const r = await runScheduled(WEEKLY_CRON, env);
@@ -257,7 +259,8 @@ test('weekly: outlets with complaints get an AI summary + fix; no complaints = n
   assert.equal(o1.ai_summary, 'Pizza arrives cold and late.');
   assert.equal(o1.suggested_fix, 'Check rider handover time and use insulated bags.');
   // model picked from /v1/models, prompt has only complaint text (no author names), not the 5-star review
-  const call = state.llmCalls.find((c) => c.messages[1].content.includes('Kelana Jaya'));
+  assert.equal(state.llmCalls.length, 1); // both outlets in ONE request (batch)
+  const call = state.llmCalls[0];
   assert.equal(call.model, 'zai-org/GLM-5.3-Flash-NVFP4');
   assert.match(call.messages[1].content, /Pizza came cold and late/);
   assert.doesNotMatch(call.messages[1].content, /Sedap gila/);
@@ -293,4 +296,24 @@ test('parseReply handles fences, thinking tags and junk', () => {
   assert.equal(parseReply('{"summary":"a"}'), null);
   const p = buildPrompt({ code: '001', name: 'X', trend: { week_start_date: '2026-09-21', week_end_date: '2026-09-27', total_reviews: 2, average_rating: 3, food_quality_complaints: 1, service_complaints: 0, delivery_complaints: 0, cleanliness_complaints: 0, top_complaint_driver: 'FOOD_QUALITY' }, complaints: [{ rating: 1, platform: 'grab', comment: 'x'.repeat(1000), categories: ['FOOD_QUALITY'] }] });
   assert.ok(p.length < 1000); // long comments are cut
+});
+
+test('weekly: 429 then success -> retried; batch reply missing one outlet -> that one keeps the fixed line', async () => {
+  let n = 0;
+  const { env, state } = fakeWorld({
+    reviews: REVIEWS,
+    llm: (body) => (++n === 1 ? new Response('rate limited', { status: 429 }) : llmReply(JSON.stringify({ outlets: [{ code: '001', summary: 's', fix: 'f' }] }))),
+  });
+  await classifyPending(env);
+  const r = await runScheduled(WEEKLY_CRON, env);
+  assert.equal(n, 2);
+  assert.equal(r.ai, 1);
+  assert.equal(state.trends.find((t) => t.outlet_id === 'o1').fix_source, 'ai');
+  assert.equal(state.trends.find((t) => t.outlet_id === 'o2').fix_source, 'rule');
+  assert.match(r.ai_error, /no answer for 002/);
+});
+
+test('parseBatchReply', () => {
+  const m = parseBatchReply('<think>x</think>{"outlets":[{"code":"001","summary":"a","fix":"b"},{"code":"002","summary":""}]}');
+  assert.deepEqual([...m.keys()], ['001']);
 });
