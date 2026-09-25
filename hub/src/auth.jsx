@@ -8,6 +8,11 @@ export const HUB_ROLES = ['operations_team', 'area_manager', 'outlet_manager', '
 // HOD outlet health (the main hub view) is for the HOD / operations team only.
 export const HOD_ROLES = ['operations_team'];
 
+// The fixed admin account: signs in like everyone else, but only manages users (no profile row needed).
+// Keep in sync with ADMIN_EMAILS in worker/admin.js
+export const ADMIN_EMAILS = ['admin@uspizza.com'];
+export const isAdminEmail = (email) => ADMIN_EMAILS.includes(String(email || '').toLowerCase());
+
 export const canSeeModule = (module, role) => !module.allowedRoles || module.allowedRoles.includes(role);
 
 export const ROLE_LABELS = {
@@ -15,6 +20,7 @@ export const ROLE_LABELS = {
   area_manager: 'Area Manager',
   outlet_manager: 'Outlet Manager',
   customer_service: 'Customer Service',
+  admin: 'Administrator',
 };
 
 const AuthContext = createContext(null);
@@ -27,6 +33,10 @@ export function AuthProvider({ children }) {
   const loadProfile = useCallback(async (session) => {
     if (!session) {
       setState({ status: 'signed_out', user: null, profile: null });
+      return;
+    }
+    if (isAdminEmail(session.user.email)) {
+      setState({ status: 'ready', user: session.user, profile: { full_name: 'Admin', role: 'admin' } });
       return;
     }
     const { data, error } = await supabase

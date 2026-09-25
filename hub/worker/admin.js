@@ -1,0 +1,240 @@
+// User admin API — only for the fixed admin account (ADMIN_EMAILS).
+//
+//   GET    /api/admin/users                 users (login + profile + outlets) and the outlet list
+//   POST   /api/admin/users                 create  { email, password, full_name, role, phone, outlet_ids }
+//   PATCH  /api/admin/users/:id             update  { email?, full_name, role, phone, outlet_ids }
+//   POST   /api/admin/users/:id/password    set a new password { password }
+//   DELETE /api/admin/users/:id             delete the login (profile + assignments cascade)
+//
+// Auth: the hub sends the signed-in user's Supabase token; we ask Supabase who it is and only
+// continue if the email is an admin email. All changes then use the service-role key
+// (Worker secret SUPABASE_SERVICE_ROLE_KEY) — it never reaches the browser.
+//
+// What a role needs (same tables the dashboards' RLS reads):
+//   outlet_manager  -> outlet_managers row per outlet + outlets.outlet_manager_id
+//   area_manager    -> one area_managers row + outlets.area_manager_id on each of their outlets
+//   operations_team / customer_service -> profile only (they see every outlet)
+
+// Keep in sync with ADMIN_EMAILS in src/auth.jsx
+export const ADMIN_EMAILS = ['admin@uspizza.com'];
+const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service'];
+const OUTLET_ROLES = ['area_manager', 'outlet_manager'];
+const MIN_PASSWORD = 8;
+
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// ---------- Supabase (service role) ----------
+function svc(env) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new HttpError(500, 'SUPABASE_SERVICE_ROLE_KEY is not set on the hub Worker');
+  const call = async (method, path, body, prefer) => {
+    const res = await fetch(`${env.SUPABASE_URL}${path}`, {
+      method,
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        'Content-Type': 'application/json',
+        ...(prefer ? { Prefer: prefer } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = text;
+    }
+    if (!res.ok) {
+      const msg = data?.msg || data?.message || data?.error_description || data?.error || text || `HTTP ${res.status}`;
+      throw new HttpError(res.status === 422 || res.status === 400 ? 400 : 502, String(msg));
+    }
+    return data;
+  };
+  return {
+    get: (path) => call('GET', `/rest/v1/${path}`),
+    upsert: (table, rows, onConflict) =>
+      call('POST', `/rest/v1/${table}?on_conflict=${onConflict}`, rows, 'return=representation,resolution=merge-duplicates'),
+    patch: (path, body) => call('PATCH', `/rest/v1/${path}`, body, 'return=minimal'),
+    del: (path) => call('DELETE', `/rest/v1/${path}`, undefined, 'return=minimal'),
+    auth: (method, path, body) => call(method, `/auth/v1/admin/${path}`, body),
+  };
+}
+
+const inList = (ids) => `(${ids.map((id) => `"${id}"`).join(',')})`;
+const isUuid = (s) => /^[0-9a-f-]{36}$/i.test(String(s || ''));
+
+async function requireAdmin(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) throw new HttpError(401, 'not signed in');
+  const res = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth },
+  });
+  if (!res.ok) throw new HttpError(401, 'session expired');
+  const user = await res.json();
+  if (!ADMIN_EMAILS.includes(String(user.email || '').toLowerCase())) throw new HttpError(403, 'admin only');
+  return user;
+}
+
+// ---------- validation ----------
+function clean(body, { creating }) {
+  const out = {};
+  const email = String(body.email || '').trim().toLowerCase();
+  if (creating || body.email !== undefined) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address.');
+    if (ADMIN_EMAILS.includes(email)) throw new HttpError(400, 'That email is reserved for the admin account.');
+    out.email = email;
+  }
+  out.full_name = String(body.full_name || '').trim();
+  if (!out.full_name) throw new HttpError(400, 'Enter the person\'s name.');
+  out.role = body.role;
+  if (!ROLES.includes(out.role)) throw new HttpError(400, 'Pick a role.');
+  out.phone = String(body.phone || '').trim() || null;
+  out.outlet_ids = OUTLET_ROLES.includes(out.role) ? [...new Set((body.outlet_ids || []).filter(isUuid))] : [];
+  if (OUTLET_ROLES.includes(out.role) && out.outlet_ids.length === 0) throw new HttpError(400, 'Pick at least one outlet for this role.');
+  if (creating) {
+    out.password = String(body.password || '');
+    if (out.password.length < MIN_PASSWORD) throw new HttpError(400, `Password must be at least ${MIN_PASSWORD} characters.`);
+  }
+  return out;
+}
+
+// ---------- role assignments ----------
+async function syncAssignments(sb, userId, { role, email, phone, outlet_ids }) {
+  // Outlet manager
+  const omRows = await sb.get(`outlet_managers?select=id,outlet_id&user_id=eq.${userId}`);
+  if (role === 'outlet_manager') {
+    const drop = omRows.filter((r) => !outlet_ids.includes(r.outlet_id)).map((r) => r.id);
+    if (drop.length) await sb.del(`outlet_managers?id=in.${inList(drop)}`); // outlets.outlet_manager_id -> null (FK)
+    const rows = await sb.upsert(
+      'outlet_managers',
+      outlet_ids.map((outlet_id) => ({ user_id: userId, outlet_id, phone, email, updated_at: new Date().toISOString() })),
+      'user_id,outlet_id'
+    );
+    // Primary outlet manager on the outlet (used by the outlet_manager_see_own policy + manager views)
+    await Promise.all(rows.map((r) => sb.patch(`outlets?outlet_id=eq.${r.outlet_id}`, { outlet_manager_id: r.id })));
+  } else if (omRows.length) {
+    await sb.del(`outlet_managers?user_id=eq.${userId}`);
+  }
+
+  // Area manager
+  const [am] = await sb.get(`area_managers?select=id&user_id=eq.${userId}`);
+  if (role === 'area_manager') {
+    const [row] = await sb.upsert('area_managers', [{ user_id: userId, phone, email }], 'user_id');
+    await sb.patch(`outlets?area_manager_id=eq.${row.id}&outlet_id=not.in.${inList(outlet_ids)}`, { area_manager_id: null });
+    await sb.patch(`outlets?outlet_id=in.${inList(outlet_ids)}`, { area_manager_id: row.id });
+  } else if (am) {
+    await sb.del(`area_managers?id=eq.${am.id}`); // outlets.area_manager_id -> null (FK)
+  }
+}
+
+// ---------- handlers ----------
+async function listUsers(sb) {
+  const [authRes, profiles, om, am, outlets] = await Promise.all([
+    sb.auth('GET', 'users?page=1&per_page=1000'),
+    sb.get('profiles?select=user_id,full_name,role'),
+    sb.get('outlet_managers?select=user_id,outlet_id,phone'),
+    sb.get('area_managers?select=id,user_id,phone'),
+    sb.get('outlets?select=outlet_id,code,name,region,area_manager_id&order=code'),
+  ]);
+  const profileBy = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
+  const amBy = Object.fromEntries(am.map((a) => [a.user_id, a]));
+  const users = (authRes?.users || []).map((u) => {
+    const p = profileBy[u.id];
+    const a = amBy[u.id];
+    const myOm = om.filter((r) => r.user_id === u.id);
+    const outlet_ids =
+      p?.role === 'area_manager' && a
+        ? outlets.filter((o) => o.area_manager_id === a.id).map((o) => o.outlet_id)
+        : myOm.map((r) => r.outlet_id);
+    return {
+      id: u.id,
+      email: u.email,
+      full_name: p?.full_name || (ADMIN_EMAILS.includes(String(u.email || '').toLowerCase()) ? 'Admin' : ''),
+      role: p?.role || null,
+      phone: (p?.role === 'area_manager' ? a?.phone : myOm[0]?.phone) || '',
+      outlet_ids,
+      created_at: u.created_at,
+      last_sign_in_at: u.last_sign_in_at || null,
+      is_admin: ADMIN_EMAILS.includes(String(u.email || '').toLowerCase()),
+    };
+  });
+  users.sort((x, y) => Number(y.is_admin) - Number(x.is_admin) || (x.full_name || x.email).localeCompare(y.full_name || y.email));
+  return { users, outlets: outlets.map(({ area_manager_id, ...o }) => o), roles: ROLES };
+}
+
+async function getTarget(sb, id) {
+  if (!isUuid(id)) throw new HttpError(404, 'user not found');
+  const u = await sb.auth('GET', `users/${id}`);
+  if (ADMIN_EMAILS.includes(String(u?.email || '').toLowerCase())) throw new HttpError(400, 'The admin account can\'t be changed here.');
+  return u;
+}
+
+export async function handleAdmin(request, env, pathname) {
+  try {
+    await requireAdmin(request, env);
+    const sb = svc(env);
+    const method = request.method;
+    const body = method === 'GET' || method === 'DELETE' ? {} : await request.json().catch(() => ({}));
+    const m = pathname.match(/^\/api\/admin\/users(?:\/([^/]+))?(\/password)?$/);
+    if (!m) return json({ error: 'not found' }, 404);
+    const [, id, pw] = m;
+
+    if (!id && method === 'GET') return json(await listUsers(sb));
+
+    if (!id && method === 'POST') {
+      const v = clean(body, { creating: true });
+      const created = await sb.auth('POST', 'users', {
+        email: v.email,
+        password: v.password,
+        email_confirm: true,
+        user_metadata: { full_name: v.full_name },
+      });
+      try {
+        await sb.upsert('profiles', [{ user_id: created.id, full_name: v.full_name, role: v.role }], 'user_id');
+        await syncAssignments(sb, created.id, { ...v, email: v.email });
+      } catch (err) {
+        await sb.auth('DELETE', `users/${created.id}`).catch(() => {}); // don't leave a half-made login
+        throw err;
+      }
+      return json({ ok: true, id: created.id }, 201);
+    }
+
+    if (id && pw && method === 'POST') {
+      await getTarget(sb, id);
+      const password = String(body.password || '');
+      if (password.length < MIN_PASSWORD) throw new HttpError(400, `Password must be at least ${MIN_PASSWORD} characters.`);
+      await sb.auth('PUT', `users/${id}`, { password });
+      return json({ ok: true });
+    }
+
+    if (id && !pw && method === 'PATCH') {
+      const u = await getTarget(sb, id);
+      const v = clean(body, { creating: false });
+      const email = v.email || u.email;
+      if (v.email && v.email !== u.email) await sb.auth('PUT', `users/${id}`, { email: v.email, email_confirm: true });
+      await sb.upsert('profiles', [{ user_id: id, full_name: v.full_name, role: v.role }], 'user_id');
+      await syncAssignments(sb, id, { ...v, email });
+      return json({ ok: true });
+    }
+
+    if (id && !pw && method === 'DELETE') {
+      await getTarget(sb, id);
+      await sb.auth('DELETE', `users/${id}`);
+      return json({ ok: true });
+    }
+
+    return json({ error: 'not found' }, 404);
+  } catch (err) {
+    if (err instanceof HttpError) return json({ error: err.message }, err.status);
+    console.error('admin failed:', err.stack || err.message);
+    return json({ error: 'internal error' }, 500);
+  }
+}

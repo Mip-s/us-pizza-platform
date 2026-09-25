@@ -215,3 +215,54 @@ section + section { margin-top: 48px; }
   .user-badge .user-text { flex: 1 1 calc(100% - 44px); }
   .user-badge .logout-button { flex: 1 1 0; margin-left: 0; text-align: center; }
 }
+
+/* ---------- Admin: users ---------- */
+.small { font-size: 12px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 24px #203a6410; padding: 20px; margin-bottom: 18px; }
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.panel-head h2 { font-size: 20px; letter-spacing: -.02em; margin: 0; }
+.primary-button { color: #fff; background: var(--ink); border: none; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 700; padding: 11px 16px; }
+.primary-button:hover:not(:disabled) { background: #9c0d24; }
+.primary-button:disabled { opacity: .6; cursor: default; }
+.danger-button { color: #bd3446; background: #fff0f1; border: 1px solid #f3c6cc; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 700; padding: 10px 14px; }
+.danger-button.solid { color: #fff; background: #bd3446; border-color: #bd3446; }
+.form-success { color: var(--green); background: var(--green-light); border: 1px solid #bfe8d6; border-radius: 10px; font-size: 13px; padding: 10px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.form-success code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.form-success code { background: #fff; border-radius: 6px; padding: 2px 6px; color: var(--ink); }
+.field-hint { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.form-grid { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+@media (min-width: 720px) { .form-grid { grid-template-columns: 1fr 1fr; } .form-grid .span-2 { grid-column: span 2; } }
+.input-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.input-row .login-input { flex: 1 1 200px; width: auto; }
+.form-actions { display: flex; gap: 10px; margin-top: 20px; }
+.danger-zone { display: grid; gap: 18px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.danger-zone h3 { font-size: 14px; margin: 0 0 8px; }
+
+.picker { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fbfcfe; }
+.picker-head { display: flex; align-items: center; gap: 12px; }
+.picker-head .login-input { flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip { font-size: 12px; font-weight: 700; color: var(--blue); background: var(--blue-light); border: none; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.chip:hover { background: #dbe3f8; }
+.picker-list { max-height: 300px; overflow-y: auto; margin-top: 10px; }
+.picker-group { border: none; margin: 0 0 10px; padding: 0; }
+.picker-group legend { display: flex; gap: 10px; align-items: baseline; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 0; }
+.picker-item { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+.picker-item:hover { background: var(--blue-light); }
+.picker-item .code { font-weight: 800; color: var(--muted); min-width: 44px; font-variant-numeric: tabular-nums; }
+
+.toolbar-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.toolbar-row .login-input:first-child { flex: 1 1 260px; width: auto; }
+.toolbar-row select.login-input { flex: 0 1 220px; width: auto; }
+.user-list { list-style: none; margin: 0; padding: 0; }
+.user-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 4px; border-top: 1px solid var(--line); }
+.user-list li.is-editing { background: var(--blue-light); border-radius: 12px; }
+.user-main { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; min-width: 0; }
+.user-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; flex: 2 1 300px; }
+.role-pill { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 4px 10px; background: #f1f4fa; color: var(--muted); white-space: nowrap; }
+.role-pill.operations_team { background: var(--accent-light); color: var(--accent); }
+.role-pill.area_manager { background: var(--blue-light); color: var(--blue); }
+.role-pill.outlet_manager { background: var(--green-light); color: var(--green); }
+.role-pill.customer_service { background: #fff5e0; color: #9a5b00; }
+.role-pill.admin { background: var(--ink); color: #fff; }
+.role-pill.none { background: #fff0f1; color: #bd3446; }
