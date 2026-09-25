@@ -4,14 +4,18 @@
 //   MODAL_LLM_URL    endpoint base URL, e.g. https://mip-s--ep-review-watcher-llm-server.us-west.modal.direct
 //   MODAL_LLM_MODEL  model name; empty = use the first model the endpoint lists (GET /v1/models)
 //   MODAL_LLM_KEY    secret: Modal proxy token "wk-….ws-…"
+//   LLM_DISABLE_THINKING  "1" = ask Qwen-style models to skip their thinking step (vLLM chat_template_kwargs)
+//   LLM_BATCH        outlets per request (default 1 = one outlet per request)
+//   LLM_CONCURRENCY  requests at the same time (default + max 6 = Workers connection limit). Dedicated: 1 outlet × 6 parallel is
+//                    fastest (vLLM batches them on the GPU). Shared endpoint (rate-limited): 8 × 1.
+//   The first request goes alone to wake a scaled-to-zero endpoint (cold start), then the rest in parallel.
 //
 // Only complaint text, rating, platform and categories are sent — never customer names.
 // Anything that fails returns null for that outlet, and the caller keeps the fixed line.
 
 const MAX_REVIEWS = 15; // complaints per outlet sent to the model (keeps token use predictable)
 const MAX_CHARS = 400; // per review comment
-const BATCH = 8; // outlets per request — shared endpoints rate-limit (429) bursts of single calls
-const TIMEOUT_MS = 120 * 1000;
+const TIMEOUT_MS = 5 * 60 * 1000; // covers a dedicated endpoint's cold start (model loading)
 const RETRIES = 3; // per batch, on 429 / 5xx / timeout / unreadable reply
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -108,6 +112,7 @@ function outletBlock(item) {
 
 const batchPrompt = (items) =>
   `${items.length} outlet(s). Answer for every outlet code listed.\n\n` + items.map(outletBlock).join('\n\n');
+const setting = (v, def, min, max) => Math.min(Math.max(Number(v) || def, min), max);
 
 // One request for a batch of outlets -> Map(code -> {summary, fix}). Throws on HTTP errors.
 async function askBatch(env, model, items) {
@@ -118,6 +123,7 @@ async function askBatch(env, model, items) {
       model,
       temperature: 0.3,
       max_tokens: 400 + items.length * 250, // room for models that "think" before the JSON
+      ...(env.LLM_DISABLE_THINKING === '1' ? { chat_template_kwargs: { enable_thinking: false } } : {}),
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: batchPrompt(items) },
@@ -175,10 +181,12 @@ export async function suggestFixes(env, items) {
     return out;
   }
   const failures = [];
-  // One batch at a time (no parallel requests), short pause between batches.
-  for (let i = 0; i < items.length; i += BATCH) {
-    const batch = items.slice(i, i + BATCH);
-    if (i) await sleep((env.LLM_WAIT_SCALE ?? 1) * 2000);
+  const size = setting(env.LLM_BATCH, 1, 1, 10);
+  const parallel = setting(env.LLM_CONCURRENCY, 6, 1, 6); // Workers: max 6 simultaneous outgoing connections
+  const batches = [];
+  for (let i = 0; i < items.length; i += size) batches.push(items.slice(i, i + size));
+
+  const run = async (batch) => {
     try {
       const got = await askBatchWithRetry(env, model, batch);
       for (const item of batch) {
@@ -190,7 +198,14 @@ export async function suggestFixes(env, items) {
       console.warn(`LLM batch ${batch.map((b) => b.code).join(',')} failed: ${err.message} — fixed lines kept`);
       failures.push(...batch.map(() => err.message));
     }
-  }
+  };
+  // 1) first batch alone: wakes the endpoint (cold start) without piling requests onto a loading model
+  await run(batches[0]);
+  // 2) the rest, `parallel` at a time
+  const queue = batches.slice(1);
+  await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, async () => {
+    while (queue.length) await run(queue.shift());
+  }));
   if (failures.length) out.error = `${failures.length} of ${items.length} outlet(s) fell back (model ${model}): ${failures[0]}`;
   return out;
 }

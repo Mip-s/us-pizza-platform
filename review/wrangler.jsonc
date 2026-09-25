@@ -30,9 +30,14 @@
     "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
     "VAPID_SUBJECT": "mailto:admin@uspizza.com",
     "SETFIT_API_URL": "https://mip-s--review-watcher-setfit-classifier-predict.modal.run",
-    // Weekly AI suggested fixes (Modal shared endpoint review-watcher-llm). Model empty = first model the endpoint lists.
-    "MODAL_LLM_URL": "https://mip-s--ep-review-watcher-llm-server.us-west.modal.direct",
-    "MODAL_LLM_MODEL": "nvidia/GLM-5.3-Flash-NVFP4"
+    // Weekly AI suggested fixes (Modal dedicated endpoint review-watcher-llm-gpu, H200, scales to zero). Model empty = first model the endpoint lists.
+    "MODAL_LLM_URL": "https://mip-s--ep-review-watcher-llm-gpu-server.ap-south.modal.direct",
+    "MODAL_LLM_MODEL": "Qwen/Qwen3.5-35B-A3B-FP8",
+    // Qwen "thinks" before answering by default — off: faster, fewer tokens (sends chat_template_kwargs.enable_thinking=false)
+    "LLM_DISABLE_THINKING": "1",
+    // Dedicated endpoint (own GPU): 1 outlet per request, 6 at a time (Workers allow max 6 open connections). Shared (rate-limited): BATCH 8, CONCURRENCY 1.
+    "LLM_BATCH": "1",
+    "LLM_CONCURRENCY": "6"
   },
   "observability": { "enabled": true }
 }

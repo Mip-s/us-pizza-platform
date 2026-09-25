@@ -259,8 +259,8 @@ test('weekly: outlets with complaints get an AI summary + fix; no complaints = n
   assert.equal(o1.ai_summary, 'Pizza arrives cold and late.');
   assert.equal(o1.suggested_fix, 'Check rider handover time and use insulated bags.');
   // model picked from /v1/models, prompt has only complaint text (no author names), not the 5-star review
-  assert.equal(state.llmCalls.length, 1); // both outlets in ONE request (batch)
-  const call = state.llmCalls[0];
+  assert.equal(state.llmCalls.length, 2); // default: one outlet per request
+  const call = state.llmCalls.find((c) => c.messages[1].content.includes('Kelana Jaya'));
   assert.equal(call.model, 'zai-org/GLM-5.3-Flash-NVFP4');
   assert.match(call.messages[1].content, /Pizza came cold and late/);
   assert.doesNotMatch(call.messages[1].content, /Sedap gila/);
@@ -306,7 +306,7 @@ test('weekly: 429 then success -> retried; batch reply missing one outlet -> tha
   });
   await classifyPending(env);
   const r = await runScheduled(WEEKLY_CRON, env);
-  assert.equal(n, 2);
+  assert.equal(n, 3); // o1: 429 then OK; o2: reply without its code
   assert.equal(r.ai, 1);
   assert.equal(state.trends.find((t) => t.outlet_id === 'o1').fix_source, 'ai');
   assert.equal(state.trends.find((t) => t.outlet_id === 'o2').fix_source, 'rule');
@@ -316,4 +316,16 @@ test('weekly: 429 then success -> retried; batch reply missing one outlet -> tha
 test('parseBatchReply', () => {
   const m = parseBatchReply('<think>x</think>{"outlets":[{"code":"001","summary":"a","fix":"b"},{"code":"002","summary":""}]}');
   assert.deepEqual([...m.keys()], ['001']);
+});
+
+test('weekly: shared-endpoint mode (LLM_BATCH 8) sends all outlets in one request', async () => {
+  const { env, state } = fakeWorld({
+    reviews: REVIEWS,
+    llm: (body) => llmReply(JSON.stringify({ outlets: codesIn(body).map((code) => ({ code, summary: 's', fix: 'f' })) })),
+  });
+  env.LLM_BATCH = '8';
+  await classifyPending(env);
+  const r = await runScheduled(WEEKLY_CRON, env);
+  assert.equal(state.llmCalls.length, 1);
+  assert.equal(r.ai, 2);
 });
