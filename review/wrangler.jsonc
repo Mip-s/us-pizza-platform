@@ -3,7 +3,6 @@
 //
 // Secrets (Worker → Settings → Variables and Secrets, type Secret):
 //   SUPABASE_SERVICE_ROLE_KEY  – read/write review_watcher tables, read managers for push
-//   SETFIT_API_URL             – Modal /predict URL (review-watcher-setfit)
 //   SETFIT_API_KEY             – shared key the Modal app checks
 //   VAPID_PRIVATE_KEY          – same private key as the uptime Worker (optional: without it, no push)
 {
@@ -28,7 +27,8 @@
     "SUPABASE_URL": "https://yqigynppqmhmsohwrdof.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq",
     "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
-    "VAPID_SUBJECT": "mailto:admin@uspizza.com"
+    "VAPID_SUBJECT": "mailto:admin@uspizza.com",
+    "SETFIT_API_URL": "https://mip-s--review-watcher-setfit-classifier-predict.modal.run"
   },
   "observability": { "enabled": true }
 }
