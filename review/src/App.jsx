@@ -321,59 +321,6 @@ export default function App() {
 
       {error && error !== 'signed_out' && <div className="error">Couldn't load reviews: {error}</div>}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>Weekly trends</h2>
-          <span className="muted small">
-            {allTrends.length ? `${trends.length} of ${allTrends.length} outlets · ` : ''}latest week per outlet · updated Mondays
-          </span>
-        </div>
-        {allTrends.length > 0 && (
-          <div className="filters" role="group" aria-label="Weekly trends filters">
-            <input type="search" placeholder="Search outlet name or code" value={tf.q} onChange={(e) => setTf((p) => ({ ...p, q: e.target.value }))} aria-label="Search outlets in weekly trends" />
-            <select value={tf.category} onChange={(e) => setTf((p) => ({ ...p, category: e.target.value }))} aria-label="Complaint category">
-              <option value="">All categories</option>
-              {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v} complaints</option>)}
-              <option value="NONE">No complaints</option>
-            </select>
-          </div>
-        )}
-        {!data ? (
-          <p className="muted">Loading…</p>
-        ) : allTrends.length === 0 ? (
-          <p className="muted">No weekly report yet — the first one is built on Monday 1am from the previous week's reviews.</p>
-        ) : trends.length === 0 ? (
-          <p className="muted">No outlets match this search.</p>
-        ) : (
-          <div className="table-wrap trends-wrap">
-            <table className="trends">
-              <thead>
-                <tr>
-                  <th scope="col">Outlet</th><th scope="col">Week</th><th scope="col">Reviews</th><th scope="col">Avg ★</th>
-                  <th scope="col">Food</th><th scope="col">Service</th><th scope="col">Delivery</th><th scope="col">Clean</th>
-                  <th scope="col">Top complaint → suggested fix</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trends.map((t) => (
-                  <tr key={t.id}>
-                    <th scope="row"><span className="muted">{outletCode[t.outlet_id]}</span> {(outletName[t.outlet_id] || '').replace(/^US Pizza /, '')}</th>
-                    <td className="nowrap">{new Date(t.week_start_date).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}</td>
-                    <td>{t.total_reviews}</td>
-                    <td>{t.average_rating ?? '–'}</td>
-                    <td>{t.food_quality_complaints}</td>
-                    <td>{t.service_complaints}</td>
-                    <td>{t.delivery_complaints}</td>
-                    <td>{t.cleanliness_complaints}</td>
-                    <td>{t.top_complaint_driver ? <><strong>{CATEGORY[t.top_complaint_driver]}</strong> → {t.suggested_fix}</> : <span className="muted">No complaints</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
       <div className="filters" role="group" aria-label="Filters">
         {data?.outlets?.length > 1 && (
           <select value={f.outlet} onChange={set('outlet')} aria-label="Outlet">
@@ -429,6 +376,59 @@ export default function App() {
               <AlertCard key={a.id} alert={a} outletName={outletName[a.outlet_id]} role={data.role} onUpdate={update} />
             ))}
           </ul>
+        )}
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Weekly trends</h2>
+          <span className="muted small">
+            {allTrends.length ? `${trends.length} of ${allTrends.length} outlets · ` : ''}latest week per outlet · updated Mondays
+          </span>
+        </div>
+        {allTrends.length > 0 && (
+          <div className="filters" role="group" aria-label="Weekly trends filters">
+            <input type="search" placeholder="Search outlet name or code" value={tf.q} onChange={(e) => setTf((p) => ({ ...p, q: e.target.value }))} aria-label="Search outlets in weekly trends" />
+            <select value={tf.category} onChange={(e) => setTf((p) => ({ ...p, category: e.target.value }))} aria-label="Complaint category">
+              <option value="">All categories</option>
+              {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v} complaints</option>)}
+              <option value="NONE">No complaints</option>
+            </select>
+          </div>
+        )}
+        {!data ? (
+          <p className="muted">Loading…</p>
+        ) : allTrends.length === 0 ? (
+          <p className="muted">No weekly report yet — the first one is built on Monday 1am from the previous week's reviews.</p>
+        ) : trends.length === 0 ? (
+          <p className="muted">No outlets match this search.</p>
+        ) : (
+          <div className="table-wrap trends-wrap">
+            <table className="trends">
+              <thead>
+                <tr>
+                  <th scope="col">Outlet</th><th scope="col">Week</th><th scope="col">Reviews</th><th scope="col">Avg ★</th>
+                  <th scope="col">Food</th><th scope="col">Service</th><th scope="col">Delivery</th><th scope="col">Clean</th>
+                  <th scope="col">Top complaint → suggested fix</th>
+                </tr>
+              </thead>
+              <tbody>
+                {trends.map((t) => (
+                  <tr key={t.id}>
+                    <th scope="row"><span className="muted">{outletCode[t.outlet_id]}</span> {(outletName[t.outlet_id] || '').replace(/^US Pizza /, '')}</th>
+                    <td className="nowrap">{new Date(t.week_start_date).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}</td>
+                    <td>{t.total_reviews}</td>
+                    <td>{t.average_rating ?? '–'}</td>
+                    <td>{t.food_quality_complaints}</td>
+                    <td>{t.service_complaints}</td>
+                    <td>{t.delivery_complaints}</td>
+                    <td>{t.cleanliness_complaints}</td>
+                    <td>{t.top_complaint_driver ? <><strong>{CATEGORY[t.top_complaint_driver]}</strong> → {t.suggested_fix}</> : <span className="muted">No complaints</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
