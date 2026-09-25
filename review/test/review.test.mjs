@@ -96,13 +96,20 @@ test('push text', () => {
 });
 
 // ---------------- pipeline with a fake Supabase + Modal ----------------
-function fakeWorld({ reviews, modalFails = false }) {
-  const state = { classifications: [], alerts: [], trends: [], modalCalls: [], patches: [] };
+function fakeWorld({ reviews, modalFails = false, llm = null }) {
+  const state = { classifications: [], alerts: [], trends: [], modalCalls: [], patches: [], llmCalls: [] };
   const env = { SUPABASE_URL: 'https://sb.test', SUPABASE_SERVICE_ROLE_KEY: 'svc', SETFIT_API_URL: 'https://modal.test/predict', SETFIT_API_KEY: 'k' };
+  if (llm) Object.assign(env, { MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'wk-1.ws-2', MODAL_LLM_MODEL: '' });
   const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url);
     const body = init.body ? JSON.parse(init.body) : undefined;
+    if (u.host === 'llm.test') {
+      assert.equal(init.headers.Authorization, 'Bearer wk-1.ws-2');
+      if (u.pathname === '/v1/models') return reply({ data: [{ id: 'zai-org/GLM-5.3-Flash-NVFP4' }] });
+      state.llmCalls.push(body);
+      return llm(body);
+    }
     if (u.host === 'modal.test') {
       state.modalCalls.push(body.texts);
       if (modalFails) return reply({ error: 'cold' }, 503);
@@ -122,7 +129,7 @@ function fakeWorld({ reviews, modalFails = false }) {
     if (init.method === 'GET' && table === 'reviews') {
       // weekly query: classified reviews in range
       return reply(reviews.filter((r) => state.classifications.some((c) => c.review_id === r.id)).map((r) => ({
-        outlet_id: r.outlet_id, rating: r.rating,
+        outlet_id: r.outlet_id, rating: r.rating, platform: r.platform, comment: r.comment, review_created_at: r.review_created_at,
         review_classifications: [state.classifications.find((c) => c.review_id === r.id)],
       })));
     }
@@ -135,6 +142,9 @@ function fakeWorld({ reviews, modalFails = false }) {
       const rows = body.map((b, i) => ({ id: `al${state.alerts.length + i}`, ...b }));
       state.alerts.push(...rows);
       return reply(rows, 201);
+    }
+    if (init.method === 'GET' && table === 'outlets') {
+      return reply([{ outlet_id: 'o1', code: '001', name: 'US Pizza Kelana Jaya' }, { outlet_id: 'o2', code: '002', name: 'US Pizza Ampang' }]);
     }
     if (init.method === 'PATCH') { state.patches.push({ url: u.search, body }); return new Response(null, { status: 204 }); }
     if (init.method === 'POST' && table === 'weekly_outlet_trends') {
@@ -226,4 +236,61 @@ test('instant webhook: wrong/missing secret -> 401, right secret -> classifies n
   const bad = await call(down.env, 's3cret-value');
   assert.equal(bad.status, 502);
   assert.match((await bad.json()).error, /model API 503/);
+});
+
+
+// ---------------- AI suggested fixes (Modal shared endpoint) ----------------
+import { parseReply, buildPrompt } from '../worker/llm.js';
+
+const llmReply = (content, status = 200) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status });
+
+test('weekly: outlets with complaints get an AI summary + fix; no complaints = no AI call', async () => {
+  const { env, state } = fakeWorld({
+    reviews: REVIEWS,
+    llm: (body) => llmReply('```json\n{"summary": "Pizza arrives cold and late.", "fix": "Check rider handover time and use insulated bags."}\n```'),
+  });
+  await classifyPending(env);
+  const r = await runScheduled(WEEKLY_CRON, env);
+  assert.equal(r.ai, 2); // o1 (cold/late) and o2 (cockroach, negative) both have complaints
+  const o1 = state.trends.find((t) => t.outlet_id === 'o1');
+  assert.equal(o1.fix_source, 'ai');
+  assert.equal(o1.ai_summary, 'Pizza arrives cold and late.');
+  assert.equal(o1.suggested_fix, 'Check rider handover time and use insulated bags.');
+  // model picked from /v1/models, prompt has only complaint text (no author names), not the 5-star review
+  const call = state.llmCalls.find((c) => c.messages[1].content.includes('Kelana Jaya'));
+  assert.equal(call.model, 'zai-org/GLM-5.3-Flash-NVFP4');
+  assert.match(call.messages[1].content, /Pizza came cold and late/);
+  assert.doesNotMatch(call.messages[1].content, /Sedap gila/);
+});
+
+test('weekly: AI down or bad reply -> fixed line kept (fix_source rule)', async () => {
+  const { env, state } = fakeWorld({ reviews: REVIEWS, llm: () => llmReply('sorry, I cannot help', 200) });
+  await classifyPending(env);
+  const r = await runScheduled(WEEKLY_CRON, env);
+  assert.equal(r.ai, 0);
+  const o1 = state.trends.find((t) => t.outlet_id === 'o1');
+  assert.equal(o1.fix_source, 'rule');
+  assert.equal(o1.ai_summary, null);
+  assert.match(o1.suggested_fix, /rider handover/); // the DELIVERY fixed line
+
+  const down = fakeWorld({ reviews: REVIEWS, llm: () => new Response('overloaded', { status: 503 }) });
+  await classifyPending(down.env);
+  await runScheduled(WEEKLY_CRON, down.env);
+  assert.ok(down.state.trends.every((t) => !t.top_complaint_driver || t.fix_source === 'rule'));
+});
+
+test('weekly: no MODAL_LLM_KEY -> no AI calls at all', async () => {
+  const { env, state } = fakeWorld({ reviews: REVIEWS });
+  await classifyPending(env);
+  const r = await runScheduled(WEEKLY_CRON, env);
+  assert.equal(r.ai, 0);
+  assert.equal(state.llmCalls.length, 0);
+});
+
+test('parseReply handles fences, thinking tags and junk', () => {
+  assert.deepEqual(parseReply('<think>hmm</think> {"summary":"a","fix":"b"}'), { summary: 'a', fix: 'b' });
+  assert.equal(parseReply('no json here'), null);
+  assert.equal(parseReply('{"summary":"a"}'), null);
+  const p = buildPrompt({ code: '001', name: 'X', trend: { week_start_date: '2026-09-21', week_end_date: '2026-09-27', total_reviews: 2, average_rating: 3, food_quality_complaints: 1, service_complaints: 0, delivery_complaints: 0, cleanliness_complaints: 0, top_complaint_driver: 'FOOD_QUALITY' }, complaints: [{ rating: 1, platform: 'grab', comment: 'x'.repeat(1000), categories: ['FOOD_QUALITY'] }] });
+  assert.ok(p.length < 1000); // long comments are cut
 });

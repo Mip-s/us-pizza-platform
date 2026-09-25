@@ -7,6 +7,7 @@
 
 import { sb } from './supabase.js';
 import { classifyPending } from './classify.js';
+import { buildWeeklyTrends } from './trends.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 export const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service'];
@@ -103,6 +104,19 @@ export async function handleAlertUpdate(request, env, alertId) {
   }
   await db.patch(`review_alerts?id=eq.${encodeURIComponent(alertId)}`, patch);
   return json({ ok: true });
+}
+
+// ---------- Manual weekly-trends rebuild (operations team) ----------
+// POST /api/trends/rebuild  { week: 'current' | 'last' }  — same job as the Monday cron, incl. AI fixes.
+export async function handleTrendsRebuild(request, env) {
+  const who = await whoAndWhere(request, env);
+  if (who instanceof Response) return who;
+  if (who.role !== 'operations_team') return json({ error: 'operations team only' }, 403);
+  const body = await request.json().catch(() => ({}));
+  const which = body.week === 'last' ? 'last' : 'current';
+  const r = await buildWeeklyTrends(env, Date.now(), { which });
+  console.log(`manual trends rebuild (${which}) by ${who.user.email}: ${r.outlets} outlet(s), ${r.ai} AI fix(es)`);
+  return json({ ok: true, ...r });
 }
 
 // ---------- Instant classification webhook ----------

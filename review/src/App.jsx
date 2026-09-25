@@ -153,6 +153,7 @@ export default function App() {
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   const [f, setF] = useState({ outlet: '', platform: '', sentiment: '', category: '', q: '', showResolved: false });
   const [tf, setTf] = useState({ q: '', category: '' }); // weekly-trends search + category
+  const [rebuild, setRebuild] = useState({ busy: false, msg: '' });
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
   useEffect(() => {
@@ -229,6 +230,18 @@ export default function App() {
   const rated = reviews.filter((r) => r.rating != null);
   const avg = rated.length ? rated.reduce((s, r) => s + Number(r.rating), 0) / rated.length : null;
   const negPct = reviews.length ? Math.round((reviews.filter((r) => r.classification?.sentiment === 'negative').length / reviews.length) * 100) : null;
+
+  // Operations team: rebuild this week's trends now (same job as Monday 1am, incl. AI fixes)
+  const rebuildTrends = async () => {
+    setRebuild({ busy: true, msg: '' });
+    try {
+      const r = await api.rebuildTrends('current');
+      setRebuild({ busy: false, msg: `Rebuilt week of ${r.week}: ${r.outlets} outlet(s), ${r.ai} AI fix(es).` });
+      await load();
+    } catch (e) {
+      setRebuild({ busy: false, msg: `Couldn't rebuild: ${e.message}` });
+    }
+  };
 
   const update = async (id, status, note) => {
     await api.updateAlert(id, status, note);
@@ -385,7 +398,13 @@ export default function App() {
           <span className="muted small">
             {allTrends.length ? `${trends.length} of ${allTrends.length} outlets · ` : ''}latest week per outlet · updated Mondays
           </span>
+          {data?.role === 'operations_team' && (
+            <button type="button" className="tool" onClick={rebuildTrends} disabled={rebuild.busy} title="Rebuild this week so far, including AI suggested fixes">
+              {rebuild.busy ? 'Rebuilding… (up to a minute)' : 'Rebuild this week'}
+            </button>
+          )}
         </div>
+        {rebuild.msg && <p className="muted small">{rebuild.msg}</p>}
         {allTrends.length > 0 && (
           <div className="filters" role="group" aria-label="Weekly trends filters">
             <input type="search" placeholder="Search outlet name or code" value={tf.q} onChange={(e) => setTf((p) => ({ ...p, q: e.target.value }))} aria-label="Search outlets in weekly trends" />
@@ -423,7 +442,16 @@ export default function App() {
                     <td>{t.service_complaints}</td>
                     <td>{t.delivery_complaints}</td>
                     <td>{t.cleanliness_complaints}</td>
-                    <td>{t.top_complaint_driver ? <><strong>{CATEGORY[t.top_complaint_driver]}</strong> → {t.suggested_fix}</> : <span className="muted">No complaints</span>}</td>
+                    <td>
+                      {t.top_complaint_driver ? (
+                        <>
+                          <strong>{CATEGORY[t.top_complaint_driver]}</strong>
+                          {t.fix_source === 'ai' && <span className="ai-tag" title="Written by AI from this week's complaint reviews">AI</span>}
+                          {t.ai_summary && <div className="ai-summary">{t.ai_summary}</div>}
+                          <div>→ {t.suggested_fix}</div>
+                        </>
+                      ) : <span className="muted">No complaints</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>

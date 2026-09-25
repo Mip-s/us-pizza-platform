@@ -30,5 +30,6 @@ async function call(path, init = {}) {
 
 export const api = {
   data: (days) => call(`data?days=${days}`),
+  rebuildTrends: (week = 'current') => call('trends/rebuild', { method: 'POST', body: JSON.stringify({ week }) }),
   updateAlert: (id, status, note) => call(`alerts/${id}`, { method: 'POST', body: JSON.stringify({ status, note }) }),
 };

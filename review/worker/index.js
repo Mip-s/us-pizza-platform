@@ -12,10 +12,11 @@
 //   GET  /api/health
 //   GET  /api/data?days=30        reviews, open alerts, weekly trends for the signed-in user's outlets
 //   POST /api/alerts/:id          acknowledge / resolve an alert (+ note)
+//   POST /api/trends/rebuild      rebuild weekly trends now (operations team; AI fixes included)
 //   everything else               the dashboard page (./dist)
 
 import { runScheduled } from './jobs.js';
-import { handleData, handleAlertUpdate, handleClassifyWebhook } from './api.js';
+import { handleData, handleAlertUpdate, handleClassifyWebhook, handleTrendsRebuild } from './api.js';
 
 // Note: this entry file may only export the handlers (the Workers runtime rejects other exports).
 const json = (obj, status = 200) =>
@@ -36,6 +37,7 @@ export default {
       // Instant path: Supabase calls this the moment a review is inserted (trigger + pg_net).
       if (pathname === '/api/classify' && request.method === 'POST') return await handleClassifyWebhook(request, env);
       if (pathname === '/api/data' && request.method === 'GET') return await handleData(request, env);
+      if (pathname === '/api/trends/rebuild' && request.method === 'POST') return await handleTrendsRebuild(request, env);
       const m = pathname.match(/^\/api\/alerts\/([0-9a-f-]{36})$/);
       if (m && request.method === 'POST') return await handleAlertUpdate(request, env, m[1]);
     } catch (err) {

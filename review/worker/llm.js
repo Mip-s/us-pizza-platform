@@ -1,0 +1,129 @@
+// AI summary + suggested fix per outlet for the weekly trends (Modal shared endpoint, OpenAI-compatible).
+//
+// Settings (wrangler.jsonc vars + Worker secret):
+//   MODAL_LLM_URL    endpoint base URL, e.g. https://mip-s--ep-review-watcher-llm-server.us-west.modal.direct
+//   MODAL_LLM_MODEL  model name; empty = use the first model the endpoint lists (GET /v1/models)
+//   MODAL_LLM_KEY    secret: Modal proxy token "wk-….ws-…"
+//
+// Only complaint text, rating, platform and categories are sent — never customer names.
+// Anything that fails returns null for that outlet, and the caller keeps the fixed line.
+
+const MAX_REVIEWS = 15; // most recent complaints per outlet (keeps token use predictable)
+const MAX_CHARS = 400; // per review comment
+const CONCURRENCY = 4;
+const TIMEOUT_MS = 60 * 1000;
+
+const SYSTEM = [
+  'You are an operations advisor for US Pizza, a pizza restaurant chain in Malaysia and Singapore.',
+  'You get one outlet\'s customer complaint reviews from one week. Reviews may be in English, Malay or Manglish.',
+  'Reply with ONLY a JSON object, no other text: {"summary": "...", "fix": "..."}',
+  '- summary: one sentence in English (max 30 words) naming the main recurring problem(s) customers describe.',
+  '- fix: 1-2 concrete actions the outlet manager can do this week (max 45 words), in English.',
+  'Base both only on the reviews given. Do not invent details, names or numbers. If the reviews are vague, say so briefly.',
+].join('\n');
+
+export const llmEnabled = (env) => Boolean(env.MODAL_LLM_URL && env.MODAL_LLM_KEY);
+
+const base = (env) => env.MODAL_LLM_URL.replace(/\/+$/, '').replace(/\/v1$/, '');
+const headers = (env) => ({ Authorization: `Bearer ${env.MODAL_LLM_KEY}`, 'Content-Type': 'application/json' });
+
+async function withTimeout(url, init) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function modelName(env) {
+  if (env.MODAL_LLM_MODEL) return env.MODAL_LLM_MODEL;
+  const res = await withTimeout(`${base(env)}/v1/models`, { headers: headers(env) });
+  if (!res.ok) throw new Error(`models ${res.status}`);
+  const body = await res.json();
+  const id = body?.data?.[0]?.id;
+  if (!id) throw new Error('endpoint lists no models');
+  return id;
+}
+
+// Pull the first {...} JSON object out of a reply (models sometimes wrap it in ``` or add text).
+export function parseReply(text) {
+  const s = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '');
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try {
+    const o = JSON.parse(s.slice(start, end + 1));
+    const summary = String(o.summary || '').trim().slice(0, 300);
+    const fix = String(o.fix || '').trim().slice(0, 400);
+    return summary && fix ? { summary, fix } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function buildPrompt(item) {
+  const t = item.trend;
+  const lines = item.complaints
+    .slice(0, MAX_REVIEWS)
+    .map((c, i) => `${i + 1}. ${c.rating ?? '-'}★ ${c.platform || ''} [${(c.categories || []).join(', ') || 'uncategorised'}]: ${String(c.comment || '(no comment)').replace(/\s+/g, ' ').slice(0, MAX_CHARS)}`);
+  return [
+    `Outlet: ${item.code || ''} ${item.name || ''}`.trim(),
+    `Week: ${t.week_start_date} to ${t.week_end_date}`,
+    `Reviews this week: ${t.total_reviews}, average rating: ${t.average_rating ?? 'n/a'}`,
+    `Complaints by category: food quality ${t.food_quality_complaints}, service ${t.service_complaints}, delivery ${t.delivery_complaints}, cleanliness ${t.cleanliness_complaints}`,
+    `Top complaint driver: ${t.top_complaint_driver || 'none'}`,
+    '',
+    'Complaint reviews:',
+    ...lines,
+  ].join('\n');
+}
+
+async function ask(env, model, item) {
+  const res = await withTimeout(`${base(env)}/v1/chat/completions`, {
+    method: 'POST',
+    headers: headers(env),
+    body: JSON.stringify({
+      model,
+      temperature: 0.3,
+      max_tokens: 400,
+      messages: [
+        { role: 'system', content: SYSTEM },
+        { role: 'user', content: buildPrompt(item) },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`chat ${res.status} ${(await res.text()).slice(0, 200)}`);
+  const body = await res.json();
+  return parseReply(body?.choices?.[0]?.message?.content);
+}
+
+// items: [{ outlet_id, code, name, trend, complaints: [{ rating, platform, comment, categories }] }]
+// -> Map(outlet_id -> { summary, fix })  (outlets that failed are simply missing)
+export async function suggestFixes(env, items) {
+  const out = new Map();
+  if (!llmEnabled(env) || items.length === 0) return out;
+  let model;
+  try {
+    model = await modelName(env);
+  } catch (err) {
+    console.error('LLM unavailable, using fixed lines:', err.message);
+    return out;
+  }
+  const queue = [...items];
+  const worker = async () => {
+    while (queue.length) {
+      const item = queue.shift();
+      try {
+        const r = await ask(env, model, item);
+        if (r) out.set(item.outlet_id, r);
+        else console.warn(`LLM reply for ${item.code} was not valid JSON — fixed line kept`);
+      } catch (err) {
+        console.warn(`LLM failed for ${item.code}: ${err.message} — fixed line kept`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
+  return out;
+}

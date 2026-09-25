@@ -122,7 +122,21 @@ export function lastWeek(now = Date.now()) {
   };
 }
 
-const isComplaint = (r) => r.sentiment === 'negative' || (r.rating != null && Number(r.rating) <= 2);
+// The week so far (this Monday 00:00 MYT until now) — for a manual rebuild before Monday.
+export function thisWeek(now = Date.now()) {
+  const local = new Date(now + TZ);
+  const dow = (local.getUTCDay() + 6) % 7;
+  const todayStartLocal = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  const startLocal = todayStartLocal - dow * DAY;
+  return {
+    week_start_date: ymd(startLocal),
+    week_end_date: ymd(startLocal + 6 * DAY),
+    fromIso: new Date(startLocal - TZ).toISOString(),
+    toIso: new Date(now).toISOString(),
+  };
+}
+
+export const isComplaint = (r) => r.sentiment === 'negative' || (r.rating != null && Number(r.rating) <= 2);
 
 /**
  * rows: [{ outlet_id, rating, categories: [], sentiment }]  (one per classified review in the week)

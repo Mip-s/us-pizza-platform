@@ -96,6 +96,8 @@ textarea { width: 100%; font: inherit; font-size: 16px; color: var(--ink); backg
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 /* At the top of the page: cap the height so reviews/alerts are still reachable; header stays visible */
 .trends-wrap { max-height: 420px; overflow-y: auto; }
+.ai-tag { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 800; letter-spacing: .04em; color: #6b3fd4; background: #f1ebff; border-radius: 6px; padding: 1px 6px; vertical-align: 1px; }
+.ai-summary { color: var(--muted); margin: 3px 0; }
 .trends-wrap thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .trends { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
 .trends th, .trends td { text-align: left; padding: 9px 8px; border-top: 1px solid var(--line); vertical-align: top; }
