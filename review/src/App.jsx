@@ -236,7 +236,7 @@ export default function App() {
     setRebuild({ busy: true, msg: '' });
     try {
       const r = await api.rebuildTrends('current');
-      setRebuild({ busy: false, msg: `Rebuilt week of ${r.week}: ${r.outlets} outlet(s), ${r.ai} AI fix(es).` });
+      setRebuild({ busy: false, msg: `Rebuilt week of ${r.week}: ${r.outlets} outlet(s), ${r.ai} AI fix(es).${r.ai_error ? ` AI problem: ${r.ai_error}` : ''}` });
       await load();
     } catch (e) {
       setRebuild({ busy: false, msg: `Couldn't rebuild: ${e.message}` });
@@ -400,7 +400,7 @@ export default function App() {
           </span>
           {data?.role === 'operations_team' && (
             <button type="button" className="tool" onClick={rebuildTrends} disabled={rebuild.busy} title="Rebuild this week so far, including AI suggested fixes">
-              {rebuild.busy ? 'Rebuilding… (up to a minute)' : 'Rebuild this week'}
+              {rebuild.busy ? 'Rebuilding… (can take 1–3 minutes)' : 'Rebuild this week'}
             </button>
           )}
         </div>

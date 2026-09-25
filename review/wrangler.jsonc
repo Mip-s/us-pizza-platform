@@ -30,9 +30,9 @@
     "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
     "VAPID_SUBJECT": "mailto:admin@uspizza.com",
     "SETFIT_API_URL": "https://mip-s--review-watcher-setfit-classifier-predict.modal.run",
-    // Weekly AI suggested fixes (Modal shared endpoint). Model empty = first model the endpoint lists.
+    // Weekly AI suggested fixes (Modal shared endpoint review-watcher-llm). Model empty = first model the endpoint lists.
     "MODAL_LLM_URL": "https://mip-s--ep-review-watcher-llm-server.us-west.modal.direct",
-    "MODAL_LLM_MODEL": ""
+    "MODAL_LLM_MODEL": "nvidia/GLM-5.3-Flash-NVFP4"
   },
   "observability": { "enabled": true }
 }

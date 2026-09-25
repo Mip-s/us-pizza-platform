@@ -63,5 +63,5 @@ export async function buildWeeklyTrends(env, now = Date.now(), { which = 'last' 
   }
 
   if (trends.length) await db.insert('weekly_outlet_trends', trends, { onConflict: 'outlet_id,week_start_date' });
-  return { week: week.week_start_date, outlets: trends.length, reviews: rows.length, ai: ai.size };
+  return { week: week.week_start_date, outlets: trends.length, reviews: rows.length, ai: ai.size, ai_error: ai.error || null };
 }

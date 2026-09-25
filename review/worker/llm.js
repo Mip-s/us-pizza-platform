@@ -10,8 +10,10 @@
 
 const MAX_REVIEWS = 15; // most recent complaints per outlet (keeps token use predictable)
 const MAX_CHARS = 400; // per review comment
-const CONCURRENCY = 4;
-const TIMEOUT_MS = 60 * 1000;
+const CONCURRENCY = 2; // shared endpoints can refuse bursts (429)
+const TIMEOUT_MS = 90 * 1000;
+const RETRIES = 2; // on 429 / 5xx / timeout / reply without JSON
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const SYSTEM = [
   'You are an operations advisor for US Pizza, a pizza restaurant chain in Malaysia and Singapore.',
@@ -80,6 +82,23 @@ export function buildPrompt(item) {
   ].join('\n');
 }
 
+// Retry wrapper: transient errors and replies that got cut off before the JSON.
+async function askWithRetry(env, model, item) {
+  let last;
+  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    if (attempt) await sleep(2000 * attempt);
+    try {
+      const r = await ask(env, model, item);
+      if (r) return r;
+      last = new Error('reply was not valid JSON');
+    } catch (err) {
+      last = err;
+      if (err.permanent) break; // 400/401/403/404: retrying won't help
+    }
+  }
+  throw last;
+}
+
 async function ask(env, model, item) {
   const res = await withTimeout(`${base(env)}/v1/chat/completions`, {
     method: 'POST',
@@ -87,43 +106,58 @@ async function ask(env, model, item) {
     body: JSON.stringify({
       model,
       temperature: 0.3,
-      max_tokens: 400,
+      max_tokens: 1500, // room for models that "think" before the JSON
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: buildPrompt(item) },
       ],
     }),
   });
-  if (!res.ok) throw new Error(`chat ${res.status} ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) {
+    const err = new Error(`chat ${res.status} ${(await res.text()).slice(0, 200)}`);
+    err.permanent = [400, 401, 403, 404].includes(res.status);
+    throw err;
+  }
   const body = await res.json();
-  return parseReply(body?.choices?.[0]?.message?.content);
+  const msg = body?.choices?.[0]?.message || {};
+  const parsed = parseReply(msg.content);
+  if (!parsed && body?.choices?.[0]?.finish_reason === 'length') throw new Error('reply cut off (max_tokens) before the JSON');
+  return parsed;
 }
 
 // items: [{ outlet_id, code, name, trend, complaints: [{ rating, platform, comment, categories }] }]
 // -> Map(outlet_id -> { summary, fix })  (outlets that failed are simply missing)
+//    out.error = short reason when some/all outlets fell back to the fixed line (shown after a manual rebuild)
 export async function suggestFixes(env, items) {
   const out = new Map();
-  if (!llmEnabled(env) || items.length === 0) return out;
+  out.error = null;
+  if (items.length === 0) return out;
+  if (!llmEnabled(env)) {
+    out.error = !env.MODAL_LLM_URL ? 'MODAL_LLM_URL is not set' : 'MODAL_LLM_KEY secret is not set on the review-watcher Worker';
+    return out;
+  }
   let model;
   try {
     model = await modelName(env);
   } catch (err) {
     console.error('LLM unavailable, using fixed lines:', err.message);
+    out.error = `could not get the model name from the endpoint (${err.message}) — set MODAL_LLM_MODEL`;
     return out;
   }
+  const failures = [];
   const queue = [...items];
   const worker = async () => {
     while (queue.length) {
       const item = queue.shift();
       try {
-        const r = await ask(env, model, item);
-        if (r) out.set(item.outlet_id, r);
-        else console.warn(`LLM reply for ${item.code} was not valid JSON — fixed line kept`);
+        out.set(item.outlet_id, await askWithRetry(env, model, item));
       } catch (err) {
+        failures.push(err.name === 'AbortError' ? 'timed out' : err.message);
         console.warn(`LLM failed for ${item.code}: ${err.message} — fixed line kept`);
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
+  if (failures.length) out.error = `${failures.length} of ${items.length} outlet(s) failed (model ${model}): ${failures[0]}`;
   return out;
 }
