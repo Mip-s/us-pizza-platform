@@ -4,6 +4,7 @@
 //   /api/admin/*    -> user admin (admin@uspizza.com only)
 //   /uptime, /uptime/* -> POS Uptime Monitor Worker (service binding UPTIME), same site = shared login
 //   /review, /review/* -> Review Watcher Worker (service binding REVIEW)
+//   /maintenance, /maintenance/* -> Maintenance Tracker Worker (service binding MAINTENANCE)
 //   everything else -> the React app (./dist)
 
 import { handleHod } from './hod.js';
@@ -19,6 +20,7 @@ export default {
     // Mounted dashboards: forwarded as-is; the uptime Worker strips the /uptime prefix itself.
     if (pathname === '/uptime' || pathname.startsWith('/uptime/')) return env.UPTIME.fetch(request);
     if (pathname === '/review' || pathname.startsWith('/review/')) return env.REVIEW.fetch(request);
+    if (pathname === '/maintenance' || pathname.startsWith('/maintenance/')) return env.MAINTENANCE.fetch(request);
 
     try {
       if (pathname === '/api/health') return json({ ok: true });
