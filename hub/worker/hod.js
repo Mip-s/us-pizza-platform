@@ -10,7 +10,7 @@
 // Signals per outlet (worst one wins):
 //   devices    — POS/KDS/kiosk/ODS from the uptime monitor          (live)
 //   z_report   — end-of-day Z report submitted                      (not connected yet)
-//   stock      — daily stock count done                             (not connected yet)
+//   stock      — daily stock count keyed into Codemax               (live, GRN & Stock Chaser)
 //   complaints — complaint spike from Review Watcher                (not connected yet)
 //
 // Health: red = needs attention, amber = warning, green = fine, grey = no data.
@@ -98,6 +98,44 @@ export function deviceSignal(stations) {
 
 const NOT_CONNECTED = { status: 'grey', text: 'Not connected yet' };
 
+// Stock count signal per outlet, from the GRN & Stock Chaser (schema grn_chaser), read with the user's token.
+//   red   = count missing and the outlet is a repeat offender
+//   amber = count missing (past the cut-off)
+//   green = latest due count keyed in (on time, late or excused)
+//   grey  = no Codemax data for this outlet yet
+async function stockSignals(env, auth, now) {
+  const since = new Date(now + TZ_OFFSET_MIN * MIN - 3 * 24 * 60 * MIN).toISOString().slice(0, 10);
+  const get = (path) =>
+    fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth, 'Accept-Profile': 'grn_chaser' },
+    });
+  try {
+    const [cRes, bRes] = await Promise.all([
+      get(`compliance_checks?select=outlet_id,business_date,status&submission_type=eq.stock_count&business_date=gte.${since}&status=neq.pending&order=business_date.desc`),
+      get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window&submission_type=eq.stock_count'),
+    ]);
+    if (!cRes.ok || !bRes.ok) return null; // schema not exposed yet / not deployed: show "Not connected yet"
+    const [checks, board] = await Promise.all([cRes.json(), bRes.json()]);
+    const repeat = Object.fromEntries(board.map((b) => [b.outlet_id, b]));
+    const out = {};
+    for (const c of checks) {
+      if (out[c.outlet_id]) continue; // newest due day only
+      const [, m, d] = c.business_date.split('-').map(Number);
+      const day = `${d}/${m}`;
+      const r = repeat[c.outlet_id];
+      out[c.outlet_id] =
+        c.status === 'missing'
+          ? r?.is_repeat_offender
+            ? { status: 'red', text: `Stock count missing (${day}) · repeat offender, ${r.misses_in_window} misses` }
+            : { status: 'amber', text: `Stock count missing (${day})` }
+          : { status: 'green', text: c.status === 'late' ? `Stock count keyed late (${day})` : `Stock count done (${day})` };
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleHod(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'not signed in' }, 401);
@@ -132,11 +170,12 @@ export async function handleHod(request, env) {
   const hoursBy = Object.fromEntries(hoursRows.results.map((r) => [r.outlet_id, r]));
 
   const now = Date.now();
+  const stock = await stockSignals(env, auth, now);
   const rows = outlets.map((o) => {
     const signals = {
       devices: deviceSignal(stationsBy[o.outlet_id] || []),
       z_report: NOT_CONNECTED,
-      stock: NOT_CONNECTED,
+      stock: stock ? stock[o.outlet_id] || { status: 'grey', text: 'No Codemax data yet' } : NOT_CONNECTED,
       complaints: NOT_CONNECTED,
     };
     const health = Object.values(signals).reduce((w, s) => (RANK[s.status] > RANK[w] ? s.status : w), 'grey');

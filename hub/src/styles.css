@@ -209,6 +209,8 @@ section + section { margin-top: 48px; }
 .form-success { color: #1c7d5b; background: #eafbf3; border: 1px solid #bfe9d5; border-radius: 10px; font-size: 13px; margin-bottom: 4px; padding: 10px 12px; }
 .as-link { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
 .account-link { text-decoration: none; display: inline-block; }
+.lang-select { color: #65738a; background: #f1f4fa; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 11px; font-weight: 700; padding: 7px 8px; margin-left: 6px; cursor: pointer; max-width: 130px; }
+.lang-select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #1f3a9324; }
 /* Phones: name on the first row, account buttons on a second row */
 @media (max-width: 520px) {
   .user-badge { flex-wrap: wrap; width: 100%; }

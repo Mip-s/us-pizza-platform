@@ -14,6 +14,14 @@ export const ADMIN_EMAILS = ['admin@uspizza.com'];
 export const isAdminEmail = (email) => ADMIN_EMAILS.includes(String(email || '').toLowerCase());
 
 // No allowedRoles = nobody (fail closed), so a new role never sees cards by accident.
+// Languages people can choose (messages they receive use this)
+export const LANGUAGES = [
+  ['en', 'English'],
+  ['ms', 'Bahasa Melayu'],
+  ['zh', '中文'],
+  ['my', 'မြန်မာ'],
+];
+
 export const canSeeModule = (module, role) => Boolean(module.allowedRoles?.includes(role));
 
 export const ROLE_LABELS = {
@@ -43,7 +51,7 @@ export function AuthProvider({ children }) {
     }
     const { data, error } = await supabase
       .from('profiles')
-      .select('full_name, role')
+      .select('full_name, role, preferred_language')
       .eq('user_id', session.user.id)
       .maybeSingle();
     if (error) console.error('profile load failed:', error.message);
@@ -69,6 +77,12 @@ export function AuthProvider({ children }) {
 
   const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password });
   const signOut = () => supabase.auth.signOut();
+  // Language for chase messages etc. (GRN & Stock Chaser). A database function: users can't edit their profile directly.
+  const setLanguage = async (lang) => {
+    const { error } = await supabase.rpc('set_my_language', { p_language: lang || null });
+    if (error) throw new Error(error.message);
+    setState((s) => ({ ...s, profile: s.profile ? { ...s.profile, preferred_language: lang || null } : s.profile }));
+  };
 
-  return <AuthContext.Provider value={{ ...state, signIn, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ ...state, signIn, signOut, setLanguage }}>{children}</AuthContext.Provider>;
 }

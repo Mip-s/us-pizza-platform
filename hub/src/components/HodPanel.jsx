@@ -140,7 +140,7 @@ export default function HodPanel({ scoped = false }) {
           <h2 id="hod-title">{scoped ? 'Your outlets' : 'Outlet health'}</h2>
           <p className="section-sub">
             {data ? `Updated ${clock(data.generated_at)} · refreshes every minute` : 'Loading…'}
-            {' · '}Live: devices. Not connected yet: Z report, stock count, complaints.
+            {' · '}Live: devices, stock count. Not connected yet: Z report, complaints.
           </p>
         </div>
         <button type="button" className="ghost-button" onClick={load} disabled={loading}>

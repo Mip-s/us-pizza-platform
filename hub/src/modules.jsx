@@ -40,8 +40,8 @@ export const MODULES = [
   {
     key: 'grn',
     name: 'GRN & Stock Chaser',
-    desc: 'Track goods received notes and chase missing or late stock deliveries.',
-    url: null,
+    desc: 'Daily stock count compliance from Codemax: chases outlets in their language, flags repeat offenders.',
+    url: '/grn', // served inside the hub (forwarded to the grn-chaser Worker)
     allowedRoles: OPS_STAFF,
     icon: (
       <Icon>
