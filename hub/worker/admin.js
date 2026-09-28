@@ -14,10 +14,11 @@
 //   outlet_manager  -> outlet_managers row per outlet + outlets.outlet_manager_id
 //   area_manager    -> one area_managers row + outlets.area_manager_id on each of their outlets
 //   operations_team / customer_service -> profile only (they see every outlet)
+//   technician      -> linked row in maintenance_tracker.technician_pool (matched by email, created if missing)
 
 // Keep in sync with ADMIN_EMAILS in src/auth.jsx
 export const ADMIN_EMAILS = ['admin@uspizza.com'];
-const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service'];
+const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service', 'technician'];
 const OUTLET_ROLES = ['area_manager', 'outlet_manager'];
 const MIN_PASSWORD = 8;
 
@@ -34,7 +35,7 @@ class HttpError extends Error {
 // ---------- Supabase (service role) ----------
 function svc(env) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new HttpError(500, 'SUPABASE_SERVICE_ROLE_KEY is not set on the hub Worker');
-  const call = async (method, path, body, prefer) => {
+  const call = async (method, path, body, prefer, schema) => {
     const res = await fetch(`${env.SUPABASE_URL}${path}`, {
       method,
       headers: {
@@ -42,6 +43,7 @@ function svc(env) {
         Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
         'Content-Type': 'application/json',
         ...(prefer ? { Prefer: prefer } : {}),
+        ...(schema ? { 'Accept-Profile': schema, 'Content-Profile': schema } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -65,6 +67,12 @@ function svc(env) {
     patch: (path, body) => call('PATCH', `/rest/v1/${path}`, body, 'return=minimal'),
     del: (path) => call('DELETE', `/rest/v1/${path}`, undefined, 'return=minimal'),
     auth: (method, path, body) => call(method, `/auth/v1/admin/${path}`, body),
+    // Maintenance Tracker tables
+    mt: {
+      get: (path) => call('GET', `/rest/v1/${path}`, undefined, undefined, 'maintenance_tracker'),
+      insert: (table, row) => call('POST', `/rest/v1/${table}`, row, 'return=minimal', 'maintenance_tracker'),
+      patch: (path, body) => call('PATCH', `/rest/v1/${path}`, body, 'return=minimal', 'maintenance_tracker'),
+    },
   };
 }
 
@@ -107,7 +115,7 @@ function clean(body, { creating }) {
 }
 
 // ---------- role assignments ----------
-async function syncAssignments(sb, userId, { role, email, phone, outlet_ids }) {
+async function syncAssignments(sb, userId, { role, email, phone, outlet_ids, full_name }) {
   // Outlet manager
   const omRows = await sb.get(`outlet_managers?select=id,outlet_id&user_id=eq.${userId}`);
   if (role === 'outlet_manager') {
@@ -132,6 +140,23 @@ async function syncAssignments(sb, userId, { role, email, phone, outlet_ids }) {
     await sb.patch(`outlets?outlet_id=in.${inList(outlet_ids)}`, { area_manager_id: row.id });
   } else if (am) {
     await sb.del(`area_managers?id=eq.${am.id}`); // outlets.area_manager_id -> null (FK)
+  }
+
+  // Technician: link the login to their row in the technician list (same email), or add them to it
+  const linked = await sb.mt.get(`technician_pool?select=id&user_id=eq.${userId}`);
+  if (role === 'technician') {
+    const [byEmail] = linked.length ? [] : await sb.mt.get(`technician_pool?select=id,user_id&email=ilike.${encodeURIComponent(email)}`);
+    if (linked.length) {
+      await sb.mt.patch(`technician_pool?user_id=eq.${userId}`, { email, is_active: true });
+    } else if (byEmail && !byEmail.user_id) {
+      await sb.mt.patch(`technician_pool?id=eq.${byEmail.id}`, { user_id: userId, is_active: true });
+    } else if (byEmail) {
+      throw new HttpError(400, 'Another login is already linked to the technician with this email.');
+    } else {
+      await sb.mt.insert('technician_pool', { name: full_name, email, phone, user_id: userId });
+    }
+  } else if (linked.length) {
+    await sb.mt.patch(`technician_pool?user_id=eq.${userId}`, { user_id: null }); // keep the technician, drop the login link
   }
 }
 

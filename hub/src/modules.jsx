@@ -1,9 +1,9 @@
 // The dashboards shown on the hub.
 //  - url: set it when a dashboard goes live; null = "Coming soon" placeholder page at /<key>
-//  - allowedRoles: which roles see the card (null = every signed-in role).
-//    Roles: operations_team, area_manager, outlet_manager, customer_service
+//  - allowedRoles: which roles see the card. Always list them — a new role sees nothing until added here.
+//    Roles: operations_team, area_manager, outlet_manager, customer_service, technician
 
-// Operations staff (everyone except Customer Service, who only uses Review Watcher)
+// Operations staff. Customer Service only uses Review Watcher; technicians only the Maintenance Tracker.
 const OPS_STAFF = ['operations_team', 'area_manager', 'outlet_manager'];
 
 const Icon = ({ children }) => (
@@ -26,7 +26,7 @@ export const MODULES = [
     name: 'Review Watcher',
     desc: 'Customer reviews from every platform, auto-categorised with complaint alerts and weekly trends.',
     url: '/review', // served inside the hub (forwarded to the review-watcher Worker)
-    allowedRoles: null,
+    allowedRoles: [...OPS_STAFF, 'customer_service'],
     icon: <Icon><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></Icon>,
   },
   {
@@ -34,7 +34,7 @@ export const MODULES = [
     name: 'Maintenance Tracker',
     desc: 'Report equipment faults, dispatch technicians and track SLA escalations.',
     url: '/maintenance', // served inside the hub (forwarded to the maintenance-tracker Worker)
-    allowedRoles: OPS_STAFF,
+    allowedRoles: [...OPS_STAFF, 'technician'],
     icon: <Icon><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></Icon>,
   },
   {

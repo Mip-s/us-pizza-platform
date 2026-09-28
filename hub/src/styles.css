@@ -264,5 +264,6 @@ section + section { margin-top: 48px; }
 .role-pill.area_manager { background: var(--blue-light); color: var(--blue); }
 .role-pill.outlet_manager { background: var(--green-light); color: var(--green); }
 .role-pill.customer_service { background: #fff5e0; color: #9a5b00; }
+.role-pill.technician { background: #f1ebff; color: #6b3fd4; }
 .role-pill.admin { background: var(--ink); color: #fff; }
 .role-pill.none { background: #fff0f1; color: #bd3446; }
