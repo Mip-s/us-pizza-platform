@@ -63,3 +63,12 @@ test('messages are filled in the chosen language, escalation lists the misses', 
   assert.equal(esc.body, '3 misses in 14 days. (21/9, 24/9, 27/9)');
   assert.equal(fill('{nope} {code}', { code: '1' }), '{nope} 1');
 });
+
+test('GRN messages name the delivery orders without a received note', () => {
+  const templates = { 'chase:en': { title: '{type} missing — {code}', body: 'The {type} for {date} was due {due}.' } };
+  const typeLabels = { 'grn:en': 'GRN' };
+  const m = compose({ templates, typeLabels, key: 'chase', lang: 'en', outlet: { code: '003', name: 'X' },
+    check: check({ submission_type: 'grn', missing_refs: ['DO-5', 'DO-9'] }), offender: notRepeat });
+  assert.equal(m.title, 'GRN missing — 003');
+  assert.equal(m.body, 'The GRN for 27/9 was due 28/9 10:00. [DO: DO-5, DO-9]');
+});

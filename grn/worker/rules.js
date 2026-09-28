@@ -81,5 +81,7 @@ export function compose({ templates, typeLabels, key, lang, outlet, check, offen
   const title = fill(t.title, vars);
   let body = fill(t.body, vars);
   if (key === 'escalation' && history.length) body += ` (${history.map(shortDate).join(', ')})`;
+  // GRN: name the delivery orders still without a store received note
+  if (check.missing_refs?.length) body += ` [DO: ${check.missing_refs.slice(0, 5).join(', ')}${check.missing_refs.length > 5 ? ' …' : ''}]`;
   return { title, body };
 }

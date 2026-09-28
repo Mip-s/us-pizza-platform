@@ -1,13 +1,18 @@
 # GRN & Stock Chaser (Cloudflare Worker + compliance board)
 
-Chases outlets that haven't keyed their daily stock count into Codemax. Mounted in the Operations hub
-at **`/grn`** (the hub forwards `/grn/*` here), so it shares the hub login and push alerts.
+Chases outlets that haven't keyed their **GRN** (store received note for each central-kitchen delivery) or their
+**daily stock count** into Codemax. Mounted in the Operations hub at **`/grn`** (the hub forwards `/grn/*` here),
+so it shares the hub login and push alerts.
 
 ```
-Codemax export ──(ingestion, another person — see INGESTION.md)──▶ grn_chaser.stock_submissions
+Codemax Report Center ──(ingestion, another person — see INGESTION.md)──▶ Supabase schema grn_chaser
+   Delivery Order Listing (By Delivery Date) → deliveries          (the GRNs we expect)
+   Store Received Notes                      → stock_submissions   (type grn, do_ref = DO number)
+   (outlet stock count: no report yet)       → stock_submissions   (type stock_count — check stays off until data)
       │  trigger: re-check the last 7 days right away (grn_chaser.run_compliance)
       ▼
-compliance_checks: one row per outlet / day → on_time · late · missing · excused · pending
+compliance_checks: one row per outlet / day / type → on_time · late · missing · excused · pending
+   GRN: every DO delivered on day D needs a store received note by D+1 10:00 (missing DO numbers are named)
       │
       ├─ every 30 min (this Worker): missing after the cut-off →
       │     chase the outlet manager(s) in THEIR language (hub setting → outlet default → English),
@@ -16,8 +21,8 @@ compliance_checks: one row per outlet / day → on_time · late · missing · ex
       │     escalate once to the area manager + HOD (operations team), with the miss dates
       └─ every message → grn_chaser.chase_log (who, language, reached a phone or not)
 
-Board (/grn): yesterday's on-time %, missing now (+ Excuse), compliance by region, 14-day strip per outlet,
-messages sent, rules (operations).
+Board (/grn): GRN | Daily stock count tabs · yesterday's on-time %, missing now (+ Excuse), compliance by region,
+14-day strip per outlet, messages sent, rules (operations).
 ```
 
 | File | What |

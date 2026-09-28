@@ -21,7 +21,7 @@ export async function loadAll(userId) {
     gc().from('outlet_compliance').select('*').then(check),
     gc()
       .from('compliance_checks')
-      .select('id,outlet_id,business_date,submission_type,due_at,status,submitted_at,chase_count,last_chased_at,escalated_at,excuse_reason')
+      .select('id,outlet_id,business_date,submission_type,due_at,status,submitted_at,chase_count,last_chased_at,escalated_at,excuse_reason,expected_docs,received_docs,missing_refs')
       .gte('business_date', from)
       .order('business_date')
       .limit(5000)

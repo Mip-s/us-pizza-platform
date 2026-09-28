@@ -320,3 +320,9 @@ html, body { overscroll-behavior-y: contain; }
 .day-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .day-list li { display: grid; grid-template-columns: 18px 110px 1fr; align-items: center; gap: 10px; font-size: 13px; }
 .day-name { font-weight: 700; }
+.type-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.type-tab { font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); background: none; border: 0; border-radius: 9px; padding: 8px 14px; cursor: pointer; }
+.type-tab.is-on { color: #fff; background: var(--ink); }
+.type-tab.is-on .muted { color: #c9d0e0; }
+.type-tab:focus-visible { outline: 3px solid #1f3a9340; }
+.waiting { margin-bottom: 14px; padding: 10px 12px; font-size: 13px; color: #8a5a00; background: #fff5dc; border: 1px solid #f3dca0; border-radius: 10px; }
