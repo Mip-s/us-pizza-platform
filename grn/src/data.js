@@ -1,0 +1,55 @@
+// Reads / writes for the compliance board. Supabase row-level security decides what each role sees:
+//   operations_team: every outlet · area_manager: their outlets · outlet_manager: own outlet(s)
+import { supabase, gc } from './supabase.js';
+
+export const ROLES = ['operations_team', 'area_manager', 'outlet_manager'];
+const DAY = 24 * 60 * 60 * 1000;
+const TZ = 8 * 3600 * 1000;
+export const localDate = (ms = Date.now()) => new Date(ms + TZ).toISOString().slice(0, 10);
+
+function check({ data, error }) {
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function loadAll(userId) {
+  const from = localDate(Date.now() - 29 * DAY);
+  const [profile, outlets, rules, board, checks, chases] = await Promise.all([
+    supabase.from('profiles').select('full_name,role,preferred_language').eq('user_id', userId).maybeSingle().then(check),
+    supabase.from('outlets').select('outlet_id,code,name,region').order('code').then(check),
+    gc().from('rules').select('*').order('submission_type').then(check),
+    gc().from('outlet_compliance').select('*').then(check),
+    gc()
+      .from('compliance_checks')
+      .select('id,outlet_id,business_date,submission_type,due_at,status,submitted_at,chase_count,last_chased_at,escalated_at,excuse_reason')
+      .gte('business_date', from)
+      .order('business_date')
+      .limit(5000)
+      .then(check),
+    gc()
+      .from('chase_log')
+      .select('id,outlet_id,level,recipient_role,language,title,body,delivered,error,sent_at')
+      .gte('sent_at', new Date(Date.now() - 7 * DAY).toISOString())
+      .order('sent_at', { ascending: false })
+      .limit(300)
+      .then(check),
+  ]);
+  return { profile, outlets, rules, board, checks, chases, loadedAt: Date.now() };
+}
+
+export const excuse = (checkId, reason) => gc().rpc('excuse_check', { p_check_id: checkId, p_reason: reason }).then(check);
+
+export const saveRule = (type, patch) =>
+  gc().from('rules').update({ ...patch, updated_at: new Date().toISOString() }).eq('submission_type', type).then(check);
+
+// Operations: run the compliance check + chaser now (Worker endpoint)
+export async function runNow() {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch(`${import.meta.env.BASE_URL}api/run`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${data.session?.access_token || ''}` },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  return body;
+}

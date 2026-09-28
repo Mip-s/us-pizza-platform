@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { decide, compose, pickLanguage, fill, MAX_CHASES } from '../worker/rules.js';
+
+const H = 3600e3;
+const at = (s) => Date.parse(s); // times written in MYT (+08:00)
+const check = (o = {}) => ({
+  status: 'missing', business_date: '2026-09-27', submission_type: 'stock_count',
+  due_at: '2026-09-28T10:00:00+08:00', chase_count: 0, last_chased_at: null, escalated_at: null, ...o,
+});
+const rule = { escalate_after_hours: 4 };
+const notRepeat = { misses_in_window: 1, repeat_threshold: 3, repeat_window_days: 14 };
+const repeat = { misses_in_window: 3, repeat_threshold: 3, repeat_window_days: 14 };
+
+test('missing after due: chase the outlet', () => {
+  assert.deepEqual(decide(check(), notRepeat, rule, at('2026-09-28T10:30:00+08:00')), { chase: true, escalate: false });
+});
+test('not yet due / not missing: nothing', () => {
+  assert.deepEqual(decide(check({ status: 'pending' }), notRepeat, rule, at('2026-09-28T10:30:00+08:00')), { chase: false, escalate: false });
+  assert.deepEqual(decide(check({ status: 'on_time' }), repeat, rule, at('2026-09-28T16:00:00+08:00')), { chase: false, escalate: false });
+});
+test('no pushes at night', () => {
+  assert.deepEqual(decide(check(), repeat, rule, at('2026-09-28T23:30:00+08:00')), { chase: false, escalate: false });
+  assert.deepEqual(decide(check(), repeat, rule, at('2026-09-29T08:30:00+08:00')), { chase: false, escalate: false });
+});
+test('re-chase every 3 h, at most 3 times', () => {
+  const c = check({ chase_count: 1, last_chased_at: '2026-09-28T10:30:00+08:00' });
+  assert.equal(decide(c, notRepeat, rule, at('2026-09-28T12:00:00+08:00')).chase, false);
+  assert.equal(decide(c, notRepeat, rule, at('2026-09-28T13:30:00+08:00')).chase, true);
+  assert.equal(decide(check({ chase_count: MAX_CHASES, last_chased_at: '2026-09-28T10:00:00+08:00' }), notRepeat, rule, at('2026-09-28T20:00:00+08:00')).chase, false);
+});
+test('repeat offender escalates once, 4 h after due; first-time misser never escalates', () => {
+  assert.equal(decide(check(), repeat, rule, at('2026-09-28T13:00:00+08:00')).escalate, false);
+  assert.equal(decide(check(), repeat, rule, at('2026-09-28T14:00:00+08:00')).escalate, true);
+  assert.equal(decide(check({ escalated_at: '2026-09-28T14:00:00+08:00' }), repeat, rule, at('2026-09-28T17:00:00+08:00')).escalate, false);
+  assert.equal(decide(check(), notRepeat, rule, at('2026-09-28T20:00:00+08:00')).escalate, false);
+});
+test('old counts are not chased any more', () => {
+  assert.deepEqual(decide(check({ business_date: '2026-09-20', due_at: '2026-09-21T10:00:00+08:00' }), repeat, rule, at('2026-09-28T12:00:00+08:00')), { chase: false, escalate: false });
+});
+test('language: user setting, else outlet default, else English', () => {
+  assert.equal(pickLanguage('my', 'ms'), 'my');
+  assert.equal(pickLanguage(null, 'zh'), 'zh');
+  assert.equal(pickLanguage(null, null), 'en');
+  assert.equal(pickLanguage('xx', undefined), 'en');
+});
+test('messages are filled in the chosen language, escalation lists the misses', () => {
+  const templates = {
+    'chase:en': { title: '{type} missing — {code} {outlet}', body: 'The {type} for {date} was due {due}.' },
+    'chase:my': { title: '{type} မထည့်ရသေးပါ — {code} {outlet}', body: '{date} {due}' },
+    'escalation:en': { title: 'Repeat miss: {code} {outlet}', body: '{misses} misses in {days} days.' },
+  };
+  const typeLabels = { 'stock_count:en': 'Daily stock count', 'stock_count:my': 'နေ့စဉ် စတော့ရေတွက်ခြင်း' };
+  const outlet = { code: '081', name: 'US Pizza Kota Damansara' };
+  const en = compose({ templates, typeLabels, key: 'chase', lang: 'en', outlet, check: check(), offender: notRepeat });
+  assert.equal(en.title, 'Daily stock count missing — 081 Kota Damansara');
+  assert.equal(en.body, 'The Daily stock count for 27/9 was due 28/9 10:00.');
+  const my = compose({ templates, typeLabels, key: 'chase', lang: 'my', outlet, check: check(), offender: notRepeat });
+  assert.match(my.title, /^နေ့စဉ်/);
+  const zh = compose({ templates, typeLabels, key: 'chase', lang: 'zh', outlet, check: check(), offender: notRepeat });
+  assert.equal(zh.title, en.title, 'missing template falls back to English');
+  const esc = compose({ templates, typeLabels, key: 'escalation', lang: 'en', outlet, check: check(), offender: repeat, history: ['2026-09-21', '2026-09-24', '2026-09-27'] });
+  assert.equal(esc.body, '3 misses in 14 days. (21/9, 24/9, 27/9)');
+  assert.equal(fill('{nope} {code}', { code: '1' }), '{nope} 1');
+});

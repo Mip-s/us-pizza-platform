@@ -1,0 +1,87 @@
+// Full chaser run against a fake Supabase (fetch stub): who gets what, in which language, what is logged.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { runChaser } from '../worker/chase.js';
+
+const NOW = Date.parse('2026-09-28T14:30:00+08:00');
+const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
+
+function fakeSupabase() {
+  const calls = [];
+  const data = {
+    compliance_checks: [
+      // 081: first miss -> chase only; 002: repeat offender, 4.5 h past due -> chase + escalate
+      { id: 1, outlet_id: 'o81', business_date: '2026-09-27', submission_type: 'stock_count', due_at: '2026-09-28T10:00:00+08:00', status: 'missing', chase_count: 0, last_chased_at: null, escalated_at: null },
+      { id: 2, outlet_id: 'o02', business_date: '2026-09-27', submission_type: 'stock_count', due_at: '2026-09-28T10:00:00+08:00', status: 'missing', chase_count: 1, last_chased_at: '2026-09-28T10:30:00+08:00', escalated_at: null },
+    ],
+    rules: [{ submission_type: 'stock_count', escalate_after_hours: 4 }],
+    outlet_compliance: [
+      { outlet_id: 'o81', submission_type: 'stock_count', misses_in_window: 1, repeat_threshold: 3, repeat_window_days: 14 },
+      { outlet_id: 'o02', submission_type: 'stock_count', misses_in_window: 4, repeat_threshold: 3, repeat_window_days: 14 },
+    ],
+    message_templates: [
+      { template_key: 'chase', language: 'en', title: 'EN chase {code}', body: 'due {due}' },
+      { template_key: 'chase', language: 'my', title: 'MY chase {code}', body: 'due {due}' },
+      { template_key: 'escalation', language: 'en', title: 'EN esc {code}', body: '{misses} in {days}' },
+      { template_key: 'escalation', language: 'ms', title: 'MS esc {code}', body: '{misses} dalam {days}' },
+    ],
+    type_labels: [{ submission_type: 'stock_count', language: 'en', label: 'Stock count' }],
+    outlets: [
+      { outlet_id: 'o81', code: '081', name: 'US Pizza Kota Damansara', area_manager_id: 'am1' },
+      { outlet_id: 'o02', code: '002', name: 'US Pizza Ampang', area_manager_id: 'am1' },
+    ],
+    outlet_managers: [{ outlet_id: 'o81', user_id: 'u-om81' }, { outlet_id: 'o02', user_id: 'u-om02' }],
+    outlet_settings: [{ outlet_id: 'o81', default_language: 'en' }, { outlet_id: 'o02', default_language: 'en' }],
+    area_managers: [{ id: 'am1', user_id: 'u-am' }],
+    profiles_ops: [{ user_id: 'u-hod' }],
+    profiles: [
+      { user_id: 'u-om81', role: 'outlet_manager', preferred_language: 'my' },
+      { user_id: 'u-om02', role: 'outlet_manager', preferred_language: null },
+      { user_id: 'u-am', role: 'area_manager', preferred_language: 'ms' },
+      { user_id: 'u-hod', role: 'operations_team', preferred_language: null },
+    ],
+    history: [{ business_date: '2026-09-21' }, { business_date: '2026-09-24' }, { business_date: '2026-09-27' }],
+  };
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    const method = init.method || 'GET';
+    calls.push({ method, u, body: init.body ? JSON.parse(init.body) : undefined });
+    const ok = (b) => new Response(b === undefined ? '' : JSON.stringify(b), { status: 200 });
+    if (u.includes('/rpc/run_compliance')) return ok([]);
+    if (method !== 'GET') return ok();
+    if (u.includes('compliance_checks?select=business_date')) return ok(data.history);
+    if (u.includes('compliance_checks?')) return ok(data.compliance_checks);
+    if (u.includes('role=eq.operations_team')) return ok(data.profiles_ops);
+    for (const k of ['rules', 'outlet_compliance', 'message_templates', 'type_labels', 'outlet_managers', 'outlet_settings', 'area_managers', 'profiles', 'outlets']) {
+      if (u.includes(`/rest/v1/${k}?`)) return ok(data[k]);
+    }
+    throw new Error(`unexpected ${u}`);
+  };
+  return calls;
+}
+
+test('chases first-time missers, escalates repeat offenders, in each person\'s language, and logs it', async () => {
+  const calls = fakeSupabase();
+  const sent = [];
+  const send = async (_env, uid, msg) => { sent.push({ uid, ...msg }); return uid === 'u-hod' ? 0 : 1; };
+  const r = await runChaser(env, NOW, { send });
+
+  assert.deepEqual(r, { missing: 2, chased: 2, escalated: 1, messages: 4, delivered: 3 });
+  const to = (uid) => sent.filter((s) => s.uid === uid);
+  assert.equal(to('u-om81')[0].title, 'MY chase 081', 'Burmese for the 081 manager');
+  assert.equal(to('u-om02')[0].title, 'EN chase 002', 'no setting -> outlet default English');
+  assert.equal(to('u-am')[0].title, 'MS esc 002', 'area manager escalation in Malay');
+  assert.equal(to('u-am')[0].body, '4 dalam 14 (21/9, 24/9, 27/9)');
+  assert.equal(to('u-hod').length, 1, 'HOD gets the escalation');
+  assert.equal(sent.filter((s) => s.title.includes('081') && s.title.includes('esc')).length, 0, '081 is not escalated');
+
+  const logs = calls.filter((c) => c.method === 'POST' && c.u.includes('/chase_log')).flatMap((c) => c.body);
+  assert.equal(logs.length, 4);
+  const hodLog = logs.find((l) => l.recipient_user_id === 'u-hod');
+  assert.equal(hodLog.delivered, false);
+  assert.equal(hodLog.error, 'no device with alerts enabled');
+  const patches = calls.filter((c) => c.method === 'PATCH').map((c) => ({ u: c.u, ...c.body }));
+  assert.equal(patches.find((p) => p.u.includes('id=eq.1')).chase_count, 1);
+  assert.ok(patches.find((p) => p.u.includes('id=eq.2')).escalated_at);
+  assert.equal(patches.find((p) => p.u.includes('id=eq.2')).chase_count, 2);
+});
