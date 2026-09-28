@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
-import { loadAll, saveTechnician, ROLES, REPORTER_ROLES } from './data.js';
+import { loadAll, saveTechnician, startLive, ROLES, REPORTER_ROLES } from './data.js';
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
 import ReportFault from './ReportFault.jsx';
 import FaultCard from './FaultCard.jsx';
@@ -40,6 +40,7 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [reporting, setReporting] = useState(false);
   const [flash, setFlash] = useState('');
+  const [live, setLive] = useState(false);
   const [f, setF] = useState({ region: '', outlet: '', urgency: '', status: '', q: '' });
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
@@ -66,6 +67,25 @@ export default function App() {
     load();
     const t = setInterval(load, REFRESH_MS);
     return () => clearInterval(t);
+  }, [session, load]);
+
+  // Live: anyone's change (report, approve, assign, fixed, confirm…) shows up for everyone watching.
+  // Several rows change per action, so reload once after a short pause. The minute refresh stays as a backup.
+  useEffect(() => {
+    if (!session) return undefined;
+    let timer;
+    const stop = startLive({
+      onFaultsChanged: () => {
+        clearTimeout(timer);
+        timer = setTimeout(load, 400);
+      },
+      onStatus: setLive,
+    });
+    return () => {
+      clearTimeout(timer);
+      stop();
+      setLive(false);
+    };
   }, [session, load]);
 
   // live countdowns
@@ -230,7 +250,16 @@ export default function App() {
           <button type="button" onClick={() => window.location.reload()}>Update now</button>
         </div>
       )}
-      {data && <p className="updated muted small">Updated {clock(data.loadedAt)} · refreshes every minute</p>}
+      {data && (
+        <p className="updated muted small">
+          {live ? (
+            <span className="live-dot" title="Changes by anyone appear here instantly"><span aria-hidden="true" />Live</span>
+          ) : (
+            <span className="live-dot is-off" title="Reconnecting — refreshing every minute meanwhile"><span aria-hidden="true" />Reconnecting…</span>
+          )}
+          {' '}· updated {clock(data.loadedAt)}
+        </p>
+      )}
       {error && error !== 'signed_out' && <div className="error">Couldn't load faults: {error}</div>}
       {flash && (
         <div className="flash" role="status">

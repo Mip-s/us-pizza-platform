@@ -60,3 +60,30 @@ export const saveTechnician = (row) =>
     ? mt().from('technician_pool').update(row).eq('id', row.id).then(check)
     : mt().from('technician_pool').insert(row).then(check);
 
+
+// ---------- live updates (Supabase Realtime) ----------
+// One connection for the page. Everyone watching gets every change as it happens — Supabase applies the
+// same row-level security, so each person only receives faults / history they're allowed to see.
+const historyListeners = new Map(); // fault_id -> Set(fn(event))
+
+// A fault's history panel listens for its own new entries
+export function onNewHistory(faultId, fn) {
+  if (!historyListeners.has(faultId)) historyListeners.set(faultId, new Set());
+  historyListeners.get(faultId).add(fn);
+  return () => {
+    historyListeners.get(faultId)?.delete(fn);
+    if (!historyListeners.get(faultId)?.size) historyListeners.delete(faultId);
+  };
+}
+
+// onFaultsChanged: a fault was reported / changed (reload the lists); onStatus(true|false): live or not
+export function startLive({ onFaultsChanged, onStatus }) {
+  const channel = supabase
+    .channel('maintenance-live')
+    .on('postgres_changes', { event: '*', schema: 'maintenance_tracker', table: 'faults' }, () => onFaultsChanged())
+    .on('postgres_changes', { event: 'INSERT', schema: 'maintenance_tracker', table: 'fault_events' }, ({ new: ev }) => {
+      historyListeners.get(ev.fault_id)?.forEach((fn) => fn(ev));
+    })
+    .subscribe((status) => onStatus(status === 'SUBSCRIBED'));
+  return () => supabase.removeChannel(channel);
+}

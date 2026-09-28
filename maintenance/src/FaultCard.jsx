@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addNote, loadEvents, updateFault } from './data.js';
+import { addNote, loadEvents, onNewHistory, updateFault } from './data.js';
 import { STATUS, SOURCE, duration, hoursSince, slaState, when, money, shortName, toLocalInput, fromLocalInput } from './format.js';
 
 // One open fault: summary line, then (expanded) details, the actions this viewer can take, and the history.
@@ -341,9 +341,21 @@ export function Timeline({ faultId, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
+  const [fresh, setFresh] = useState(() => new Set()); // ids that just arrived live (briefly highlighted)
   const load = () => loadEvents(faultId).then(setEvents).catch((e) => setErr(e.message));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [faultId]);
+
+  // New entries by anyone (notes, stage changes, ETA…) appear straight away
+  useEffect(
+    () =>
+      onNewHistory(faultId, (ev) => {
+        setEvents((list) => (list && !list.some((x) => x.id === ev.id) ? [...list, ev].sort((a, b) => a.id - b.id) : list));
+        setFresh((s) => new Set(s).add(ev.id));
+        setTimeout(() => setFresh((s) => { const n = new Set(s); n.delete(ev.id); return n; }), 4000);
+      }),
+    [faultId]
+  );
 
   const send = async (e) => {
     e.preventDefault();
@@ -353,8 +365,7 @@ export function Timeline({ faultId, onChanged }) {
     try {
       await addNote(faultId, note.trim());
       setNote('');
-      await load();
-      onChanged?.();
+      await load(); // the live feed would add it too; this makes it instant even if live is reconnecting
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -370,7 +381,7 @@ export function Timeline({ faultId, onChanged }) {
       ) : (
         <ol className="timeline">
           {events.map((e) => (
-            <li key={e.id} className={`ev ev-${e.event_type}`}>
+            <li key={e.id} className={`ev ev-${e.event_type} ${fresh.has(e.id) ? 'ev-fresh' : ''}`}>
               <div className="ev-head">
                 <strong>{(EVENT_TEXT[e.event_type] || (() => e.event_type))(e)}</strong>
                 <span className="muted small">{when(e.created_at)}{e.actor_name ? ` · ${e.actor_name}` : e.actor_id ? '' : ' · system'}</span>
