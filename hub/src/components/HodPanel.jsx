@@ -18,7 +18,7 @@ const ORDER = ['red', 'amber', 'green', 'grey'];
 const SIGNALS = [
   { key: 'devices', label: 'Devices' },
   { key: 'z_report', label: 'Z report' },
-  { key: 'stock', label: 'Stock count' },
+  { key: 'stock', label: 'GRN / stock count' },
   { key: 'complaints', label: 'Complaints' },
 ];
 

@@ -10,7 +10,7 @@
 // Signals per outlet (worst one wins):
 //   devices    — POS/KDS/kiosk/ODS from the uptime monitor          (live)
 //   z_report   — end-of-day Z report submitted                      (not connected yet)
-//   stock      — daily stock count keyed into Codemax               (live, GRN & Stock Chaser)
+//   stock      — GRN + daily stock count keyed into Codemax         (live, GRN & Stock Chaser)
 //   complaints — complaint spike from Review Watcher                (not connected yet)
 //
 // Health: red = needs attention, amber = warning, green = fine, grey = no data.
@@ -98,10 +98,11 @@ export function deviceSignal(stations) {
 
 const NOT_CONNECTED = { status: 'grey', text: 'Not connected yet' };
 
-// Stock count signal per outlet, from the GRN & Stock Chaser (schema grn_chaser), read with the user's token.
-//   red   = count missing and the outlet is a repeat offender
-//   amber = count missing (past the cut-off)
-//   green = latest due count keyed in (on time, late or excused)
+// Stock signal per outlet, from the GRN & Stock Chaser (schema grn_chaser), read with the user's token.
+// Looks at the newest due day of each check (GRN, daily stock count) and shows the worst:
+//   red   = missing and the outlet is a repeat offender for that check
+//   amber = missing (past the cut-off)
+//   green = keyed in (on time, late or excused)
 //   grey  = no Codemax data for this outlet yet
 async function stockSignals(env, auth, now) {
   const since = new Date(now + TZ_OFFSET_MIN * MIN - 3 * 24 * 60 * MIN).toISOString().slice(0, 10);
@@ -111,24 +112,33 @@ async function stockSignals(env, auth, now) {
     });
   try {
     const [cRes, bRes] = await Promise.all([
-      get(`compliance_checks?select=outlet_id,business_date,status&submission_type=eq.stock_count&business_date=gte.${since}&status=neq.pending&order=business_date.desc`),
-      get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window&submission_type=eq.stock_count'),
+      get(`compliance_checks?select=outlet_id,submission_type,business_date,status,missing_refs&business_date=gte.${since}&status=neq.pending&order=business_date.desc`),
+      get('outlet_compliance?select=outlet_id,submission_type,is_repeat_offender,misses_in_window'),
     ]);
     if (!cRes.ok || !bRes.ok) return null; // schema not exposed yet / not deployed: show "Not connected yet"
     const [checks, board] = await Promise.all([cRes.json(), bRes.json()]);
-    const repeat = Object.fromEntries(board.map((b) => [b.outlet_id, b]));
+    const NAME = { grn: 'GRN', stock_count: 'Stock count' };
+    const repeat = Object.fromEntries(board.map((b) => [`${b.outlet_id}:${b.submission_type}`, b]));
+    const seen = new Set();
     const out = {};
     for (const c of checks) {
-      if (out[c.outlet_id]) continue; // newest due day only
+      const key = `${c.outlet_id}:${c.submission_type}`;
+      if (seen.has(key)) continue; // newest due day per check only
+      seen.add(key);
       const [, m, d] = c.business_date.split('-').map(Number);
       const day = `${d}/${m}`;
-      const r = repeat[c.outlet_id];
-      out[c.outlet_id] =
+      const what = NAME[c.submission_type] || c.submission_type;
+      const r = repeat[key];
+      const refs = c.missing_refs?.length ? ` · ${c.missing_refs.slice(0, 3).join(', ')}` : '';
+      const sig =
         c.status === 'missing'
           ? r?.is_repeat_offender
-            ? { status: 'red', text: `Stock count missing (${day}) · repeat offender, ${r.misses_in_window} misses` }
-            : { status: 'amber', text: `Stock count missing (${day})` }
-          : { status: 'green', text: c.status === 'late' ? `Stock count keyed late (${day})` : `Stock count done (${day})` };
+            ? { status: 'red', text: `${what} missing (${day})${refs} · repeat offender, ${r.misses_in_window} misses` }
+            : { status: 'amber', text: `${what} missing (${day})${refs}` }
+          : { status: 'green', text: c.status === 'late' ? `${what} keyed late (${day})` : `${what} done (${day})` };
+      const prev = out[c.outlet_id];
+      if (!prev || RANK[sig.status] > RANK[prev.status]) out[c.outlet_id] = sig;
+      else if (sig.status === prev.status && sig.status === 'green') prev.text = `${prev.text}; ${sig.text}`;
     }
     return out;
   } catch {
