@@ -150,7 +150,7 @@ async function askBatch(env, model, items) {
     body: JSON.stringify({
       model,
       temperature: 0.3,
-      max_tokens: 400 + items.length * 250, // room for models that "think" before the JSON
+      max_tokens: 2000 + items.length * 500, // room for models that "think" before the JSON
       ...(env.LLM_DISABLE_THINKING === '1' ? { chat_template_kwargs: { enable_thinking: false } } : {}),
       messages: [
         { role: 'system', content: SYSTEM },
