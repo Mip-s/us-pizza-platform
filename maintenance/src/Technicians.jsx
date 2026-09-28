@@ -23,6 +23,10 @@ export default function Technicians({ technicians, types, regions, onChanged }) 
         <h2>Technicians</h2>
         <button type="button" className="tool" onClick={() => setEditing({})}>+ Add technician</button>
       </div>
+      <p className="muted small tech-help">
+        To give a technician a login: add them here with their email, then create a <strong>Technician</strong> user with the
+        same email in the hub's User admin. They'll only see the jobs assigned to them.
+      </p>
       {editing && (
         <TechForm
           initial={editing}
@@ -45,7 +49,7 @@ export default function Technicians({ technicians, types, regions, onChanged }) 
               {technicians.map((t) => (
                 <tr key={t.id} className={t.is_active ? '' : 'row-off'}>
                   <th scope="row">{t.name}{t.company && <div className="muted small">{t.company}</div>}{!t.is_active && <div className="muted small">Inactive</div>}</th>
-                  <td>{t.phone && <a href={`tel:${t.phone}`}>{t.phone}</a>}{t.email && <div className="small">{t.email}</div>}</td>
+                  <td>{t.phone && <a href={`tel:${t.phone}`}>{t.phone}</a>}{t.email && <div className="small">{t.email}</div>}<div className="small">{t.user_id ? <span className="ok-text">Has login</span> : <span className="muted">No login</span>}</div></td>
                   <td className="small">{t.specialties?.length ? t.specialties.map((s) => typeLabel[s] || s).join(', ') : <span className="muted">Anything</span>}</td>
                   <td className="small">{t.regions?.length ? t.regions.join(', ') : <span className="muted">All</span>}</td>
                   <td>
@@ -98,7 +102,7 @@ function TechForm({ initial, types, regions, onCancel, onSaved }) {
         <label className="field"><span>Name</span><input value={t.name} onChange={set('name')} required maxLength={120} /></label>
         <label className="field"><span>Company (blank = in-house)</span><input value={t.company || ''} onChange={set('company')} maxLength={120} /></label>
         <label className="field"><span>Phone</span><input type="tel" value={t.phone || ''} onChange={set('phone')} maxLength={40} /></label>
-        <label className="field"><span>Email</span><input type="email" value={t.email || ''} onChange={set('email')} maxLength={120} /></label>
+        <label className="field"><span>Email (= their login email)</span><input type="email" value={t.email || ''} onChange={set('email')} maxLength={120} /></label>
       </div>
       <fieldset className="chip-set">
         <legend>Handles <span className="muted small">(none ticked = anything)</span></legend>

@@ -28,13 +28,20 @@ manager / HOD, Supply Chain + Finance notices for oven / fridge / freezer faults
 | `src/hooks.js` | Push toggle, new-version check, pull-to-refresh (same as Review Watcher / uptime) |
 | `supabase/` | Database migration (tables, triggers, row-level security) |
 
-## Access (enforced by Supabase row-level security, not the page)
+## Who does what (enforced in Supabase: row-level security + the `fault_a_guard` trigger — not just the page)
 | Role | Sees | Can |
 |---|---|---|
-| operations_team | all outlets | everything: approve, assign, close, urgency, technicians |
-| area_manager | their outlets | report faults, add notes |
-| outlet_manager | own outlet | report faults, add notes |
+| operations_team | all outlets | approve, assign / change technician, urgency, cancel, close a fix, record a fix for a technician without a login, manage technicians. **Does not report faults.** |
+| area_manager | their outlets | report faults, notes, **approve normal-priority faults**, confirm a fix / reopen |
+| outlet_manager | own outlet(s) | report faults, notes, confirm a fix / reopen |
+| technician | only jobs assigned to them | set ETA, "I've arrived", on hold, mark fixed (what was done + cost), notes, own available / busy |
 | customer_service | — | no access |
+
+Stages: reported → approved → assigned → in progress (→ on hold) → **fixed** (technician) → **resolved** (outlet confirms).
+"No, still broken" sends it back to the technician (counted as reopened); the fix-by clock stops when the technician marks it fixed.
+
+**Technician logins:** add the technician in the Technicians list with their email, then create a *Technician*
+user with the same email in the hub's User admin (it links them, or adds them to the list if missing).
 
 ## Rules (edit in Supabase: `maintenance_tracker.asset_types`)
 - **Urgent** only for equipment that stops sales / spoils stock: **oven, fridge, freezer** (fix within 2 h).

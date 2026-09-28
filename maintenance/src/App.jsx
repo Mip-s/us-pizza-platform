@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
-import { loadAll, ROLES } from './data.js';
+import { loadAll, saveTechnician, ROLES, REPORTER_ROLES } from './data.js';
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
 import ReportFault from './ReportFault.jsx';
 import FaultCard from './FaultCard.jsx';
@@ -13,10 +13,24 @@ const REFRESH_MS = 60 * 1000;
 const IN_HUB = window.location.pathname.startsWith('/maintenance');
 const hubHome = IN_HUB ? '/' : HUB_URL;
 
-// Open faults: urgent first, then whatever runs out of time soonest
-const byPriority = (a, b) =>
-  (a.urgency === 'urgent' ? 0 : 1) - (b.urgency === 'urgent' ? 0 : 1) ||
-  Date.parse(a.sla_due_at) - Date.parse(b.sla_due_at);
+const INTRO = {
+  operations_team: 'Approve repairs, send the right technician, and keep every fault on the clock.',
+  area_manager: 'Faults at your outlets: report, approve normal repairs, and confirm fixes.',
+  outlet_manager: 'Report broken equipment and confirm when it has been fixed.',
+  technician: 'Your repair jobs. Set your ETA, check in when you arrive, and mark the job fixed.',
+};
+
+// What needs this person first
+function priorityFor(role, techId) {
+  const needsMe = (f) =>
+    role === 'technician' ? f.technician_id === techId && f.status !== 'fixed' :
+    REPORTER_ROLES.includes(role) ? f.status === 'fixed' || (role === 'area_manager' && f.status === 'reported' && f.urgency === 'normal') :
+    ['reported', 'approved'].includes(f.status);
+  return (a, b) =>
+    Number(needsMe(b)) - Number(needsMe(a)) ||
+    (a.urgency === 'urgent' ? 0 : 1) - (b.urgency === 'urgent' ? 0 : 1) ||
+    Date.parse(a.sla_due_at) - Date.parse(b.sla_due_at);
+}
 
 export default function App() {
   const [session, setSession] = useState(undefined); // undefined = checking
@@ -75,9 +89,13 @@ export default function App() {
   };
   const pullDistance = usePullToRefresh(handleRefresh);
 
-  const outletById = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o])), [data]);
+  // directory = every outlet's code/name (display only); data.outlets = outlets this user works with
+  const outletById = useMemo(() => Object.fromEntries((data?.directory || []).map((o) => [o.outlet_id, o])), [data]);
   const typeById = useMemo(() => Object.fromEntries((data?.types || []).map((t) => [t.asset_type, t])), [data]);
   const regions = useMemo(() => [...new Set((data?.outlets || []).map((o) => o.region).filter(Boolean))].sort(), [data]);
+
+  const role = data?.profile?.role;
+  const viewer = { role, techId: data?.myTechId || null };
 
   const inScope = (outletId) => {
     if (f.outlet && outletId !== f.outlet) return false;
@@ -87,21 +105,22 @@ export default function App() {
   const scopedOpen = (data?.open || []).filter((x) => inScope(x.outlet_id));
   const openList = scopedOpen
     .filter((x) => !f.urgency || x.urgency === f.urgency)
-    .filter((x) => !f.status || (f.status === 'overdue' ? hoursUntil(x.sla_due_at, now) < 0 : x.status === f.status))
+    .filter((x) => !f.status || (f.status === 'overdue' ? !x.fixed_at && hoursUntil(x.sla_due_at, now) < 0 : x.status === f.status))
     .filter((x) => {
       const q = f.q.trim().toLowerCase();
       return !q || `#${x.fault_no} ${x.description} ${x.asset_label} ${x.asset_type_label} ${x.outlet_code} ${x.outlet_name} ${x.technician_name || ''}`.toLowerCase().includes(q);
     })
-    .sort(byPriority);
+    .sort(priorityFor(role, viewer.techId));
   const closed = (data?.closed || []).filter((x) => inScope(x.outlet_id));
 
-  const urgentCount = scopedOpen.filter((x) => x.urgency === 'urgent').length;
-  const overdueCount = scopedOpen.filter((x) => hoursUntil(x.sla_due_at, now) < 0).length;
-  const awaitingCount = scopedOpen.filter((x) => x.status === 'reported').length;
+  const active = scopedOpen.filter((x) => x.status !== 'fixed');
+  const urgentCount = active.filter((x) => x.urgency === 'urgent').length;
+  const overdueCount = active.filter((x) => hoursUntil(x.sla_due_at, now) < 0).length;
+  const toConfirm = scopedOpen.filter((x) => x.status === 'fixed').length;
+  const awaiting = scopedOpen.filter((x) => x.status === 'reported' && (role !== 'area_manager' || x.urgency === 'normal')).length;
 
   // ---------- not signed in / no access ----------
   if (session === undefined) return <div className="boot" />;
-  const role = data?.profile?.role;
   const noAccess = data && !ROLES.includes(role);
   if (!session || error === 'signed_out' || noAccess) {
     return (
@@ -122,9 +141,37 @@ export default function App() {
   }
 
   const isOps = role === 'operations_team';
-  const name = data?.profile?.full_name || session.user?.email;
+  const isTech = role === 'technician';
+  const canReport = REPORTER_ROLES.includes(role);
+  const me = isTech ? data?.technicians.find((t) => t.id === viewer.techId) : null;
+  const name = data?.profile?.full_name || me?.name || session.user?.email;
   const pullVisible = pullDistance > 0 || refreshing;
   const clock = (ms) => new Date(ms).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' });
+
+  const setAvailable = async (v) => {
+    try {
+      await saveTechnician({ id: me.id, is_available: v });
+      await load();
+    } catch (e) {
+      setFlash(`Couldn't update: ${e.message}`);
+    }
+  };
+
+  const tiles = isTech
+    ? [
+        { label: 'My open jobs', value: active.length, sub: 'assigned to you' },
+        { label: 'Urgent', value: urgentCount, sub: 'ovens, fridges, freezers', alert: urgentCount > 0 },
+        { label: 'Overdue', value: overdueCount, sub: 'past fix-by time', alert: overdueCount > 0 },
+        { label: 'Waiting for outlet', value: toConfirm, sub: 'you marked fixed' },
+      ]
+    : [
+        { label: 'Open faults', value: active.length, sub: 'not fixed yet' },
+        { label: 'Urgent', value: urgentCount, sub: 'ovens, fridges, freezers', alert: urgentCount > 0 },
+        { label: 'Overdue', value: overdueCount, sub: 'past fix-by time', alert: overdueCount > 0 },
+        canReport
+          ? { label: 'To confirm', value: toConfirm, sub: 'technician says fixed', alert: toConfirm > 0 }
+          : { label: 'Awaiting approval', value: awaiting, sub: 'need your OK', alert: false },
+      ];
 
   return (
     <div className="wrap">
@@ -143,8 +190,8 @@ export default function App() {
         <div>
           <a className="back" href={hubHome}>← Operations Hub</a>
           <div className="eyebrow">Maintenance Tracker</div>
-          <h1>Equipment faults</h1>
-          <p className="muted">Report broken equipment, get a technician out, and keep every fault on the clock.</p>
+          <h1>{isTech ? 'My repair jobs' : 'Equipment faults'}</h1>
+          <p className="muted">{INTRO[role] || INTRO.outlet_manager}</p>
         </div>
         <div className="toolbar">
           <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing} title="Refresh faults now">
@@ -167,7 +214,9 @@ export default function App() {
             <div className="user-avatar" aria-hidden="true">{(name || '?').charAt(0).toUpperCase()}</div>
             <div className="user-text">
               <strong>{name}</strong>
-              <small>{data ? `${ROLE[role] || role} · ${data.outlets.length} outlet${data.outlets.length === 1 ? '' : 's'}` : 'Signed in'}</small>
+              <small>
+                {!data ? 'Signed in' : isTech ? `${ROLE.technician}${me?.company ? ` · ${me.company}` : ''}` : `${ROLE[role] || role} · ${data.outlets.length} outlet${data.outlets.length === 1 ? '' : 's'}`}
+              </small>
             </div>
             <button type="button" className="logout-button" onClick={() => supabase.auth.signOut()}>Sign out</button>
           </div>
@@ -192,41 +241,59 @@ export default function App() {
 
       {!data ? (
         <p className="muted">Loading…</p>
+      ) : isTech && !me ? (
+        <div className="card">
+          <h2>Your login isn't linked yet</h2>
+          <p className="muted">
+            Ask operations to add you to the technician list with this email: <strong>{session.user.email}</strong>. Your jobs will show up here after that.
+          </p>
+        </div>
       ) : (
         <>
-          <div className="tiles">
-            <div className="tile"><span className="tile-label">Open faults</span><span className="tile-value">{scopedOpen.length}</span><span className="muted small">not fixed yet</span></div>
-            <div className={`tile ${urgentCount ? 'tile-alert' : ''}`}><span className="tile-label">Urgent</span><span className="tile-value">{urgentCount}</span><span className="muted small">ovens, fridges, freezers</span></div>
-            <div className={`tile ${overdueCount ? 'tile-alert' : ''}`}><span className="tile-label">Overdue</span><span className="tile-value">{overdueCount}</span><span className="muted small">past fix-by time</span></div>
-            <div className="tile"><span className="tile-label">Awaiting approval</span><span className="tile-value">{awaitingCount}</span><span className="muted small">{isOps ? 'need your OK' : 'with operations'}</span></div>
-          </div>
-
-          {reporting ? (
-            <ReportFault
-              data={data}
-              session={session}
-              defaultOutlet={f.outlet}
-              onCancel={() => setReporting(false)}
-              onDone={async (no) => {
-                setReporting(false);
-                setFlash(`Fault #${no} reported. Operations will approve it and send a technician.`);
-                await load();
-              }}
-            />
-          ) : (
-            <button type="button" className="btn btn-primary report-btn" onClick={() => { setFlash(''); setReporting(true); }}>
-              + Report a fault
-            </button>
+          {isTech && (
+            <div className={`availability ${me.is_available ? 'is-on' : ''}`}>
+              <span><strong>{me.is_available ? "You're available" : "You're marked busy"}</strong> — operations {me.is_available ? 'can' : "won't"} pick you first for new jobs.</span>
+              <button type="button" className="btn" onClick={() => setAvailable(!me.is_available)}>
+                {me.is_available ? 'Mark me busy' : "I'm available"}
+              </button>
+            </div>
           )}
 
+          <div className="tiles">
+            {tiles.map((t) => (
+              <div key={t.label} className={`tile ${t.alert ? 'tile-alert' : ''}`}>
+                <span className="tile-label">{t.label}</span><span className="tile-value">{t.value}</span><span className="muted small">{t.sub}</span>
+              </div>
+            ))}
+          </div>
+
+          {canReport &&
+            (reporting ? (
+              <ReportFault
+                data={data}
+                session={session}
+                defaultOutlet={f.outlet}
+                onCancel={() => setReporting(false)}
+                onDone={async (no) => {
+                  setReporting(false);
+                  setFlash(`Fault #${no} reported. Operations will approve it and send a technician.`);
+                  await load();
+                }}
+              />
+            ) : (
+              <button type="button" className="btn btn-primary report-btn" onClick={() => { setFlash(''); setReporting(true); }}>
+                + Report a fault
+              </button>
+            ))}
+
           <div className="filters" role="group" aria-label="Filters">
-            {regions.length > 1 && (
+            {!isTech && regions.length > 1 && (
               <select value={f.region} onChange={(e) => setF((p) => ({ ...p, region: e.target.value, outlet: '' }))} aria-label="Region">
                 <option value="">All regions</option>
                 {regions.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             )}
-            {data.outlets.length > 1 && (
+            {!isTech && data.outlets.length > 1 && (
               <select value={f.outlet} onChange={set('outlet')} aria-label="Outlet">
                 <option value="">All outlets</option>
                 {data.outlets.filter((o) => !f.region || o.region === f.region).map((o) => (
@@ -242,7 +309,7 @@ export default function App() {
             <select value={f.status} onChange={set('status')} aria-label="Stage">
               <option value="">Any stage</option>
               <option value="overdue">Overdue</option>
-              {['reported', 'approved', 'assigned', 'in_progress', 'on_hold'].map((s) => (
+              {(isTech ? ['assigned', 'in_progress', 'on_hold', 'fixed'] : ['reported', 'approved', 'assigned', 'in_progress', 'on_hold', 'fixed']).map((s) => (
                 <option key={s} value={s}>{STATUS[s].label}</option>
               ))}
             </select>
@@ -251,13 +318,13 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>Open faults</h2>
-              <span className="muted small">{openList.length} shown · urgent first, then soonest due</span>
+              <h2>{isTech ? 'My jobs' : 'Open faults'}</h2>
+              <span className="muted small">{openList.length} shown · what needs you first, then urgent, then soonest due</span>
             </div>
             {openList.length === 0 ? (
               <p className="all-clear">
                 <span className="dot dot-green" aria-hidden="true">✓</span>
-                {scopedOpen.length ? 'No open faults match these filters.' : 'No open faults.'}
+                {scopedOpen.length ? 'No open faults match these filters.' : isTech ? 'No jobs assigned to you right now.' : 'No open faults.'}
               </p>
             ) : (
               <ul className="faults">
@@ -268,9 +335,8 @@ export default function App() {
                     type={typeById[x.asset_type]}
                     outlet={outletById[x.outlet_id]}
                     technicians={data.technicians}
-                    isOps={isOps}
+                    viewer={viewer}
                     now={now}
-                    session={session}
                     onChanged={load}
                   />
                 ))}
@@ -298,13 +364,18 @@ export default function App() {
                     {closed.map((x) => {
                       const o = outletById[x.outlet_id];
                       const fixed = x.status === 'resolved';
-                      const hours = fixed && x.resolved_at ? (Date.parse(x.resolved_at) - Date.parse(x.reported_at)) / 3600000 : null;
-                      const onTime = fixed && x.resolved_at && x.sla_due_at ? Date.parse(x.resolved_at) <= Date.parse(x.sla_due_at) : null;
+                      const doneAt = x.fixed_at || x.resolved_at;
+                      const hours = fixed && doneAt ? (Date.parse(doneAt) - Date.parse(x.reported_at)) / 3600000 : null;
+                      const onTime = fixed && doneAt && x.sla_due_at ? Date.parse(doneAt) <= Date.parse(x.sla_due_at) : null;
                       return (
                         <tr key={x.id}>
                           <td className="muted">{x.fault_no}</td>
                           <th scope="row">{o ? <><span className="muted">{o.code}</span> {shortName(o.name)}</> : '–'}</th>
-                          <td>{x.assets?.label || typeById[x.asset_type]?.label || x.asset_type}{x.urgency === 'urgent' && <span className="tag-urgent">urgent</span>}</td>
+                          <td>
+                            {x.assets?.label || typeById[x.asset_type]?.label || x.asset_type}
+                            {x.urgency === 'urgent' && <span className="tag-urgent">urgent</span>}
+                            {x.reopened_count > 0 && <span className="tag-reopened">reopened</span>}
+                          </td>
                           <td className="nowrap">{when(x.reported_at)}</td>
                           <td className="nowrap">{hours == null ? '–' : duration(hours)}</td>
                           <td>{onTime == null ? '–' : onTime ? <span className="ok-text">Yes</span> : <span className="late-text">Late</span>}</td>

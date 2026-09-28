@@ -4,6 +4,7 @@ export const ROLE = {
   operations_team: 'Operations Team',
   area_manager: 'Area Manager',
   outlet_manager: 'Outlet Manager',
+  technician: 'Technician',
 };
 
 export const STATUS = {
@@ -12,6 +13,7 @@ export const STATUS = {
   assigned: { label: 'Technician assigned', cls: 'status-assigned' },
   in_progress: { label: 'Being fixed', cls: 'status-progress' },
   on_hold: { label: 'On hold', cls: 'status-hold' },
+  fixed: { label: 'Fixed · waiting for outlet to confirm', cls: 'status-fixed' },
   resolved: { label: 'Resolved', cls: 'status-resolved' },
   cancelled: { label: 'Cancelled', cls: 'status-cancelled' },
 };
@@ -38,6 +40,11 @@ export const hoursUntil = (iso, now = Date.now()) => (Date.parse(iso) - now) / H
 // SLA state for an open fault: overdue / due soon (< 25% of the time left) / ok
 export function slaState(f, slaHours, now = Date.now()) {
   if (!f.sla_due_at) return { cls: 'ok', text: '' };
+  // technician marked it fixed: the clock stopped then
+  if (f.fixed_at) {
+    const late = hoursUntil(f.sla_due_at, Date.parse(f.fixed_at)) < 0;
+    return late ? { cls: 'late-fixed', text: `Fixed ${duration(-hoursUntil(f.sla_due_at, Date.parse(f.fixed_at)))} late` } : { cls: 'ok', text: 'Fixed on time' };
+  }
   const left = hoursUntil(f.sla_due_at, now);
   if (left < 0) return { cls: 'overdue', text: `Overdue by ${duration(-left)}` };
   const soon = left < Math.max(0.5, (slaHours || 24) * 0.25);

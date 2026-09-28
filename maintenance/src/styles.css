@@ -242,3 +242,16 @@ html, body { overscroll-behavior-y: contain; }
 .chip-toggle:focus-within { outline: 3px solid #1f3a9340; }
 .table-wrap { position: relative; } /* keeps visually-hidden labels inside the scroll box */
 .tech-table { min-width: 640px; }
+.status-fixed { background: #eafbf3; color: #1c7d5b; }
+.sla-text-late-fixed { color: #bd3446; }
+.fault-fixed { border-left-color: var(--st-good); }
+.tag-reopened { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 800; color: #8a5a00; background: #fff5dc; border-radius: 6px; padding: 1px 6px; }
+.fault-top .tag-reopened { margin-left: 0; }
+.facts-wide { grid-column: 1 / -1; }
+.actions-title { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.actions-confirm { background: #eafbf3; border: 1px solid #bfe9d5; }
+.actions-note { margin: 0; }
+.form-hint { margin: 0; flex-basis: 100%; }
+.availability { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; padding: 12px 14px; font-size: 13px; background: #f1f4fa; border: 1px solid var(--line); border-radius: 12px; }
+.availability.is-on { background: #eafbf3; border-color: #bfe9d5; color: #1c7d5b; }
+.tech-help { margin: -4px 0 12px; }
