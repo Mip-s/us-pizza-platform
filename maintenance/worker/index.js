@@ -1,0 +1,28 @@
+// Maintenance Tracker — Cloudflare Worker
+//
+// Mounted in the Operations hub at /maintenance (the hub forwards /maintenance/* here), so it shares
+// the hub login and push subscription.
+//
+//   GET /api/health   simple check
+//   everything else   the dashboard page (./dist)
+//
+// The page reads and writes Supabase (schema maintenance_tracker) with the user's own session;
+// row-level security limits outlet/area managers to their outlets and lets only the operations team
+// approve, assign and close faults.
+
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+export default {
+  async fetch(request, env) {
+    // The app is built under /maintenance and the hub forwards /maintenance/* here: strip the prefix.
+    const url = new URL(request.url);
+    if (url.pathname === '/maintenance' || url.pathname.startsWith('/maintenance/')) {
+      url.pathname = url.pathname.slice('/maintenance'.length) || '/';
+      request = new Request(url, request);
+    }
+    if (url.pathname === '/api/health') return json({ ok: true });
+    if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
+    return env.ASSETS.fetch(request);
+  },
+};
