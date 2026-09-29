@@ -3,6 +3,7 @@ import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import { loadAll, saveTechnician, startLive, ROLES, REPORTER_ROLES } from './data.js';
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
+import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 import ReportFault from './ReportFault.jsx';
 import FaultCard from './FaultCard.jsx';
 import Technicians from './Technicians.jsx';
@@ -44,6 +45,7 @@ export default function App() {
   const [f, setF] = useState({ region: '', outlet: '', urgency: '', status: '', q: '' });
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
+  useLang(); // re-render when the language changes (hub picker)
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
 
   useEffect(() => {
@@ -55,7 +57,9 @@ export default function App() {
   const load = useCallback(async () => {
     if (!session) return;
     try {
-      setData(await loadAll(session.user.id));
+      const d = await loadAll(session.user.id);
+      syncLangFromProfile(d.profile?.preferred_language);
+      setData(d);
       setError('');
     } catch (e) {
       setError(/JWT|jwt|expired/.test(e.message) ? 'signed_out' : e.message);
@@ -65,8 +69,8 @@ export default function App() {
   useEffect(() => {
     if (!session) return undefined;
     load();
-    const t = setInterval(load, REFRESH_MS);
-    return () => clearInterval(t);
+    const timer = setInterval(load, REFRESH_MS);
+    return () => clearInterval(timer);
   }, [session, load]);
 
   // Live: anyone's change (report, approve, assign, fixed, confirm…) shows up for everyone watching.
@@ -90,8 +94,8 @@ export default function App() {
 
   // live countdowns
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30 * 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 30 * 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const handleRefresh = async () => {
@@ -111,7 +115,7 @@ export default function App() {
 
   // directory = every outlet's code/name (display only); data.outlets = outlets this user works with
   const outletById = useMemo(() => Object.fromEntries((data?.directory || []).map((o) => [o.outlet_id, o])), [data]);
-  const typeById = useMemo(() => Object.fromEntries((data?.types || []).map((t) => [t.asset_type, t])), [data]);
+  const typeById = useMemo(() => Object.fromEntries((data?.types || []).map((ty) => [ty.asset_type, ty])), [data]);
   const regions = useMemo(() => [...new Set((data?.outlets || []).map((o) => o.region).filter(Boolean))].sort(), [data]);
 
   const role = data?.profile?.role;
@@ -147,14 +151,14 @@ export default function App() {
       <div className="gate">
         <div className="card gate-card">
           <img src={`${import.meta.env.BASE_URL}logo.jpeg`} alt="US Pizza" className="gate-logo" />
-          <div className="eyebrow">Maintenance Tracker</div>
-          <h1>{noAccess ? 'No access' : 'Please sign in'}</h1>
+          <div className="eyebrow">{t('Maintenance Tracker')}</div>
+          <h1>{noAccess ? t('No access') : t('Please sign in')}</h1>
           <p className="muted">
             {noAccess
-              ? "Your account doesn't have access to the Maintenance Tracker."
-              : 'Sign in to the Operations Hub first, then open the Maintenance Tracker from there.'}
+              ? t("Your account doesn't have access to the Maintenance Tracker.")
+              : t('Sign in to the Operations Hub first, then open the Maintenance Tracker from there.')}
           </p>
-          <a className="btn btn-primary block" href={hubHome}>Go to Operations Hub</a>
+          <a className="btn btn-primary block" href={hubHome}>{t('Go to Operations Hub')}</a>
         </div>
       </div>
     );
@@ -163,34 +167,34 @@ export default function App() {
   const isOps = role === 'operations_team';
   const isTech = role === 'technician';
   const canReport = REPORTER_ROLES.includes(role);
-  const me = isTech ? data?.technicians.find((t) => t.id === viewer.techId) : null;
+  const me = isTech ? data?.technicians.find((x) => x.id === viewer.techId) : null;
   const name = data?.profile?.full_name || me?.name || session.user?.email;
   const pullVisible = pullDistance > 0 || refreshing;
-  const clock = (ms) => new Date(ms).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' });
+  const clock = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
   const setAvailable = async (v) => {
     try {
       await saveTechnician({ id: me.id, is_available: v });
       await load();
     } catch (e) {
-      setFlash(`Couldn't update: ${e.message}`);
+      setFlash(t("Couldn't update: {error}", { error: e.message }));
     }
   };
 
   const tiles = isTech
     ? [
-        { label: 'My open jobs', value: active.length, sub: 'assigned to you' },
-        { label: 'Urgent', value: urgentCount, sub: 'ovens, fridges, freezers', alert: urgentCount > 0 },
-        { label: 'Overdue', value: overdueCount, sub: 'past fix-by time', alert: overdueCount > 0 },
-        { label: 'Waiting for outlet', value: toConfirm, sub: 'you marked fixed' },
+        { label: t('My open jobs'), value: active.length, sub: t('assigned to you') },
+        { label: t('Urgent'), value: urgentCount, sub: t('ovens, fridges, freezers'), alert: urgentCount > 0 },
+        { label: t('Overdue'), value: overdueCount, sub: t('past fix-by time'), alert: overdueCount > 0 },
+        { label: t('Waiting for outlet'), value: toConfirm, sub: t('you marked fixed') },
       ]
     : [
-        { label: 'Open faults', value: active.length, sub: 'not fixed yet' },
-        { label: 'Urgent', value: urgentCount, sub: 'ovens, fridges, freezers', alert: urgentCount > 0 },
-        { label: 'Overdue', value: overdueCount, sub: 'past fix-by time', alert: overdueCount > 0 },
+        { label: t('Open faults'), value: active.length, sub: t('not fixed yet') },
+        { label: t('Urgent'), value: urgentCount, sub: t('ovens, fridges, freezers'), alert: urgentCount > 0 },
+        { label: t('Overdue'), value: overdueCount, sub: t('past fix-by time'), alert: overdueCount > 0 },
         canReport
-          ? { label: 'To confirm', value: toConfirm, sub: 'technician says fixed', alert: toConfirm > 0 }
-          : { label: 'Awaiting approval', value: awaiting, sub: 'need your OK', alert: false },
+          ? { label: t('To confirm'), value: toConfirm, sub: t('technician says fixed'), alert: toConfirm > 0 }
+          : { label: t('Awaiting approval'), value: awaiting, sub: t('need your OK'), alert: false },
       ];
 
   return (
@@ -203,20 +207,20 @@ export default function App() {
         <span className="pull-arrow" style={{ transform: `rotate(${refreshing ? 0 : Math.min(pullDistance / PULL_THRESHOLD, 1) * 180}deg)` }}>
           {refreshing ? '' : '↓'}
         </span>
-        <span>{refreshing ? 'Refreshing…' : pullDistance >= PULL_THRESHOLD ? 'Release to refresh' : 'Pull to refresh'}</span>
+        <span>{refreshing ? t('Refreshing…') : pullDistance >= PULL_THRESHOLD ? t('Release to refresh') : t('Pull to refresh')}</span>
       </div>
 
       <header className="top">
         <div>
-          <a className="back" href={hubHome}>← Operations Hub</a>
-          <div className="eyebrow">Maintenance Tracker</div>
-          <h1>{isTech ? 'My repair jobs' : 'Equipment faults'}</h1>
-          <p className="muted">{INTRO[role] || INTRO.outlet_manager}</p>
+          <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
+          <div className="eyebrow">{t('Maintenance Tracker')}</div>
+          <h1>{isTech ? t('My repair jobs') : t('Equipment faults')}</h1>
+          <p className="muted">{t(INTRO[role] || INTRO.outlet_manager)}</p>
         </div>
         <div className="toolbar">
-          <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing} title="Refresh faults now">
+          <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing} title={t('Refresh faults now')}>
             <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+            {refreshing ? t('Refreshing…') : t('Refresh')}
           </button>
           {(push.supported || push.needsIosInstall) && (
             <button
@@ -224,10 +228,10 @@ export default function App() {
               className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`}
               onClick={push.subscribed ? push.disable : push.enable}
               disabled={push.busy}
-              title={push.needsIosInstall ? 'Add to Home Screen first (iOS requirement)' : push.error || undefined}
+              title={push.needsIosInstall ? t('Add to Home Screen first (iOS requirement)') : push.error || undefined}
             >
               <span className="push-dot" aria-hidden="true" />
-              {push.busy ? 'Working…' : push.subscribed ? 'Alerts on' : push.needsIosInstall ? 'Enable alerts (install first)' : 'Enable alerts'}
+              {push.busy ? t('Working…') : push.subscribed ? t('Alerts on') : push.needsIosInstall ? t('Enable alerts (install first)') : t('Enable alerts')}
             </button>
           )}
           <div className="user-badge">
@@ -235,10 +239,14 @@ export default function App() {
             <div className="user-text">
               <strong>{name}</strong>
               <small>
-                {!data ? 'Signed in' : isTech ? `${ROLE.technician}${me?.company ? ` · ${me.company}` : ''}` : `${ROLE[role] || role} · ${data.outlets.length} outlet${data.outlets.length === 1 ? '' : 's'}`}
+                {!data
+                  ? t('Signed in')
+                  : isTech
+                    ? `${t(ROLE.technician)}${me?.company ? ` · ${me.company}` : ''}`
+                    : `${ROLE[role] ? t(ROLE[role]) : role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })}`}
               </small>
             </div>
-            <button type="button" className="logout-button" onClick={() => supabase.auth.signOut()}>Sign out</button>
+            <button type="button" className="logout-button" onClick={() => supabase.auth.signOut()}>{t('Sign out')}</button>
           </div>
         </div>
       </header>
@@ -246,52 +254,56 @@ export default function App() {
       {push.error && <div className="error">{push.error}</div>}
       {updateReady && (
         <div className="update-banner">
-          <span>A new version of the Maintenance Tracker is available.</span>
-          <button type="button" onClick={() => window.location.reload()}>Update now</button>
+          <span>{t('A new version of the Maintenance Tracker is available.')}</span>
+          <button type="button" onClick={() => window.location.reload()}>{t('Update now')}</button>
         </div>
       )}
       {data && (
         <p className="updated muted small">
           {live ? (
-            <span className="live-dot" title="Changes by anyone appear here instantly"><span aria-hidden="true" />Live</span>
+            <span className="live-dot" title={t('Changes by anyone appear here instantly')}><span aria-hidden="true" />{t('Live')}</span>
           ) : (
-            <span className="live-dot is-off" title="Reconnecting — refreshing every minute meanwhile"><span aria-hidden="true" />Reconnecting…</span>
+            <span className="live-dot is-off" title={t('Reconnecting — refreshing every minute meanwhile')}><span aria-hidden="true" />{t('Reconnecting…')}</span>
           )}
-          {' '}· updated {clock(data.loadedAt)}
+          {' '}· {t('updated {time}', { time: clock(data.loadedAt) })}
         </p>
       )}
-      {error && error !== 'signed_out' && <div className="error">Couldn't load faults: {error}</div>}
+      {error && error !== 'signed_out' && <div className="error">{t("Couldn't load faults: {error}", { error })}</div>}
       {flash && (
         <div className="flash" role="status">
           <span>{flash}</span>
-          <button type="button" className="link-btn" onClick={() => setFlash('')}>Dismiss</button>
+          <button type="button" className="link-btn" onClick={() => setFlash('')}>{t('Dismiss')}</button>
         </div>
       )}
 
       {!data ? (
-        <p className="muted">Loading…</p>
+        <p className="muted">{t('Loading…')}</p>
       ) : isTech && !me ? (
         <div className="card">
-          <h2>Your login isn't linked yet</h2>
+          <h2>{t("Your login isn't linked yet")}</h2>
           <p className="muted">
-            Ask operations to add you to the technician list with this email: <strong>{session.user.email}</strong>. Your jobs will show up here after that.
+            {t('Ask operations to add you to the technician list with this email:')} <strong>{session.user.email}</strong>.{' '}
+            {t('Your jobs will show up here after that.')}
           </p>
         </div>
       ) : (
         <>
           {isTech && (
             <div className={`availability ${me.is_available ? 'is-on' : ''}`}>
-              <span><strong>{me.is_available ? "You're available" : "You're marked busy"}</strong> — operations {me.is_available ? 'can' : "won't"} pick you first for new jobs.</span>
+              <span>
+                <strong>{me.is_available ? t("You're available") : t("You're marked busy")}</strong> —{' '}
+                {me.is_available ? t('operations can pick you first for new jobs.') : t("operations won't pick you first for new jobs.")}
+              </span>
               <button type="button" className="btn" onClick={() => setAvailable(!me.is_available)}>
-                {me.is_available ? 'Mark me busy' : "I'm available"}
+                {me.is_available ? t('Mark me busy') : t("I'm available")}
               </button>
             </div>
           )}
 
           <div className="tiles">
-            {tiles.map((t) => (
-              <div key={t.label} className={`tile ${t.alert ? 'tile-alert' : ''}`}>
-                <span className="tile-label">{t.label}</span><span className="tile-value">{t.value}</span><span className="muted small">{t.sub}</span>
+            {tiles.map((tile) => (
+              <div key={tile.label} className={`tile ${tile.alert ? 'tile-alert' : ''}`}>
+                <span className="tile-label">{tile.label}</span><span className="tile-value">{tile.value}</span><span className="muted small">{tile.sub}</span>
               </div>
             ))}
           </div>
@@ -305,55 +317,55 @@ export default function App() {
                 onCancel={() => setReporting(false)}
                 onDone={async (no) => {
                   setReporting(false);
-                  setFlash(`Fault #${no} reported. Operations will approve it and send a technician.`);
+                  setFlash(t('Fault #{no} reported. Operations will approve it and send a technician.', { no }));
                   await load();
                 }}
               />
             ) : (
               <button type="button" className="btn btn-primary report-btn" onClick={() => { setFlash(''); setReporting(true); }}>
-                + Report a fault
+                {t('+ Report a fault')}
               </button>
             ))}
 
-          <div className="filters" role="group" aria-label="Filters">
+          <div className="filters" role="group" aria-label={t('Filters')}>
             {!isTech && regions.length > 1 && (
-              <select value={f.region} onChange={(e) => setF((p) => ({ ...p, region: e.target.value, outlet: '' }))} aria-label="Region">
-                <option value="">All regions</option>
+              <select value={f.region} onChange={(e) => setF((p) => ({ ...p, region: e.target.value, outlet: '' }))} aria-label={t('Region')}>
+                <option value="">{t('All regions')}</option>
                 {regions.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             )}
             {!isTech && data.outlets.length > 1 && (
-              <select value={f.outlet} onChange={set('outlet')} aria-label="Outlet">
-                <option value="">All outlets</option>
+              <select value={f.outlet} onChange={set('outlet')} aria-label={t('Outlet')}>
+                <option value="">{t('All outlets')}</option>
                 {data.outlets.filter((o) => !f.region || o.region === f.region).map((o) => (
                   <option key={o.outlet_id} value={o.outlet_id}>{o.code} · {shortName(o.name)}</option>
                 ))}
               </select>
             )}
-            <select value={f.urgency} onChange={set('urgency')} aria-label="Urgency">
-              <option value="">Any urgency</option>
-              <option value="urgent">Urgent</option>
-              <option value="normal">Normal</option>
+            <select value={f.urgency} onChange={set('urgency')} aria-label={t('Urgency')}>
+              <option value="">{t('Any urgency')}</option>
+              <option value="urgent">{t('Urgent')}</option>
+              <option value="normal">{t('Normal')}</option>
             </select>
-            <select value={f.status} onChange={set('status')} aria-label="Stage">
-              <option value="">Any stage</option>
-              <option value="overdue">Overdue</option>
+            <select value={f.status} onChange={set('status')} aria-label={t('Stage')}>
+              <option value="">{t('Any stage')}</option>
+              <option value="overdue">{t('Overdue')}</option>
               {(isTech ? ['assigned', 'in_progress', 'on_hold', 'fixed'] : ['reported', 'approved', 'assigned', 'in_progress', 'on_hold', 'fixed']).map((s) => (
-                <option key={s} value={s}>{STATUS[s].label}</option>
+                <option key={s} value={s}>{t(STATUS[s].label)}</option>
               ))}
             </select>
-            <input type="search" placeholder="Search faults, equipment, #number" value={f.q} onChange={set('q')} aria-label="Search faults" />
+            <input type="search" placeholder={t('Search faults, equipment, #number')} value={f.q} onChange={set('q')} aria-label={t('Search faults')} />
           </div>
 
           <section className="card">
             <div className="card-head">
-              <h2>{isTech ? 'My jobs' : 'Open faults'}</h2>
-              <span className="muted small">{openList.length} shown · what needs you first, then urgent, then soonest due</span>
+              <h2>{isTech ? t('My jobs') : t('Open faults')}</h2>
+              <span className="muted small">{t('{n} shown · what needs you first, then urgent, then soonest due', { n: openList.length })}</span>
             </div>
             {openList.length === 0 ? (
               <p className="all-clear">
                 <span className="dot dot-green" aria-hidden="true">✓</span>
-                {scopedOpen.length ? 'No open faults match these filters.' : isTech ? 'No jobs assigned to you right now.' : 'No open faults.'}
+                {scopedOpen.length ? t('No open faults match these filters.') : isTech ? t('No jobs assigned to you right now.') : t('No open faults.')}
               </p>
             ) : (
               <ul className="faults">
@@ -375,18 +387,18 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>Closed in the last 14 days</h2>
-              <span className="muted small">{closed.length} fault{closed.length === 1 ? '' : 's'}</span>
+              <h2>{t('Closed in the last 14 days')}</h2>
+              <span className="muted small">{closed.length === 1 ? t('1 fault') : t('{n} faults', { n: closed.length })}</span>
             </div>
             {closed.length === 0 ? (
-              <p className="muted">Nothing closed in the last 14 days.</p>
+              <p className="muted">{t('Nothing closed in the last 14 days.')}</p>
             ) : (
               <div className="table-wrap">
                 <table className="grid-table closed-table">
                   <thead>
                     <tr>
-                      <th scope="col">#</th><th scope="col">Outlet</th><th scope="col">Equipment</th><th scope="col">Reported</th>
-                      <th scope="col">Time to fix</th><th scope="col">On time</th><th scope="col">Cost</th><th scope="col">Outcome</th>
+                      <th scope="col">#</th><th scope="col">{t('Outlet')}</th><th scope="col">{t('Equipment')}</th><th scope="col">{t('Reported')}</th>
+                      <th scope="col">{t('Time to fix')}</th><th scope="col">{t('On time')}</th><th scope="col">{t('Cost')}</th><th scope="col">{t('Outcome')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -402,14 +414,14 @@ export default function App() {
                           <th scope="row">{o ? <><span className="muted">{o.code}</span> {shortName(o.name)}</> : '–'}</th>
                           <td>
                             {x.assets?.label || typeById[x.asset_type]?.label || x.asset_type}
-                            {x.urgency === 'urgent' && <span className="tag-urgent">urgent</span>}
-                            {x.reopened_count > 0 && <span className="tag-reopened">reopened</span>}
+                            {x.urgency === 'urgent' && <span className="tag-urgent">{t('urgent')}</span>}
+                            {x.reopened_count > 0 && <span className="tag-reopened">{t('reopened')}</span>}
                           </td>
                           <td className="nowrap">{when(x.reported_at)}</td>
                           <td className="nowrap">{hours == null ? '–' : duration(hours)}</td>
-                          <td>{onTime == null ? '–' : onTime ? <span className="ok-text">Yes</span> : <span className="late-text">Late</span>}</td>
+                          <td>{onTime == null ? '–' : onTime ? <span className="ok-text">{t('Yes')}</span> : <span className="late-text">{t('Late')}</span>}</td>
                           <td className="nowrap">{money(x.repair_cost)}</td>
-                          <td className="outcome">{fixed ? x.resolution_notes : <span className="muted">Cancelled: {x.cancelled_reason}</span>}</td>
+                          <td className="outcome">{fixed ? x.resolution_notes : <span className="muted">{t('Cancelled: {reason}', { reason: x.cancelled_reason })}</span>}</td>
                         </tr>
                       );
                     })}

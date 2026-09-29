@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { reportFault } from './data.js';
 import { shortName } from './format.js';
+import { t } from './i18n.js';
 
 // "Report a fault" form. Outlet managers: their outlet is preselected.
 // Picking a registered asset fills in the type; "Something else" lets them pick a type instead.
@@ -26,7 +27,7 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
   const submit = async (e) => {
     e.preventDefault();
     if (!outletId || !chosenType || !description.trim()) {
-      setErr('Choose the outlet and the equipment, and describe the problem.');
+      setErr(t('Choose the outlet and the equipment, and describe the problem.'));
       return;
     }
     setBusy(true);
@@ -52,16 +53,16 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
   return (
     <form className="card report" onSubmit={submit}>
       <div className="card-head">
-        <h2>Report a fault</h2>
-        <button type="button" className="link-btn" onClick={onCancel}>Close</button>
+        <h2>{t('Report a fault')}</h2>
+        <button type="button" className="link-btn" onClick={onCancel}>{t('Close')}</button>
       </div>
 
       <div className="form-grid">
         {outlets.length > 1 && (
           <label className="field">
-            <span>Outlet</span>
+            <span>{t('Outlet')}</span>
             <select value={outletId} onChange={(e) => { setOutletId(e.target.value); setAssetId(''); }} required>
-              <option value="">Choose outlet…</option>
+              <option value="">{t('Choose outlet…')}</option>
               {outlets.map((o) => (
                 <option key={o.outlet_id} value={o.outlet_id}>{o.code} · {shortName(o.name)}</option>
               ))}
@@ -70,9 +71,9 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
         )}
 
         <label className="field">
-          <span>Equipment</span>
+          <span>{t('Equipment')}</span>
           <select value={assetId} onChange={(e) => setAssetId(e.target.value)} disabled={!outletId} required>
-            <option value="">{outletId ? 'Choose equipment…' : 'Choose the outlet first'}</option>
+            <option value="">{outletId ? t('Choose equipment…') : t('Choose the outlet first')}</option>
             {groups.map((g) => (
               <optgroup key={g.type.asset_type} label={g.type.label}>
                 {g.items.map((a) => (
@@ -80,19 +81,19 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
                 ))}
               </optgroup>
             ))}
-            <option value="other">Something else (not listed)…</option>
+            <option value="other">{t('Something else (not listed)…')}</option>
           </select>
         </label>
 
         {isOther && (
           <label className="field">
-            <span>What kind of equipment?</span>
+            <span>{t('What kind of equipment?')}</span>
             <select value={otherType} onChange={(e) => setOtherType(e.target.value)} required>
-              <option value="">Choose type…</option>
+              <option value="">{t('Choose type…')}</option>
               {['kitchen', 'it', 'facility'].map((cat) => (
-                <optgroup key={cat} label={{ kitchen: 'Kitchen', it: 'IT / devices', facility: 'Building' }[cat]}>
-                  {types.filter((t) => t.category === cat).map((t) => (
-                    <option key={t.asset_type} value={t.asset_type}>{t.label}</option>
+                <optgroup key={cat} label={t({ kitchen: 'Kitchen', it: 'IT / devices', facility: 'Building' }[cat])}>
+                  {types.filter((ty) => ty.category === cat).map((ty) => (
+                    <option key={ty.asset_type} value={ty.asset_type}>{ty.label}</option>
                   ))}
                 </optgroup>
               ))}
@@ -101,12 +102,12 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
         )}
 
         <label className="field field-wide">
-          <span>What's wrong?</span>
+          <span>{t("What's wrong?")}</span>
           <textarea
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. Fridge 1 not cooling since this morning, temperature 12°C"
+            placeholder={t('e.g. Fridge 1 not cooling since this morning, temperature 12°C')}
             maxLength={1000}
             required
           />
@@ -116,16 +117,16 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
       {chosenType && (
         <p className={`urgency-preview ${chosenType.is_urgent ? 'is-urgent' : ''}`}>
           {chosenType.is_urgent ? (
-            <><strong>Urgent</strong> — {chosenType.label.toLowerCase()} faults stop sales. Target: fixed within {chosenType.sla_hours} h.</>
+            <><strong>{t('Urgent')}</strong> — {t('{type} faults stop sales. Target: fixed within {n} h.', { type: chosenType.label, n: chosenType.sla_hours })}</>
           ) : (
-            <>Normal priority. Target: fixed within {chosenType.sla_hours} h.</>
+            <>{t('Normal priority. Target: fixed within {n} h.', { n: chosenType.sla_hours })}</>
           )}
         </p>
       )}
       {err && <div className="error">{err}</div>}
       <div className="buttons">
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Report fault'}</button>
-        <button type="button" className="btn" onClick={onCancel} disabled={busy}>Cancel</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Sending…') : t('Report fault')}</button>
+        <button type="button" className="btn" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
       </div>
     </form>
   );

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { saveTechnician } from './data.js';
+// `t` is a technician row in this file, so the translator is imported as `tr`
+import { t as tr } from './i18n.js';
 
 // Operations team: the technician list used when assigning faults.
 export default function Technicians({ technicians, types, regions, onChanged }) {
@@ -20,12 +22,11 @@ export default function Technicians({ technicians, types, regions, onChanged }) 
   return (
     <section className="card">
       <div className="card-head">
-        <h2>Technicians</h2>
-        <button type="button" className="tool" onClick={() => setEditing({})}>+ Add technician</button>
+        <h2>{tr('Technicians')}</h2>
+        <button type="button" className="tool" onClick={() => setEditing({})}>{tr('+ Add technician')}</button>
       </div>
       <p className="muted small tech-help">
-        To give a technician a login: add them here with their email, then create a <strong>Technician</strong> user with the
-        same email in the hub's User admin. They'll only see the jobs assigned to them.
+        {tr("To give a technician a login: add them here with their email, then create a Technician user with the same email in the hub's User admin. They'll only see the jobs assigned to them.")}
       </p>
       {editing && (
         <TechForm
@@ -38,27 +39,27 @@ export default function Technicians({ technicians, types, regions, onChanged }) 
       )}
       {err && <div className="error small">{err}</div>}
       {technicians.length === 0 ? (
-        <p className="muted">No technicians yet. Add the in-house team and vendors so faults can be assigned.</p>
+        <p className="muted">{tr('No technicians yet. Add the in-house team and vendors so faults can be assigned.')}</p>
       ) : (
         <div className="table-wrap">
           <table className="grid-table tech-table">
             <thead>
-              <tr><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Handles</th><th scope="col">Regions</th><th scope="col">Available</th><th scope="col"><span className="sr-only">Edit</span></th></tr>
+              <tr><th scope="col">{tr('Name')}</th><th scope="col">{tr('Contact')}</th><th scope="col">{tr('Handles')}</th><th scope="col">{tr('Regions')}</th><th scope="col">{tr('Available')}</th><th scope="col"><span className="sr-only">{tr('Edit')}</span></th></tr>
             </thead>
             <tbody>
               {technicians.map((t) => (
                 <tr key={t.id} className={t.is_active ? '' : 'row-off'}>
-                  <th scope="row">{t.name}{t.company && <div className="muted small">{t.company}</div>}{!t.is_active && <div className="muted small">Inactive</div>}</th>
-                  <td>{t.phone && <a href={`tel:${t.phone}`}>{t.phone}</a>}{t.email && <div className="small">{t.email}</div>}<div className="small">{t.user_id ? <span className="ok-text">Has login</span> : <span className="muted">No login</span>}</div></td>
-                  <td className="small">{t.specialties?.length ? t.specialties.map((s) => typeLabel[s] || s).join(', ') : <span className="muted">Anything</span>}</td>
-                  <td className="small">{t.regions?.length ? t.regions.join(', ') : <span className="muted">All</span>}</td>
+                  <th scope="row">{t.name}{t.company && <div className="muted small">{t.company}</div>}{!t.is_active && <div className="muted small">{tr('Inactive')}</div>}</th>
+                  <td>{t.phone && <a href={`tel:${t.phone}`}>{t.phone}</a>}{t.email && <div className="small">{t.email}</div>}<div className="small">{t.user_id ? <span className="ok-text">{tr('Has login')}</span> : <span className="muted">{tr('No login')}</span>}</div></td>
+                  <td className="small">{t.specialties?.length ? t.specialties.map((s) => typeLabel[s] || s).join(', ') : <span className="muted">{tr('Anything')}</span>}</td>
+                  <td className="small">{t.regions?.length ? t.regions.join(', ') : <span className="muted">{tr('All')}</span>}</td>
                   <td>
                     <label className="switch">
                       <input type="checkbox" checked={t.is_available} onChange={() => toggle(t, 'is_available')} disabled={!t.is_active} />
-                      <span>{t.is_available ? 'Yes' : 'Busy'}</span>
+                      <span>{t.is_available ? tr('Yes') : tr('Busy')}</span>
                     </label>
                   </td>
-                  <td><button type="button" className="link-btn" onClick={() => setEditing(t)}>Edit</button></td>
+                  <td><button type="button" className="link-btn" onClick={() => setEditing(t)}>{tr('Edit')}</button></td>
                 </tr>
               ))}
             </tbody>
@@ -99,13 +100,13 @@ function TechForm({ initial, types, regions, onCancel, onSaved }) {
   return (
     <form className="tech-form" onSubmit={submit}>
       <div className="form-grid">
-        <label className="field"><span>Name</span><input value={t.name} onChange={set('name')} required maxLength={120} /></label>
-        <label className="field"><span>Company (blank = in-house)</span><input value={t.company || ''} onChange={set('company')} maxLength={120} /></label>
-        <label className="field"><span>Phone</span><input type="tel" value={t.phone || ''} onChange={set('phone')} maxLength={40} /></label>
-        <label className="field"><span>Email (= their login email)</span><input type="email" value={t.email || ''} onChange={set('email')} maxLength={120} /></label>
+        <label className="field"><span>{tr('Name')}</span><input value={t.name} onChange={set('name')} required maxLength={120} /></label>
+        <label className="field"><span>{tr('Company (blank = in-house)')}</span><input value={t.company || ''} onChange={set('company')} maxLength={120} /></label>
+        <label className="field"><span>{tr('Phone')}</span><input type="tel" value={t.phone || ''} onChange={set('phone')} maxLength={40} /></label>
+        <label className="field"><span>{tr('Email (= their login email)')}</span><input type="email" value={t.email || ''} onChange={set('email')} maxLength={120} /></label>
       </div>
       <fieldset className="chip-set">
-        <legend>Handles <span className="muted small">(none ticked = anything)</span></legend>
+        <legend>{tr('Handles')} <span className="muted small">{tr('(none ticked = anything)')}</span></legend>
         {types.map((ty) => (
           <label key={ty.asset_type} className={`chip-toggle ${t.specialties.includes(ty.asset_type) ? 'on' : ''}`}>
             <input type="checkbox" checked={t.specialties.includes(ty.asset_type)} onChange={() => flip('specialties', ty.asset_type)} />
@@ -114,7 +115,7 @@ function TechForm({ initial, types, regions, onCancel, onSaved }) {
         ))}
       </fieldset>
       <fieldset className="chip-set">
-        <legend>Regions <span className="muted small">(none ticked = all)</span></legend>
+        <legend>{tr('Regions')} <span className="muted small">{tr('(none ticked = all)')}</span></legend>
         {regions.map((r) => (
           <label key={r} className={`chip-toggle ${t.regions.includes(r) ? 'on' : ''}`}>
             <input type="checkbox" checked={t.regions.includes(r)} onChange={() => flip('regions', r)} />
@@ -123,12 +124,12 @@ function TechForm({ initial, types, regions, onCancel, onSaved }) {
         ))}
       </fieldset>
       {t.id && (
-        <label className="check"><input type="checkbox" checked={t.is_active} onChange={set('is_active')} /> Active (untick if they no longer work with us)</label>
+        <label className="check"><input type="checkbox" checked={t.is_active} onChange={set('is_active')} /> {tr('Active (untick if they no longer work with us)')}</label>
       )}
       {err && <div className="error small">{err}</div>}
       <div className="buttons">
-        <button type="submit" className="btn btn-primary" disabled={busy || !t.name.trim()}>{busy ? 'Saving…' : 'Save technician'}</button>
-        <button type="button" className="btn" onClick={onCancel} disabled={busy}>Cancel</button>
+        <button type="submit" className="btn btn-primary" disabled={busy || !t.name.trim()}>{busy ? tr('Saving…') : tr('Save technician')}</button>
+        <button type="button" className="btn" onClick={onCancel} disabled={busy}>{tr('Cancel')}</button>
       </div>
     </form>
   );

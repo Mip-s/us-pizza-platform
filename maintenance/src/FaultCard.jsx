@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { addNote, loadEvents, onNewHistory, updateFault } from './data.js';
 import { STATUS, SOURCE, duration, hoursSince, slaState, when, money, shortName, toLocalInput, fromLocalInput } from './format.js';
+import { t } from './i18n.js';
 
 // One open fault: summary line, then (expanded) details, the actions this viewer can take, and the history.
 // viewer = { role, techId }
@@ -16,13 +17,13 @@ export default function FaultCard({ fault: f, type, outlet, technicians, viewer,
       <button type="button" className="fault-summary" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <div className="fault-top">
           {f.urgency === 'urgent' ? (
-            <span className="pill pill-red"><span className="pill-icon" aria-hidden="true">!</span>Urgent</span>
+            <span className="pill pill-red"><span className="pill-icon" aria-hidden="true">!</span>{t('Urgent')}</span>
           ) : (
-            <span className="pill pill-grey"><span className="pill-icon" aria-hidden="true">–</span>Normal</span>
+            <span className="pill pill-grey"><span className="pill-icon" aria-hidden="true">–</span>{t('Normal')}</span>
           )}
-          <span className={`status ${st.cls}`}>{st.label}</span>
+          <span className={`status ${st.cls}`}>{t(st.label)}</span>
           <span className={`sla sla-text-${sla.cls}`}>{sla.text}</span>
-          {f.reopened_count > 0 && <span className="tag-reopened">Reopened{f.reopened_count > 1 ? ` ×${f.reopened_count}` : ''}</span>}
+          {f.reopened_count > 0 && <span className="tag-reopened">{t('Reopened')}{f.reopened_count > 1 ? ` ×${f.reopened_count}` : ''}</span>}
           <span className="fault-no muted small">#{f.fault_no}</span>
         </div>
         <div className="fault-title">
@@ -31,9 +32,9 @@ export default function FaultCard({ fault: f, type, outlet, technicians, viewer,
         </div>
         <div className="fault-desc">{f.description}</div>
         <div className="muted small">
-          Reported {duration(hoursSince(f.reported_at, now))} ago
-          {f.technician_name && !isMine && <> · Technician: <strong>{f.technician_name}</strong></>}
-          {f.eta_at && f.status === 'assigned' && <> · ETA {when(f.eta_at)}</>}
+          {t('Reported {d} ago', { d: duration(hoursSince(f.reported_at, now)) })}
+          {f.technician_name && !isMine && <> · {t('Technician')}: <strong>{f.technician_name}</strong></>}
+          {f.eta_at && f.status === 'assigned' && <> · {t('ETA')} {when(f.eta_at)}</>}
         </div>
         <span className="chevron" aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
@@ -41,16 +42,16 @@ export default function FaultCard({ fault: f, type, outlet, technicians, viewer,
       {open && (
         <div className="fault-body">
           <dl className="facts">
-            <div><dt>Equipment</dt><dd>{f.asset_label ? `${f.asset_label} (${f.asset_type_label})` : f.asset_type_label}</dd></div>
-            <div><dt>Outlet</dt><dd>{where}{f.region ? ` · ${f.region}` : ''}</dd></div>
-            <div><dt>Reported</dt><dd>{when(f.reported_at)}{f.reporter_name ? ` by ${f.reporter_name}` : ''} · via {SOURCE[f.source] || f.source}</dd></div>
-            <div><dt>Fix by</dt><dd>{when(f.sla_due_at)}{type ? ` (${type.sla_hours} h target)` : ''}</dd></div>
+            <div><dt>{t('Equipment')}</dt><dd>{f.asset_label ? `${f.asset_label} (${f.asset_type_label})` : f.asset_type_label}</dd></div>
+            <div><dt>{t('Outlet')}</dt><dd>{where}{f.region ? ` · ${f.region}` : ''}</dd></div>
+            <div><dt>{t('Reported')}</dt><dd>{when(f.reported_at)}{f.reporter_name ? ` ${t('by {name}', { name: f.reporter_name })}` : ''} · {t('via {source}', { source: SOURCE[f.source] ? t(SOURCE[f.source]) : f.source })}</dd></div>
+            <div><dt>{t('Fix by')}</dt><dd>{when(f.sla_due_at)}{type ? ` (${t('{n} h target', { n: type.sla_hours })})` : ''}</dd></div>
             {f.technician_name && (
-              <div><dt>Technician</dt><dd>{f.technician_name}{f.technician_phone && <> · <a href={`tel:${f.technician_phone}`}>{f.technician_phone}</a></>}</dd></div>
+              <div><dt>{t('Technician')}</dt><dd>{f.technician_name}{f.technician_phone && <> · <a href={`tel:${f.technician_phone}`}>{f.technician_phone}</a></>}</dd></div>
             )}
-            {f.eta_at && <div><dt>ETA</dt><dd>{when(f.eta_at)}</dd></div>}
-            {f.fixed_at && <div><dt>Fixed</dt><dd>{when(f.fixed_at)}{f.repair_cost != null ? ` · ${money(f.repair_cost)}` : ''}</dd></div>}
-            {f.resolution_notes && <div className="facts-wide"><dt>Work done</dt><dd>{f.resolution_notes}</dd></div>}
+            {f.eta_at && <div><dt>{t('ETA')}</dt><dd>{when(f.eta_at)}</dd></div>}
+            {f.fixed_at && <div><dt>{t('Fixed')}</dt><dd>{when(f.fixed_at)}{f.repair_cost != null ? ` · ${money(f.repair_cost)}` : ''}</dd></div>}
+            {f.resolution_notes && <div className="facts-wide"><dt>{t('Work done')}</dt><dd>{f.resolution_notes}</dd></div>}
           </dl>
 
           {viewer.role === 'operations_team' && <OpsActions fault={f} type={type} technicians={technicians} onChanged={onChanged} />}
@@ -94,27 +95,27 @@ function OpsActions({ fault: f, type, technicians, onChanged }) {
 
   return (
     <div className="actions">
-      <div className="actions-title">Operations</div>
+      <div className="actions-title">{t('Operations')}</div>
       <div className="buttons">
         {s === 'reported' && (
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run({ status: 'approved' })}>Approve repair</button>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run({ status: 'approved' })}>{t('Approve repair')}</button>
         )}
         {canAssign && (
           <button type="button" className={`btn ${s === 'approved' ? 'btn-primary' : ''}`} disabled={busy} onClick={() => toggle('assign')}>
-            {f.technician_id ? 'Change technician' : s === 'reported' ? 'Approve + assign technician' : 'Assign technician'}
+            {f.technician_id ? t('Change technician') : s === 'reported' ? t('Approve + assign technician') : t('Assign technician')}
           </button>
         )}
         {s === 'fixed' && (
           <>
-            <button type="button" className="btn btn-good" disabled={busy} onClick={() => run({ status: 'resolved' })} title="Close it without waiting for the outlet">
-              Close as fixed
+            <button type="button" className="btn btn-good" disabled={busy} onClick={() => run({ status: 'resolved' })} title={t('Close it without waiting for the outlet')}>
+              {t('Close as fixed')}
             </button>
-            <button type="button" className="btn" disabled={busy} onClick={() => toggle('reopen')}>Not fixed — reopen</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => toggle('reopen')}>{t('Not fixed — reopen')}</button>
           </>
         )}
         {['assigned', 'in_progress', 'on_hold'].includes(s) && (
-          <button type="button" className="btn" disabled={busy} onClick={() => toggle('fixed')} title="For technicians without a login: record the repair for them">
-            Record fix for technician
+          <button type="button" className="btn" disabled={busy} onClick={() => toggle('fixed')} title={t('For technicians without a login: record the repair for them')}>
+            {t('Record fix for technician')}
           </button>
         )}
         <button
@@ -122,11 +123,11 @@ function OpsActions({ fault: f, type, technicians, onChanged }) {
           className="btn"
           disabled={busy}
           onClick={() => run({ urgency: f.urgency === 'urgent' ? 'normal' : 'urgent' })}
-          title={f.urgency_source === 'manual' ? 'Urgency was set by hand' : `Set automatically from the equipment type${type?.is_urgent ? ' (urgent type)' : ''}`}
+          title={f.urgency_source === 'manual' ? t('Urgency was set by hand') : type?.is_urgent ? t('Set automatically from the equipment type (urgent type)') : t('Set automatically from the equipment type')}
         >
-          {f.urgency === 'urgent' ? 'Make normal' : 'Make urgent'}
+          {f.urgency === 'urgent' ? t('Make normal') : t('Make urgent')}
         </button>
-        <button type="button" className="btn btn-danger-quiet" disabled={busy} onClick={() => toggle('cancel')}>Cancel fault</button>
+        <button type="button" className="btn btn-danger-quiet" disabled={busy} onClick={() => toggle('cancel')}>{t('Cancel fault')}</button>
       </div>
 
       {mode === 'assign' && <AssignForm fault={f} technicians={technicians} busy={busy} onSubmit={run} />}
@@ -134,11 +135,11 @@ function OpsActions({ fault: f, type, technicians, onChanged }) {
         <FixForm busy={busy} onSubmit={(text, cost) => run({ status: 'fixed', resolution_notes: text, repair_cost: cost })} />
       )}
       {mode === 'reopen' && (
-        <TextForm label="What's still wrong?" placeholder="e.g. Still not cooling below 8°C" submitLabel="Reopen" busy={busy}
+        <TextForm label={t("What's still wrong?")} placeholder={t('e.g. Still not cooling below 8°C')} submitLabel={t('Reopen')} busy={busy}
           onSubmit={(text) => run({ status: 'assigned' }, `Reopened: ${text}`)} />
       )}
       {mode === 'cancel' && (
-        <TextForm label="Why cancel?" placeholder="e.g. Duplicate of #12 / fixed by staff" submitLabel="Cancel fault" busy={busy}
+        <TextForm label={t('Why cancel?')} placeholder={t('e.g. Duplicate of #12 / fixed by staff')} submitLabel={t('Cancel fault')} busy={busy}
           onSubmit={(text) => run({ status: 'cancelled', cancelled_reason: text })} />
       )}
       {err && <div className="error small">{err}</div>}
@@ -153,29 +154,29 @@ function TechnicianActions({ fault: f, onChanged }) {
   const s = f.status;
   const toggle = (m) => setMode(mode === m ? null : m);
   if (!['assigned', 'in_progress', 'on_hold'].includes(s)) {
-    return s === 'fixed' ? <p className="muted small actions-note">You marked this fixed. Waiting for the outlet to confirm.</p> : null;
+    return s === 'fixed' ? <p className="muted small actions-note">{t('You marked this fixed. Waiting for the outlet to confirm.')}</p> : null;
   }
 
   return (
     <div className="actions">
-      <div className="actions-title">Your job</div>
+      <div className="actions-title">{t('Your job')}</div>
       <div className="buttons">
         {(s === 'assigned' || s === 'on_hold') && (
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run({ status: 'in_progress' })}>
-            {s === 'on_hold' ? 'Back on it' : "I've arrived"}
+            {s === 'on_hold' ? t('Back on it') : t("I've arrived")}
           </button>
         )}
         {s === 'assigned' && (
-          <button type="button" className="btn" disabled={busy} onClick={() => toggle('eta')}>{f.eta_at ? 'Change ETA' : 'Set ETA'}</button>
+          <button type="button" className="btn" disabled={busy} onClick={() => toggle('eta')}>{f.eta_at ? t('Change ETA') : t('Set ETA')}</button>
         )}
-        <button type="button" className="btn btn-good" disabled={busy} onClick={() => toggle('fixed')}>Mark fixed</button>
+        <button type="button" className="btn btn-good" disabled={busy} onClick={() => toggle('fixed')}>{t('Mark fixed')}</button>
         {s !== 'on_hold' && (
-          <button type="button" className="btn" disabled={busy} onClick={() => toggle('hold')}>On hold</button>
+          <button type="button" className="btn" disabled={busy} onClick={() => toggle('hold')}>{t('On hold')}</button>
         )}
       </div>
       {mode === 'eta' && <EtaForm fault={f} busy={busy} onSubmit={(eta) => run({ eta_at: eta })} />}
       {mode === 'hold' && (
-        <TextForm label="Why on hold?" placeholder="e.g. Waiting for spare part, ETA Friday" submitLabel="Put on hold" busy={busy}
+        <TextForm label={t('Why on hold?')} placeholder={t('e.g. Waiting for spare part, ETA Friday')} submitLabel={t('Put on hold')} busy={busy}
           onSubmit={(text) => run({ status: 'on_hold' }, `On hold: ${text}`)} />
       )}
       {mode === 'fixed' && (
@@ -197,24 +198,24 @@ function ManagerActions({ fault: f, role, onChanged }) {
     <div className={`actions ${f.status === 'fixed' ? 'actions-confirm' : ''}`}>
       {f.status === 'fixed' && (
         <>
-          <div className="actions-title">Is it really fixed?</div>
+          <div className="actions-title">{t('Is it really fixed?')}</div>
           <div className="buttons">
-            <button type="button" className="btn btn-good" disabled={busy} onClick={() => run({ status: 'resolved' })}>Yes, confirm fixed</button>
-            <button type="button" className="btn" disabled={busy} onClick={() => setReopening((v) => !v)}>No, still broken</button>
+            <button type="button" className="btn btn-good" disabled={busy} onClick={() => run({ status: 'resolved' })}>{t('Yes, confirm fixed')}</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => setReopening((v) => !v)}>{t('No, still broken')}</button>
           </div>
           {reopening && (
-            <TextForm label="What's still wrong?" placeholder="e.g. Still not cooling below 8°C" submitLabel="Send back to technician" busy={busy}
+            <TextForm label={t("What's still wrong?")} placeholder={t('e.g. Still not cooling below 8°C')} submitLabel={t('Send back to technician')} busy={busy}
               onSubmit={(text) => run({ status: 'assigned' }, `Reopened: ${text}`)} />
           )}
         </>
       )}
       {canApprove && (
         <>
-          <div className="actions-title">Area manager</div>
+          <div className="actions-title">{t('Area manager')}</div>
           <div className="buttons">
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run({ status: 'approved' })}>Approve repair</button>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run({ status: 'approved' })}>{t('Approve repair')}</button>
           </div>
-          <p className="muted small">Operations will assign a technician.</p>
+          <p className="muted small">{t('Operations will assign a technician.')}</p>
         </>
       )}
       {err && <div className="error small">{err}</div>}
@@ -225,13 +226,13 @@ function ManagerActions({ fault: f, role, onChanged }) {
 // ---------- small forms ----------
 function AssignForm({ fault: f, technicians, busy, onSubmit }) {
   // Best matches first: available, knows this equipment, covers this region
-  const score = (t) =>
-    (t.is_available ? 4 : 0) + (t.specialties?.includes(f.asset_type) ? 2 : 0) + (f.region && t.regions?.includes(f.region) ? 1 : 0);
-  const list = technicians.filter((t) => t.is_active).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+  const score = (x) =>
+    (x.is_available ? 4 : 0) + (x.specialties?.includes(f.asset_type) ? 2 : 0) + (f.region && x.regions?.includes(f.region) ? 1 : 0);
+  const list = technicians.filter((x) => x.is_active).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
   const [techId, setTechId] = useState(f.technician_id || list[0]?.id || '');
   const [eta, setEta] = useState(f.eta_at ? toLocalInput(f.eta_at) : '');
 
-  if (!list.length) return <p className="muted small">No technicians yet — add them under Technicians below.</p>;
+  if (!list.length) return <p className="muted small">{t('No technicians yet — add them under Technicians below.')}</p>;
   const submit = (e) => {
     e.preventDefault();
     const patch = { technician_id: techId, eta_at: fromLocalInput(eta) };
@@ -241,25 +242,25 @@ function AssignForm({ fault: f, technicians, busy, onSubmit }) {
   return (
     <form className="inline-form" onSubmit={submit}>
       <label className="field">
-        <span>Technician</span>
+        <span>{t('Technician')}</span>
         <select value={techId} onChange={(e) => setTechId(e.target.value)} required>
-          {list.map((t) => {
+          {list.map((x) => {
             const tags = [
-              !t.is_available && 'busy',
-              t.specialties?.includes(f.asset_type) && 'knows this',
-              f.region && t.regions?.includes(f.region) && f.region,
+              !x.is_available && t('busy'),
+              x.specialties?.includes(f.asset_type) && t('knows this'),
+              f.region && x.regions?.includes(f.region) && f.region,
             ].filter(Boolean);
             return (
-              <option key={t.id} value={t.id}>{t.name}{t.company ? ` (${t.company})` : ''}{tags.length ? ` — ${tags.join(', ')}` : ''}</option>
+              <option key={x.id} value={x.id}>{x.name}{x.company ? ` (${x.company})` : ''}{tags.length ? ` — ${tags.join(', ')}` : ''}</option>
             );
           })}
         </select>
       </label>
       <label className="field">
-        <span>Arriving (optional)</span>
+        <span>{t('Arriving (optional)')}</span>
         <input type="datetime-local" value={eta} onChange={(e) => setEta(e.target.value)} />
       </label>
-      <button type="submit" className="btn btn-primary" disabled={busy || !techId}>Assign</button>
+      <button type="submit" className="btn btn-primary" disabled={busy || !techId}>{t('Assign')}</button>
     </form>
   );
 }
@@ -269,10 +270,10 @@ function EtaForm({ fault: f, busy, onSubmit }) {
   return (
     <form className="inline-form" onSubmit={(e) => { e.preventDefault(); if (eta) onSubmit(fromLocalInput(eta)); }}>
       <label className="field">
-        <span>I'll arrive at</span>
+        <span>{t("I'll arrive at")}</span>
         <input type="datetime-local" value={eta} onChange={(e) => setEta(e.target.value)} required />
       </label>
-      <button type="submit" className="btn btn-primary" disabled={busy || !eta}>Save ETA</button>
+      <button type="submit" className="btn btn-primary" disabled={busy || !eta}>{t('Save ETA')}</button>
     </form>
   );
 }
@@ -280,11 +281,11 @@ function EtaForm({ fault: f, busy, onSubmit }) {
 function FixForm({ busy, onSubmit }) {
   return (
     <TextForm
-      label="What was done?"
-      placeholder="e.g. Replaced compressor relay, fridge back to 3°C"
+      label={t('What was done?')}
+      placeholder={t('e.g. Replaced compressor relay, fridge back to 3°C')}
       withCost
-      submitLabel="Mark fixed"
-      hint="The outlet confirms it's working before the fault closes."
+      submitLabel={t('Mark fixed')}
+      hint={t("The outlet confirms it's working before the fault closes.")}
       busy={busy}
       onSubmit={onSubmit}
     />
@@ -308,7 +309,7 @@ function TextForm({ label, placeholder, withCost, submitLabel, hint, busy, onSub
       </label>
       {withCost && (
         <label className="field">
-          <span>Repair cost (RM, optional)</span>
+          <span>{t('Repair cost (RM, optional)')}</span>
           <input type="number" min="0" step="0.01" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
         </label>
       )}
@@ -320,19 +321,19 @@ function TextForm({ label, placeholder, withCost, submitLabel, hint, busy, onSub
 
 // ---------- timeline (fault_events) + add a note ----------
 const EVENT_TEXT = {
-  reported: () => 'Reported',
+  reported: () => t('Reported'),
   status_changed: (e) =>
-    e.from_status === 'fixed' && e.to_status === 'assigned' ? 'Reopened — not fixed' :
-    e.from_status === 'fixed' && e.to_status === 'resolved' ? 'Fix confirmed' :
-    STATUS[e.to_status]?.label.split(' · ')[0] || e.to_status,
-  urgency_changed: (e) => `Urgency changed to ${e.data?.to}`,
+    e.from_status === 'fixed' && e.to_status === 'assigned' ? t('Reopened — not fixed') :
+    e.from_status === 'fixed' && e.to_status === 'resolved' ? t('Fix confirmed') :
+    (STATUS[e.to_status] && t(STATUS[e.to_status].label).split(' · ')[0]) || e.to_status,
+  urgency_changed: (e) => t('Urgency changed to {to}', { to: e.data?.to === 'urgent' ? t('Urgent') : e.data?.to === 'normal' ? t('Normal') : e.data?.to }),
   assigned: (e) =>
-    e.data?.eta_only ? `ETA ${when(e.data.eta)}` :
-    e.data?.to ? `Assigned to ${e.data.technician || 'technician'}${e.data.eta ? ` · ETA ${when(e.data.eta)}` : ''}` : 'Technician removed',
-  note: () => 'Note',
-  escalated: (e) => `Escalated${e.data?.to ? ` to ${e.data.to}` : ''}`,
-  notified: (e) => `Notified ${e.data?.to || ''}`.trim(),
-  cost_updated: (e) => `Repair cost ${money(e.data?.to)}`,
+    e.data?.eta_only ? `${t('ETA')} ${when(e.data.eta)}` :
+    e.data?.to ? `${t('Assigned to {name}', { name: e.data.technician || t('technician') })}${e.data.eta ? ` · ${t('ETA')} ${when(e.data.eta)}` : ''}` : t('Technician removed'),
+  note: () => t('Note'),
+  escalated: (e) => (e.data?.to ? t('Escalated to {to}', { to: e.data.to }) : t('Escalated')),
+  notified: (e) => (e.data?.to ? t('Notified {to}', { to: e.data.to }) : t('Notified')),
+  cost_updated: (e) => t('Repair cost {cost}', { cost: money(e.data?.to) }),
 };
 
 export function Timeline({ faultId, onChanged }) {
@@ -375,16 +376,16 @@ export function Timeline({ faultId, onChanged }) {
 
   return (
     <div className="timeline-wrap">
-      <h3>History</h3>
+      <h3>{t('History')}</h3>
       {!events ? (
-        <p className="muted small">Loading…</p>
+        <p className="muted small">{t('Loading…')}</p>
       ) : (
         <ol className="timeline">
           {events.map((e) => (
             <li key={e.id} className={`ev ev-${e.event_type} ${fresh.has(e.id) ? 'ev-fresh' : ''}`}>
               <div className="ev-head">
                 <strong>{(EVENT_TEXT[e.event_type] || (() => e.event_type))(e)}</strong>
-                <span className="muted small">{when(e.created_at)}{e.actor_name ? ` · ${e.actor_name}` : e.actor_id ? '' : ' · system'}</span>
+                <span className="muted small">{when(e.created_at)}{e.actor_name ? ` · ${e.actor_name}` : e.actor_id ? '' : ` · ${t('system')}`}</span>
               </div>
               {e.note && <div className="ev-note">{e.note}</div>}
             </li>
@@ -392,8 +393,8 @@ export function Timeline({ faultId, onChanged }) {
         </ol>
       )}
       <form className="note-form" onSubmit={send}>
-        <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note (seen by the outlet, technician and operations)" aria-label="Add a note" maxLength={1000} />
-        <button type="submit" className="btn" disabled={busy || !note.trim()}>{busy ? 'Adding…' : 'Add note'}</button>
+        <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Add a note (seen by the outlet, technician and operations)')} aria-label={t('Add a note')} maxLength={1000} />
+        <button type="submit" className="btn" disabled={busy || !note.trim()}>{busy ? t('Adding…') : t('Add note')}</button>
       </form>
       {err && <div className="error small">{err}</div>}
     </div>

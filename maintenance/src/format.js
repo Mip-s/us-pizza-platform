@@ -1,4 +1,5 @@
-// Labels and time formatting shared by the components.
+// Labels and time formatting shared by the components. Labels are English keys: show them with t().
+import { t, locale } from './i18n.js';
 
 export const ROLE = {
   operations_team: 'Operations Team',
@@ -27,11 +28,11 @@ const HOUR = 3600 * 1000;
 // 0.5 -> "30m", 3.25 -> "3h 15m", 50 -> "2d 2h"
 export function duration(hours) {
   const mins = Math.max(0, Math.round(Math.abs(hours) * 60));
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return t('{m}m', { m: mins });
   const h = Math.floor(mins / 60);
-  if (h < 24) return mins % 60 ? `${h}h ${mins % 60}m` : `${h}h`;
+  if (h < 24) return mins % 60 ? t('{h}h {m}m', { h, m: mins % 60 }) : t('{h}h', { h });
   const d = Math.floor(h / 24);
-  return h % 24 ? `${d}d ${h % 24}h` : `${d}d`;
+  return h % 24 ? t('{d}d {h}h', { d, h: h % 24 }) : t('{d}d', { d });
 }
 
 export const hoursSince = (iso, now = Date.now()) => (now - Date.parse(iso)) / HOUR;
@@ -43,17 +44,19 @@ export function slaState(f, slaHours, now = Date.now()) {
   // technician marked it fixed: the clock stopped then
   if (f.fixed_at) {
     const late = hoursUntil(f.sla_due_at, Date.parse(f.fixed_at)) < 0;
-    return late ? { cls: 'late-fixed', text: `Fixed ${duration(-hoursUntil(f.sla_due_at, Date.parse(f.fixed_at)))} late` } : { cls: 'ok', text: 'Fixed on time' };
+    return late
+      ? { cls: 'late-fixed', text: t('Fixed {d} late', { d: duration(-hoursUntil(f.sla_due_at, Date.parse(f.fixed_at))) }) }
+      : { cls: 'ok', text: t('Fixed on time') };
   }
   const left = hoursUntil(f.sla_due_at, now);
-  if (left < 0) return { cls: 'overdue', text: `Overdue by ${duration(-left)}` };
+  if (left < 0) return { cls: 'overdue', text: t('Overdue by {d}', { d: duration(-left) }) };
   const soon = left < Math.max(0.5, (slaHours || 24) * 0.25);
-  return { cls: soon ? 'soon' : 'ok', text: `Due in ${duration(left)}` };
+  return { cls: soon ? 'soon' : 'ok', text: t('Due in {d}', { d: duration(left) }) };
 }
 
 export const when = (iso) =>
   iso
-    ? new Date(iso).toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+    ? new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
     : '';
 
 export const money = (n) => (n == null ? '–' : `RM ${Number(n).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
