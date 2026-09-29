@@ -70,7 +70,8 @@ export function AuthProvider({ children }) {
   }, [loadProfile]);
 
   const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password });
-  const signOut = () => supabase.auth.signOut();
+  // 'local' = this device only (the default would end the session on every device, incl. phones)
+  const signOut = () => supabase.auth.signOut({ scope: 'local' });
   // Language for the screens (hub + every module, via i18n.js) and for messages the user receives
   // (e.g. GRN chases). Saved with a database function: users can't edit their profile directly.
   const setLanguage = async (lang) => {

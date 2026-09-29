@@ -112,7 +112,7 @@ export default function HodPanel({ scoped = false }) {
       setData(await apiGet('/api/hod'));
       setError('');
     } catch (e) {
-      setError(e.message);
+      if (e.message !== 'signed_out') setError(e.message); // signed out: the sign-in page takes over
     } finally {
       setLoading(false);
     }
