@@ -145,3 +145,6 @@ html, body { overscroll-behavior-y: contain; }
   .toolbar .user-badge { flex: 1 1 100%; }
   .toolbar .user-text { flex: 1 1 auto; }
 }
+
+/* Language picker in the header (same setting as the hub's) */
+.lang-select { color: #65738a; background: #f1f4fa; border: 1px solid var(--line, #e3e8f0); border-radius: 8px; font: inherit; font-size: 11px; font-weight: 700; padding: 7px 8px; margin-left: 6px; cursor: pointer; max-width: 130px; }

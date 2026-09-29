@@ -10,6 +10,8 @@ const FIX = {
 }; // same text as SUGGESTED_FIX in worker/rules.js (the fallback when there is no AI fix)
 
 const ms = {
+  'Language': 'Bahasa',
+  'Language for screens and the messages you receive': 'Bahasa untuk skrin dan mesej yang anda terima',
   'Food quality': 'Kualiti makanan', Service: 'Layanan', Delivery: 'Penghantaran', Price: 'Harga', Cleanliness: 'Kebersihan', Other: 'Lain-lain',
   'Operations Team': 'Pasukan Operasi', 'Area Manager': 'Pengurus Kawasan', 'Outlet Manager': 'Pengurus Cawangan', 'Customer Service': 'Khidmat Pelanggan',
   'Food safety': 'Keselamatan makanan', 'Low rating': 'Penilaian rendah', Complaint: 'Aduan', New: 'Baharu', Acknowledged: 'Diakui', Resolved: 'Selesai',
@@ -62,6 +64,8 @@ const ms = {
 };
 
 const zh = {
+  'Language': '语言',
+  'Language for screens and the messages you receive': '界面及所收消息的语言',
   'Food quality': '食物质量', Service: '服务', Delivery: '外送', Price: '价格', Cleanliness: '清洁', Other: '其他',
   'Operations Team': '运营团队', 'Area Manager': '区域经理', 'Outlet Manager': '分店经理', 'Customer Service': '客服',
   'Food safety': '食品安全', 'Low rating': '低评分', Complaint: '投诉', New: '新', Acknowledged: '已确认', Resolved: '已解决',
@@ -114,6 +118,8 @@ const zh = {
 };
 
 const my = {
+  'Language': 'ဘာသာစကား',
+  'Language for screens and the messages you receive': 'မျက်နှာပြင်နှင့် သင်လက်ခံရရှိသော မက်ဆေ့ချ်များအတွက် ဘာသာစကား',
   'Food quality': 'အစားအစာ အရည်အသွေး', Service: 'ဝန်ဆောင်မှု', Delivery: 'ပို့ဆောင်မှု', Price: 'စျေးနှုန်း', Cleanliness: 'သန့်ရှင်းမှု', Other: 'အခြား',
   'Operations Team': 'လုပ်ငန်းအဖွဲ့', 'Area Manager': 'ဒေသမန်နေဂျာ', 'Outlet Manager': 'ဆိုင်ခွဲမန်နေဂျာ', 'Customer Service': 'ဖောက်သည်ဝန်ဆောင်မှု',
   'Food safety': 'အစားအစာ ဘေးကင်းရေး', 'Low rating': 'အဆင့်သတ်မှတ်ချက် နိမ့်', Complaint: 'တိုင်ကြားချက်', New: 'အသစ်', Acknowledged: 'သိရှိပြီး', Resolved: 'ဖြေရှင်းပြီး',

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, api, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
+import LangSelect from './LangSelect.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 
 const REFRESH_MS = 60 * 1000;
@@ -176,7 +177,7 @@ export default function App() {
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   useLang(); // re-render when the language changes (hub picker)
-  const [f, setF] = useState({ outlet: '', platform: '', sentiment: '', category: '', q: '', showResolved: false });
+  const [f, setF] = useState({ outlet: new URLSearchParams(window.location.search).get('outlet') || '', platform: '', sentiment: '', category: '', q: '', showResolved: false });
   const [tf, setTf] = useState({ q: '', category: '' }); // weekly-trends search + category
   const [rebuild, setRebuild] = useState({ busy: false, msg: '' });
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
@@ -345,6 +346,7 @@ export default function App() {
                 {data ? `${ROLE[data.role] ? t(ROLE[data.role]) : data.role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })}` : t('Signed in')}
               </small>
             </div>
+            <LangSelect />
             <button type="button" className="logout-button" onClick={signOut}>{t('Sign out')}</button>
           </div>
         </div>
