@@ -212,7 +212,7 @@ export default function App() {
               </small>
             </div>
             <LangSelect />
-            <button type="button" className="logout-button" onClick={() => supabase.auth.signOut()}>{t('Sign out')}</button>
+            <button type="button" className="logout-button" onClick={() => supabase.auth.signOut({ scope: 'local' })}>{t('Sign out')}</button>
           </div>
         </div>
       </header>
