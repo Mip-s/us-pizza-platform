@@ -5,6 +5,7 @@ import { loadAll, saveTechnician, startLive, ROLES, REPORTER_ROLES } from './dat
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 import ReportFault from './ReportFault.jsx';
+import LangSelect from './LangSelect.jsx';
 import FaultCard from './FaultCard.jsx';
 import Technicians from './Technicians.jsx';
 
@@ -246,6 +247,7 @@ export default function App() {
                     : `${ROLE[role] ? t(ROLE[role]) : role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })}`}
               </small>
             </div>
+            <LangSelect />
             <button type="button" className="logout-button" onClick={() => supabase.auth.signOut()}>{t('Sign out')}</button>
           </div>
         </div>

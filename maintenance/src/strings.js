@@ -1,6 +1,8 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  'Language': 'Bahasa',
+  'Language for screens and the messages you receive': 'Bahasa untuk skrin dan mesej yang anda terima',
   'Operations Team': 'Pasukan Operasi', 'Area Manager': 'Pengurus Kawasan', 'Outlet Manager': 'Pengurus Cawangan', Technician: 'Juruteknik',
   'Awaiting approval': 'Menunggu kelulusan', 'Approved · needs technician': 'Diluluskan · perlukan juruteknik', 'Technician assigned': 'Juruteknik ditetapkan',
   'Being fixed': 'Sedang dibaiki', 'On hold': 'Ditangguhkan', 'Fixed · waiting for outlet to confirm': 'Dibaiki · menunggu pengesahan cawangan',
@@ -86,6 +88,8 @@ const ms = {
 };
 
 const zh = {
+  'Language': '语言',
+  'Language for screens and the messages you receive': '界面及所收消息的语言',
   'Operations Team': '运营团队', 'Area Manager': '区域经理', 'Outlet Manager': '分店经理', Technician: '技术员',
   'Awaiting approval': '等待批准', 'Approved · needs technician': '已批准 · 需要技术员', 'Technician assigned': '已指派技术员',
   'Being fixed': '维修中', 'On hold': '暂停', 'Fixed · waiting for outlet to confirm': '已修好 · 等待分店确认', Resolved: '已解决', Cancelled: '已取消',
@@ -169,6 +173,8 @@ const zh = {
 };
 
 const my = {
+  'Language': 'ဘာသာစကား',
+  'Language for screens and the messages you receive': 'မျက်နှာပြင်နှင့် သင်လက်ခံရရှိသော မက်ဆေ့ချ်များအတွက် ဘာသာစကား',
   'Operations Team': 'လုပ်ငန်းအဖွဲ့', 'Area Manager': 'ဒေသမန်နေဂျာ', 'Outlet Manager': 'ဆိုင်ခွဲမန်နေဂျာ', Technician: 'နည်းပညာရှင်',
   'Awaiting approval': 'ခွင့်ပြုချက် စောင့်နေသည်', 'Approved · needs technician': 'ခွင့်ပြုပြီး · နည်းပညာရှင် လိုအပ်', 'Technician assigned': 'နည်းပညာရှင် တာဝန်ပေးပြီး',
   'Being fixed': 'ပြုပြင်နေသည်', 'On hold': 'ခေတ္တရပ်ထား', 'Fixed · waiting for outlet to confirm': 'ပြုပြင်ပြီး · ဆိုင်ခွဲ အတည်ပြုချက် စောင့်နေသည်',
