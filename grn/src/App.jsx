@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import { loadAll, excuse, saveRule, runNow, localDate, ROLES } from './data.js';
+import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
 
 const REFRESH_MS = 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -9,7 +10,6 @@ const IN_HUB = window.location.pathname.startsWith('/grn');
 const hubHome = IN_HUB ? '/' : HUB_URL;
 
 const ROLE = { operations_team: 'Operations Team', area_manager: 'Area Manager', outlet_manager: 'Outlet Manager' };
-const LANG = { en: 'English', ms: 'Melayu', zh: '中文', my: 'မြန်မာ' };
 const STATUS = {
   on_time: { label: 'On time', icon: '✓', cls: 'good' },
   late: { label: 'Late', icon: '!', cls: 'warn' },
@@ -19,15 +19,22 @@ const STATUS = {
 };
 const shortName = (n = '') => n.replace(/^US Pizza /, '');
 const dm = (ymd) => { const [, m, d] = ymd.split('-').map(Number); return `${d}/${m}`; };
-const dayName = (ymd) => new Date(`${ymd}T00:00:00+08:00`).toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
-const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' }) : '');
-const dmhm = (iso) => (iso ? new Date(iso).toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+const dayName = (ymd) => new Date(`${ymd}T00:00:00+08:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '');
+const dmhm = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 // What each check is called on the board
 const TYPES = {
-  grn: { tab: 'GRN', noun: 'GRN', nounPlural: 'GRNs', source: 'Delivery Order Listing + Store Received Notes', none: 'No delivery' },
-  stock_count: { tab: 'Daily stock count', noun: 'stock count', nounPlural: 'stock counts', source: 'daily stock count export', none: 'No count expected' },
+  grn: { tab: 'GRN', none: 'No delivery' },
+  stock_count: { tab: 'Daily stock count', none: 'No count expected' },
 };
 const pct = (n) => (n == null ? '–' : `${Math.round(Number(n))}%`);
+const regionName = (r) => (!r || r === 'Unassigned' ? t('Unassigned') : r);
+// "GRNs are due the next day by 10:00" — whole sentences so each language can order them its own way
+const dueText = (type, rule) => {
+  const time = rule.due_time.slice(0, 5);
+  if (type === 'grn') return rule.due_offset_days ? t('GRNs are due the next day by {time}', { time }) : t('GRNs are due the same day by {time}', { time });
+  return rule.due_offset_days ? t('Stock counts are due the next day by {time}', { time }) : t('Stock counts are due the same day by {time}', { time });
+};
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -39,6 +46,7 @@ export default function App() {
   const [pickedType, setPickedType] = useState(null);
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
+  useLang(); // re-render when the language changes (hub picker)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: d }) => setSession(d.session));
@@ -49,7 +57,9 @@ export default function App() {
   const load = useCallback(async () => {
     if (!session) return;
     try {
-      setData(await loadAll(session.user.id));
+      const d = await loadAll(session.user.id);
+      syncLangFromProfile(d.profile?.preferred_language);
+      setData(d);
       setError('');
     } catch (e) {
       setError(/JWT|jwt|expired/.test(e.message) ? 'signed_out' : e.message);
@@ -59,8 +69,8 @@ export default function App() {
   useEffect(() => {
     if (!session) return undefined;
     load();
-    const t = setInterval(load, REFRESH_MS);
-    return () => clearInterval(t);
+    const timer = setInterval(load, REFRESH_MS);
+    return () => clearInterval(timer);
   }, [session, load]);
 
   const handleRefresh = async () => {
@@ -89,7 +99,7 @@ export default function App() {
   };
 
   // Which check the board shows: the one picked, else the one that has data (GRN first)
-  const ruleOf = (t) => data?.rules.find((r) => r.submission_type === t);
+  const ruleOf = (ty) => data?.rules.find((r) => r.submission_type === ty);
   const type = pickedType || (ruleOf('grn')?.active_from || !ruleOf('stock_count')?.active_from ? 'grn' : 'stock_count');
   const T = TYPES[type];
 
@@ -144,12 +154,12 @@ export default function App() {
       <div className="gate">
         <div className="card gate-card">
           <img src={`${import.meta.env.BASE_URL}logo.jpeg`} alt="US Pizza" className="gate-logo" />
-          <div className="eyebrow">GRN &amp; Stock Chaser</div>
-          <h1>{noAccess ? 'No access' : 'Please sign in'}</h1>
+          <div className="eyebrow">{t('GRN & Stock Chaser')}</div>
+          <h1>{noAccess ? t('No access') : t('Please sign in')}</h1>
           <p className="muted">
-            {noAccess ? "Your account doesn't have access to the GRN & Stock Chaser." : 'Sign in to the Operations Hub first, then open the GRN & Stock Chaser from there.'}
+            {noAccess ? t("Your account doesn't have access to the GRN & Stock Chaser.") : t('Sign in to the Operations Hub first, then open the GRN & Stock Chaser from there.')}
           </p>
-          <a className="btn btn-primary block" href={hubHome}>Go to Operations Hub</a>
+          <a className="btn btn-primary block" href={hubHome}>{t('Go to Operations Hub')}</a>
         </div>
       </div>
     );
@@ -168,29 +178,28 @@ export default function App() {
         aria-hidden="true"
       >
         <span className="pull-arrow" style={{ transform: `rotate(${refreshing ? 0 : Math.min(pullDistance / PULL_THRESHOLD, 1) * 180}deg)` }}>{refreshing ? '' : '↓'}</span>
-        <span>{refreshing ? 'Refreshing…' : pullDistance >= PULL_THRESHOLD ? 'Release to refresh' : 'Pull to refresh'}</span>
+        <span>{refreshing ? t('Refreshing…') : pullDistance >= PULL_THRESHOLD ? t('Release to refresh') : t('Pull to refresh')}</span>
       </div>
 
       <header className="top">
         <div>
-          <a className="back" href={hubHome}>← Operations Hub</a>
-          <div className="eyebrow">GRN &amp; Stock Chaser</div>
-          <h1>GRN &amp; stock count compliance</h1>
+          <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
+          <div className="eyebrow">{t('GRN & Stock Chaser')}</div>
+          <h1>{t('GRN & stock count compliance')}</h1>
           <p className="muted">
-            From the Codemax reports. Outlets that haven't keyed in a GRN or stock count get chased in their own language;
-            repeat offenders go to the area manager and HOD.
+            {t("From the Codemax reports. Outlets that haven't keyed in a GRN or stock count get chased in their own language; repeat offenders go to the area manager and HOD.")}
           </p>
         </div>
         <div className="toolbar">
           <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing}>
             <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+            {refreshing ? t('Refreshing…') : t('Refresh')}
           </button>
           {(push.supported || push.needsIosInstall) && (
             <button type="button" className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`} onClick={push.subscribed ? push.disable : push.enable} disabled={push.busy}
-              title={push.needsIosInstall ? 'Add to Home Screen first (iOS requirement)' : push.error || undefined}>
+              title={push.needsIosInstall ? t('Add to Home Screen first (iOS requirement)') : push.error || undefined}>
               <span className="push-dot" aria-hidden="true" />
-              {push.busy ? 'Working…' : push.subscribed ? 'Alerts on' : push.needsIosInstall ? 'Enable alerts (install first)' : 'Enable alerts'}
+              {push.busy ? t('Working…') : push.subscribed ? t('Alerts on') : push.needsIosInstall ? t('Enable alerts (install first)') : t('Enable alerts')}
             </button>
           )}
           <div className="user-badge">
@@ -198,10 +207,10 @@ export default function App() {
             <div className="user-text">
               <strong>{name}</strong>
               <small>
-                {data ? `${ROLE[role] || role} · ${data.outlets.length} outlet${data.outlets.length === 1 ? '' : 's'} · ${LANG[data.profile?.preferred_language] || 'English'}` : 'Signed in'}
+                {data ? `${ROLE[role] ? t(ROLE[role]) : role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })} · ${LANGUAGE_NAMES[data.profile?.preferred_language] || 'English'}` : t('Signed in')}
               </small>
             </div>
-            <button type="button" className="logout-button" onClick={() => supabase.auth.signOut()}>Sign out</button>
+            <button type="button" className="logout-button" onClick={() => supabase.auth.signOut()}>{t('Sign out')}</button>
           </div>
         </div>
       </header>
@@ -209,77 +218,84 @@ export default function App() {
       {push.error && <div className="error">{push.error}</div>}
       {updateReady && (
         <div className="update-banner">
-          <span>A new version of the GRN &amp; Stock Chaser is available.</span>
-          <button type="button" onClick={() => window.location.reload()}>Update now</button>
+          <span>{t('A new version of the GRN & Stock Chaser is available.')}</span>
+          <button type="button" onClick={() => window.location.reload()}>{t('Update now')}</button>
         </div>
       )}
-      {data && <p className="updated muted small">Updated {hm(new Date(data.loadedAt).toISOString())} · refreshes every minute{rule && ` · ${T.nounPlural} are due ${rule.due_offset_days ? 'the next day' : 'the same day'} by ${rule.due_time.slice(0, 5)}`}</p>}
-      {error && error !== 'signed_out' && <div className="error">Couldn't load compliance: {error}</div>}
+      {data && (
+        <p className="updated muted small">
+          {t('Updated {time} · refreshes every minute', { time: hm(new Date(data.loadedAt).toISOString()) })}
+          {rule && ` · ${dueText(type, rule)}`}
+        </p>
+      )}
+      {error && error !== 'signed_out' && <div className="error">{t("Couldn't load compliance: {error}", { error })}</div>}
       {flash && (
-        <div className="flash" role="status"><span>{flash}</span><button type="button" className="link-btn" onClick={() => setFlash('')}>Dismiss</button></div>
+        <div className="flash" role="status"><span>{flash}</span><button type="button" className="link-btn" onClick={() => setFlash('')}>{t('Dismiss')}</button></div>
       )}
 
       {!data ? (
-        <p className="muted">Loading…</p>
+        <p className="muted">{t('Loading…')}</p>
       ) : (
         <>
-          <div className="type-tabs" role="tablist" aria-label="Which check">
-            {['grn', 'stock_count'].map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={type === t} className={`type-tab ${type === t ? 'is-on' : ''}`} onClick={() => setPickedType(t)}>
-                {TYPES[t].tab}
-                {!ruleOf(t)?.active_from && <span className="muted small"> · no data yet</span>}
+          <div className="type-tabs" role="tablist" aria-label={t('Which check')}>
+            {['grn', 'stock_count'].map((ty) => (
+              <button key={ty} type="button" role="tab" aria-selected={type === ty} className={`type-tab ${type === ty ? 'is-on' : ''}`} onClick={() => setPickedType(ty)}>
+                {t(TYPES[ty].tab)}
+                {!ruleOf(ty)?.active_from && <span className="muted small"> · {t('no data yet')}</span>}
               </button>
             ))}
           </div>
           {!rule?.active_from && (
             <div className="waiting">
-              <strong>Waiting for data.</strong> Nothing is checked or chased for {T.nounPlural} until the {T.source} start arriving from Codemax
-              {type === 'stock_count' ? ' — the Report Center has no outlet stock count report yet.' : '.'}
+              <strong>{t('Waiting for data.')}</strong>{' '}
+              {type === 'grn'
+                ? t('Nothing is checked or chased for GRNs until the Delivery Order Listing and Store Received Notes start arriving from Codemax.')
+                : t('Nothing is checked or chased for stock counts until the daily stock count export starts arriving from Codemax — the Report Center has no outlet stock count report yet.')}
             </div>
           )}
 
           <div className="tiles">
             <div className={`tile ${yDue && yOnTime < yDue ? '' : ''}`}>
-              <span className="tile-label">Yesterday on time</span>
+              <span className="tile-label">{t('Yesterday on time')}</span>
               <span className="tile-value">{yDue ? `${Math.round((100 * yOnTime) / yDue)}%` : '–'}</span>
-              <span className="muted small">{yDue ? `${yOnTime} of ${yDue} outlets · ${dm(yesterday)}` : `${dm(yesterday)} · ${yChecks.length ? 'not due yet' : type === 'grn' ? 'no deliveries' : 'nothing expected'}`}</span>
+              <span className="muted small">{yDue ? `${t('{n} of {total} outlets', { n: yOnTime, total: yDue })} · ${dm(yesterday)}` : `${dm(yesterday)} · ${yChecks.length ? t('not due yet') : type === 'grn' ? t('no deliveries') : t('nothing expected')}`}</span>
             </div>
             <div className={`tile ${missingNow.length ? 'tile-alert' : ''}`}>
-              <span className="tile-label">Missing now</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{type === 'grn' ? 'deliveries without a received note' : 'past due, not keyed in'}</span>
+              <span className="tile-label">{t('Missing now')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{type === 'grn' ? t('deliveries without a received note') : t('past due, not keyed in')}</span>
             </div>
             <div className="tile">
-              <span className="tile-label">Late · 7 days</span><span className="tile-value">{late7}</span><span className="muted small">keyed in after the cut-off</span>
+              <span className="tile-label">{t('Late · 7 days')}</span><span className="tile-value">{late7}</span><span className="muted small">{t('keyed in after the cut-off')}</span>
             </div>
             <div className={`tile ${offenders.length ? 'tile-alert' : ''}`}>
-              <span className="tile-label">Repeat offenders</span><span className="tile-value">{offenders.length}</span>
-              <span className="muted small">{rule ? `${rule.repeat_threshold}+ misses in ${rule.repeat_window_days} days` : ''}</span>
+              <span className="tile-label">{t('Repeat offenders')}</span><span className="tile-value">{offenders.length}</span>
+              <span className="muted small">{rule ? t('{n}+ misses in {days} days', { n: rule.repeat_threshold, days: rule.repeat_window_days }) : ''}</span>
             </div>
           </div>
 
           {!single && (
-            <div className="filters" role="group" aria-label="Filters">
+            <div className="filters" role="group" aria-label={t('Filters')}>
               {regions.length > 1 && (
-                <select value={f.region} onChange={(e) => setF((p) => ({ ...p, region: e.target.value }))} aria-label="Region">
-                  <option value="">All regions</option>
+                <select value={f.region} onChange={(e) => setF((p) => ({ ...p, region: e.target.value }))} aria-label={t('Region')}>
+                  <option value="">{t('All regions')}</option>
                   {regions.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
               )}
-              <input type="search" placeholder="Search outlet name or code" value={f.q} onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))} aria-label="Search outlets" />
-              <label className="check small"><input type="checkbox" checked={f.offendersOnly} onChange={(e) => setF((p) => ({ ...p, offendersOnly: e.target.checked }))} /> Repeat offenders only</label>
+              <input type="search" placeholder={t('Search outlet name or code')} value={f.q} onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))} aria-label={t('Search outlets')} />
+              <label className="check small"><input type="checkbox" checked={f.offendersOnly} onChange={(e) => setF((p) => ({ ...p, offendersOnly: e.target.checked }))} /> {t('Repeat offenders only')}</label>
             </div>
           )}
 
           <section className="card">
             <div className="card-head">
-              <h2>Missing now</h2>
-              <span className="muted small">repeat offenders first · chased every 3 h (9am–10pm), up to 3 times</span>
+              <h2>{t('Missing now')}</h2>
+              <span className="muted small">{t('repeat offenders first · chased every 3 h (9am–10pm), up to 3 times')}</span>
             </div>
             {missingNow.length === 0 ? (
-              <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {type === 'grn' ? 'Every delivery has a store received note.' : 'Every outlet has keyed in its stock count.'}</p>
+              <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {type === 'grn' ? t('Every delivery has a store received note.') : t('Every outlet has keyed in its stock count.')}</p>
             ) : (
               <ul className="missing">
                 {missingNow.map((c) => (
-                  <MissingRow key={c.id} c={c} noun={T.noun} outlet={outletBy[c.outlet_id]} b={boardBy[c.outlet_id]} canExcuse={canExcuse}
+                  <MissingRow key={c.id} c={c} outlet={outletBy[c.outlet_id]} b={boardBy[c.outlet_id]} canExcuse={canExcuse}
                     onExcused={async (msg) => { setFlash(msg); await load(); }} />
                 ))}
               </ul>
@@ -289,19 +305,23 @@ export default function App() {
           {!single && regionRows.length > 1 && (
             <section className="card">
               <div className="card-head">
-                <h2>Compliance by region</h2>
-                <span className="muted small">{T.nounPlural} keyed on time · last 30 days · lowest first · tap a region to filter</span>
+                <h2>{t('Compliance by region')}</h2>
+                <span className="muted small">
+                  {type === 'grn'
+                    ? t('GRNs keyed on time · last 30 days · lowest first · tap a region to filter')
+                    : t('Stock counts keyed on time · last 30 days · lowest first · tap a region to filter')}
+                </span>
               </div>
-              <ul className="bars" aria-label={`On-time ${T.noun} rate by region, last 30 days`}>
+              <ul className="bars" aria-label={t('On-time rate by region, last 30 days')}>
                 {regionRows.map((r) => (
                   <li key={r.region}>
                     <button type="button" className={`bar-row ${f.region === r.region ? 'is-active' : ''}`}
                       onClick={() => setF((p) => ({ ...p, region: p.region === r.region ? '' : r.region }))}
-                      title={`${r.region}: ${pct(r.pct)} on time (${r.onTime} of ${r.expected} counts) · ${r.outlets} outlets · ${r.offenders} repeat offender${r.offenders === 1 ? '' : 's'}`}>
-                      <span className="bar-label">{r.region}</span>
+                      title={t('{region}: {pct} on time ({n} of {total}) · {outlets} outlets · {offenders} repeat offenders', { region: regionName(r.region), pct: pct(r.pct), n: r.onTime, total: r.expected, outlets: r.outlets, offenders: r.offenders })}>
+                      <span className="bar-label">{regionName(r.region)}</span>
                       <span className="bar-track"><span className="bar-fill" style={{ width: `${r.pct ?? 0}%` }} /></span>
                       <span className="bar-value">{pct(r.pct)}</span>
-                      <span className="bar-meta muted small">{r.offenders ? `${r.offenders} offender${r.offenders === 1 ? '' : 's'}` : `${r.outlets} outlet${r.outlets === 1 ? '' : 's'}`}</span>
+                      <span className="bar-meta muted small">{r.offenders ? (r.offenders === 1 ? t('1 offender') : t('{n} offenders', { n: r.offenders })) : r.outlets === 1 ? t('1 outlet') : t('{n} outlets', { n: r.outlets })}</span>
                     </button>
                   </li>
                 ))}
@@ -311,7 +331,7 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>{single ? 'Your last 14 days' : 'Outlets'}</h2>
+              <h2>{single ? t('Your last 14 days') : t('Outlets')}</h2>
               <Legend />
             </div>
             {single ? (
@@ -321,10 +341,10 @@ export default function App() {
               <table className="grid-table outlets-table">
                 <thead>
                   <tr>
-                    <th scope="col">Outlet</th>
-                    <th scope="col">On time · 30 d</th>
-                    <th scope="col">Last 14 days <span className="muted">({dm(days14[0])}–{dm(days14[13])})</span></th>
-                    <th scope="col">Misses · {rule?.repeat_window_days || 14} d</th>
+                    <th scope="col">{t('Outlet')}</th>
+                    <th scope="col">{t('On time · 30 d')}</th>
+                    <th scope="col">{t('Last 14 days')} <span className="muted">({dm(days14[0])}–{dm(days14[13])})</span></th>
+                    <th scope="col">{t('Misses · {n} d', { n: rule?.repeat_window_days || 14 })}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -332,16 +352,16 @@ export default function App() {
                     <tr key={o.outlet_id}>
                       <th scope="row">
                         <span className="muted">{o.code}</span> {shortName(o.name)}
-                        {b?.is_repeat_offender && <span className="tag-offender">repeat offender</span>}
-                        <div className="muted small">{o.region}</div>
+                        {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}
+                        <div className="muted small">{regionName(o.region)}</div>
                       </th>
-                      <td className="num">{b?.expected_30d ? pct(b.compliance_pct_30d) : <span className="muted">no data</span>}</td>
+                      <td className="num">{b?.expected_30d ? pct(b.compliance_pct_30d) : <span className="muted">{t('no data')}</span>}</td>
                       <td>
-                        <div className="strip" role="list" aria-label={`${o.code} last 14 days`}>
+                        <div className="strip" role="list" aria-label={t('{code} last 14 days', { code: o.code })}>
                           {days14.map((d) => {
                             const c = byOutletDay[`${o.outlet_id}:${d}`];
                             const s = STATUS[c?.status];
-                            const tip = `${dayName(d)}: ${s ? s.label : T.none.toLowerCase()}${c?.expected_docs ? ` · ${c.received_docs}/${c.expected_docs} received` : ''}${c?.submitted_at ? ` · keyed ${dmhm(c.submitted_at)}` : ''}${c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}`;
+                            const tip = `${dayName(d)}: ${s ? t(s.label) : t(T.none)}${c?.expected_docs ? ` · ${t('{n}/{total} received', { n: c.received_docs, total: c.expected_docs })}` : ''}${c?.submitted_at ? ` · ${t('keyed {time}', { time: dmhm(c.submitted_at) })}` : ''}${c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}`;
                             return <span key={d} role="listitem" className={`cell cell-${s?.cls || 'none'}`} title={tip} aria-label={tip}>{s && s.cls !== 'good' ? s.icon : ''}</span>;
                           })}
                         </div>
@@ -349,7 +369,7 @@ export default function App() {
                       <td className="num">{b ? `${b.misses_in_window}` : '–'}</td>
                     </tr>
                   ))}
-                  {outletRows.length === 0 && <tr><td colSpan={4} className="muted">No outlets match.</td></tr>}
+                  {outletRows.length === 0 && <tr><td colSpan={4} className="muted">{t('No outlets match.')}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -357,22 +377,22 @@ export default function App() {
           </section>
 
           <section className="card">
-            <div className="card-head"><h2>Messages sent · 7 days</h2><span className="muted small">{chases.length} message{chases.length === 1 ? '' : 's'}</span></div>
+            <div className="card-head"><h2>{t('Messages sent · 7 days')}</h2><span className="muted small">{chases.length === 1 ? t('1 message') : t('{n} messages', { n: chases.length })}</span></div>
             {chases.length === 0 ? (
-              <p className="muted">No chase messages in the last 7 days.</p>
+              <p className="muted">{t('No chase messages in the last 7 days.')}</p>
             ) : (
               <div className="table-wrap">
                 <table className="grid-table log-table">
-                  <thead><tr><th scope="col">Sent</th><th scope="col">Outlet</th><th scope="col">Type</th><th scope="col">To</th><th scope="col">Message</th><th scope="col">Reached</th></tr></thead>
+                  <thead><tr><th scope="col">{t('Sent')}</th><th scope="col">{t('Outlet')}</th><th scope="col">{t('Type')}</th><th scope="col">{t('To')}</th><th scope="col">{t('Message')}</th><th scope="col">{t('Reached')}</th></tr></thead>
                   <tbody>
                     {chases.slice(0, 100).map((m) => (
                       <tr key={m.id}>
                         <td className="nowrap">{dmhm(m.sent_at)}</td>
                         <td className="nowrap">{outletBy[m.outlet_id]?.code}</td>
-                        <td>{m.level === 'escalation' ? <span className="tag-offender">Escalation</span> : 'Chase'}</td>
-                        <td className="nowrap">{ROLE[m.recipient_role] || m.recipient_role || '–'} · {LANG[m.language]}</td>
+                        <td>{m.level === 'escalation' ? <span className="tag-offender">{t('Escalation')}</span> : t('Chase')}</td>
+                        <td className="nowrap">{ROLE[m.recipient_role] ? t(ROLE[m.recipient_role]) : m.recipient_role || '–'} · {LANGUAGE_NAMES[m.language]}</td>
                         <td className="msg"><strong>{m.title}</strong><div className="muted small">{m.body}</div></td>
-                        <td>{m.delivered ? <span className="ok-text">Yes</span> : <span className="late-text" title={m.error || ''}>No{m.error ? ` — ${m.error}` : ''}</span>}</td>
+                        <td>{m.delivered ? <span className="ok-text">{t('Yes')}</span> : <span className="late-text" title={m.error || ''}>{t('No')}{m.error ? ` — ${m.error}` : ''}</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -381,7 +401,7 @@ export default function App() {
             )}
           </section>
 
-          {isOps && rule && <OpsSettings key={type} rule={rule} label={T.tab} onSaved={async (msg) => { setFlash(msg); await load(); }} />}
+          {isOps && rule && <OpsSettings key={type} rule={rule} label={t(T.tab)} onSaved={async (msg) => { setFlash(msg); await load(); }} />}
         </>
       )}
     </div>
@@ -394,11 +414,11 @@ function SingleOutlet({ row, days14, byOutletDay, rule, none }) {
   return (
     <div className="single">
       <div className="single-stats">
-        <div><span className="tile-label">On time · 30 days</span><strong>{b?.expected_30d ? pct(b.compliance_pct_30d) : '–'}</strong></div>
-        <div><span className="tile-label">Misses · {rule?.repeat_window_days || 14} days</span><strong>{b ? b.misses_in_window : '–'}</strong>
-          {b?.is_repeat_offender && <span className="tag-offender">repeat offender</span>}</div>
+        <div><span className="tile-label">{t('On time · 30 days')}</span><strong>{b?.expected_30d ? pct(b.compliance_pct_30d) : '–'}</strong></div>
+        <div><span className="tile-label">{t('Misses · {n} days', { n: rule?.repeat_window_days || 14 })}</span><strong>{b ? b.misses_in_window : '–'}</strong>
+          {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}</div>
       </div>
-      <ol className="day-list" aria-label={`${o.code} last 14 days`}>
+      <ol className="day-list" aria-label={t('{code} last 14 days', { code: o.code })}>
         {[...days14].reverse().map((d) => {
           const c = byOutletDay[`${o.outlet_id}:${d}`];
           const st = STATUS[c?.status];
@@ -406,7 +426,7 @@ function SingleOutlet({ row, days14, byOutletDay, rule, none }) {
             <li key={d}>
               <span className={`cell cell-${st?.cls || 'none'}`} aria-hidden="true">{st && st.cls !== 'good' ? st.icon : ''}</span>
               <span className="day-name">{dayName(d)}</span>
-              <span className="muted small">{st ? st.label : none}{c?.expected_docs ? ` · ${c.received_docs} of ${c.expected_docs} deliveries received` : ''}{c?.submitted_at ? ` · keyed ${dmhm(c.submitted_at)}` : ''}{c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}</span>
+              <span className="muted small">{st ? t(st.label) : t(none)}{c?.expected_docs ? ` · ${t('{n} of {total} deliveries received', { n: c.received_docs, total: c.expected_docs })}` : ''}{c?.submitted_at ? ` · ${t('keyed {time}', { time: dmhm(c.submitted_at) })}` : ''}{c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}</span>
             </li>
           );
         })}
@@ -417,15 +437,15 @@ function SingleOutlet({ row, days14, byOutletDay, rule, none }) {
 
 function Legend() {
   return (
-    <ul className="legend" aria-label="Legend">
+    <ul className="legend" aria-label={t('Legend')}>
       {['on_time', 'late', 'missing', 'excused', 'pending'].map((k) => (
-        <li key={k}><span className={`cell cell-${STATUS[k].cls}`} aria-hidden="true">{STATUS[k].cls !== 'good' ? STATUS[k].icon : ''}</span>{STATUS[k].label}</li>
+        <li key={k}><span className={`cell cell-${STATUS[k].cls}`} aria-hidden="true">{STATUS[k].cls !== 'good' ? STATUS[k].icon : ''}</span>{t(STATUS[k].label)}</li>
       ))}
     </ul>
   );
 }
 
-function MissingRow({ c, noun, outlet, b, canExcuse, onExcused }) {
+function MissingRow({ c, outlet, b, canExcuse, onExcused }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -436,7 +456,7 @@ function MissingRow({ c, noun, outlet, b, canExcuse, onExcused }) {
     setErr('');
     try {
       await excuse(c.id, reason.trim());
-      await onExcused(`${outlet?.code} ${dm(c.business_date)} excused.`);
+      await onExcused(t('{code} {day} excused.', { code: outlet?.code, day: dm(c.business_date) }));
     } catch (e2) {
       setErr(e2.message);
       setBusy(false);
@@ -447,26 +467,26 @@ function MissingRow({ c, noun, outlet, b, canExcuse, onExcused }) {
       <div className="miss-main">
         <div>
           <strong><span className="muted">{outlet?.code}</span> {shortName(outlet?.name)}</strong>
-          {b?.is_repeat_offender && <span className="tag-offender">repeat offender · {b.misses_in_window} misses</span>}
+          {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender · {n} misses', { n: b.misses_in_window })}</span>}
           <div className="muted small">
             {c.expected_docs
-              ? <>GRN for deliveries on {dayName(c.business_date)} · {c.received_docs} of {c.expected_docs} received{c.missing_refs?.length ? <> · missing <strong>{c.missing_refs.join(', ')}</strong></> : ''}</>
-              : <>{noun === 'stock count' ? 'Stock count' : noun} for {dayName(c.business_date)}</>}
-            {' '}· due {dmhm(c.due_at)} · {outlet?.region}
+              ? <>{t('GRN for deliveries on {day}', { day: dayName(c.business_date) })} · {t('{n} of {total} received', { n: c.received_docs, total: c.expected_docs })}{c.missing_refs?.length ? <> · {t('missing')} <strong>{c.missing_refs.join(', ')}</strong></> : ''}</>
+              : <>{t('Stock count for {day}', { day: dayName(c.business_date) })}</>}
+            {' '}· {t('due {time}', { time: dmhm(c.due_at) })} · {regionName(outlet?.region)}
           </div>
         </div>
         <div className="miss-side small">
-          <div>{c.chase_count ? `Chased ${c.chase_count}×${c.last_chased_at ? ` · last ${hm(c.last_chased_at)}` : ''}` : 'Not chased yet'}</div>
-          {c.escalated_at && <div className="late-text">Escalated {hm(c.escalated_at)}</div>}
-          {canExcuse && <button type="button" className="link-btn" onClick={() => setOpen((v) => !v)}>Excuse</button>}
+          <div>{c.chase_count ? `${t('Chased {n}×', { n: c.chase_count })}${c.last_chased_at ? ` · ${t('last {time}', { time: hm(c.last_chased_at) })}` : ''}` : t('Not chased yet')}</div>
+          {c.escalated_at && <div className="late-text">{t('Escalated {time}', { time: hm(c.escalated_at) })}</div>}
+          {canExcuse && <button type="button" className="link-btn" onClick={() => setOpen((v) => !v)}>{t('Excuse')}</button>}
         </div>
       </div>
       {open && (
         <form className="inline-form" onSubmit={submit}>
-          <label className="field field-wide"><span>Why is this excused?</span>
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Codemax down / outlet closed for renovation" maxLength={300} required />
+          <label className="field field-wide"><span>{t('Why is this excused?')}</span>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('e.g. Codemax down / outlet closed for renovation')} maxLength={300} required />
           </label>
-          <button type="submit" className="btn btn-primary" disabled={busy || !reason.trim()}>Excuse</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !reason.trim()}>{t('Excuse')}</button>
           {err && <div className="error small field-wide">{err}</div>}
         </form>
       )}
@@ -489,7 +509,7 @@ function OpsSettings({ rule, label, onSaved }) {
     setErr('');
     try {
       await saveRule(rule.submission_type, v);
-      await onSaved('Rules saved. New due times apply to days not checked yet.');
+      await onSaved(t('Rules saved. New due times apply to days not checked yet.'));
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -497,38 +517,38 @@ function OpsSettings({ rule, label, onSaved }) {
     }
   };
   const runCheck = async () => {
-    setRun('Running…');
+    setRun(t('Running…'));
     try {
       const r = await runNow();
-      setRun(`Done: ${r.missing} missing · ${r.chased} chased · ${r.escalated} escalated · ${r.delivered}/${r.messages} messages reached a phone.`);
-      await onSaved('Check finished.');
+      setRun(t('Done: {missing} missing · {chased} chased · {escalated} escalated · {delivered}/{messages} messages reached a phone.', r));
+      await onSaved(t('Check finished.'));
     } catch (e2) {
-      setRun(`Couldn't run: ${e2.message}`);
+      setRun(t("Couldn't run: {error}", { error: e2.message }));
     }
   };
   return (
     <section className="card">
       <div className="card-head">
-        <h2>Rules · {label}</h2>
-        <button type="button" className="tool" onClick={runCheck}>Run check + chase now</button>
+        <h2>{t('Rules · {label}', { label })}</h2>
+        <button type="button" className="tool" onClick={runCheck}>{t('Run check + chase now')}</button>
       </div>
       {run && <p className="muted small">{run}</p>}
       <form onSubmit={save}>
         <div className="form-grid form-grid-3">
-          <label className="field"><span>Due</span>
+          <label className="field"><span>{t('Due')}</span>
             <select value={v.due_offset_days} onChange={set('due_offset_days')}>
-              <option value={0}>{rule.frequency === 'per_delivery' ? 'Same day as delivery' : 'Same day'}</option><option value={1}>{rule.frequency === 'per_delivery' ? 'Day after delivery' : 'Next day'}</option>
+              <option value={0}>{rule.frequency === 'per_delivery' ? t('Same day as delivery') : t('Same day')}</option><option value={1}>{rule.frequency === 'per_delivery' ? t('Day after delivery') : t('Next day')}</option>
             </select>
           </label>
-          <label className="field"><span>By (MYT)</span><input type="time" value={v.due_time} onChange={set('due_time')} required /></label>
-          <label className="field"><span>Escalate after (hours past due)</span><input type="number" min="0" max="48" value={v.escalate_after_hours} onChange={set('escalate_after_hours')} required /></label>
-          <label className="field"><span>Repeat offender at (misses)</span><input type="number" min="1" max="30" value={v.repeat_threshold} onChange={set('repeat_threshold')} required /></label>
-          <label className="field"><span>…within (days)</span><input type="number" min="1" max="90" value={v.repeat_window_days} onChange={set('repeat_window_days')} required /></label>
+          <label className="field"><span>{t('By (MYT)')}</span><input type="time" value={v.due_time} onChange={set('due_time')} required /></label>
+          <label className="field"><span>{t('Escalate after (hours past due)')}</span><input type="number" min="0" max="48" value={v.escalate_after_hours} onChange={set('escalate_after_hours')} required /></label>
+          <label className="field"><span>{t('Repeat offender at (misses)')}</span><input type="number" min="1" max="30" value={v.repeat_threshold} onChange={set('repeat_threshold')} required /></label>
+          <label className="field"><span>{t('…within (days)')}</span><input type="number" min="1" max="90" value={v.repeat_window_days} onChange={set('repeat_window_days')} required /></label>
         </div>
         {err && <div className="error small">{err}</div>}
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save rules'}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Saving…') : t('Save rules')}</button>
       </form>
-      <p className="muted small rules-note">Message wording in each language is in Supabase: <code>grn_chaser.message_templates</code>.</p>
+      <p className="muted small rules-note">{t('Message wording in each language is in Supabase:')} <code>grn_chaser.message_templates</code>.</p>
     </section>
   );
 }
