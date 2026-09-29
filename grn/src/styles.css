@@ -326,3 +326,6 @@ html, body { overscroll-behavior-y: contain; }
 .type-tab.is-on .muted { color: #c9d0e0; }
 .type-tab:focus-visible { outline: 3px solid #1f3a9340; }
 .waiting { margin-bottom: 14px; padding: 10px 12px; font-size: 13px; color: #8a5a00; background: #fff5dc; border: 1px solid #f3dca0; border-radius: 10px; }
+
+/* Language picker in the header (same setting as the hub's) */
+.lang-select { color: #65738a; background: #f1f4fa; border: 1px solid var(--line, #e3e8f0); border-radius: 8px; font: inherit; font-size: 11px; font-weight: 700; padding: 7px 8px; margin-left: 6px; cursor: pointer; max-width: 130px; }

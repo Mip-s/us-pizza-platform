@@ -1,6 +1,8 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  'Language': 'Bahasa',
+  'Language for screens and the messages you receive': 'Bahasa untuk skrin dan mesej yang anda terima',
   'Operations Team': 'Pasukan Operasi',
   'Area Manager': 'Pengurus Kawasan',
   'Outlet Manager': 'Pengurus Cawangan',
@@ -157,6 +159,8 @@ const ms = {
 };
 
 const zh = {
+  'Language': '语言',
+  'Language for screens and the messages you receive': '界面及所收消息的语言',
   'Operations Team': '运营团队',
   'Area Manager': '区域经理',
   'Outlet Manager': '分店经理',
@@ -309,6 +313,8 @@ const zh = {
 };
 
 const my = {
+  'Language': 'ဘာသာစကား',
+  'Language for screens and the messages you receive': 'မျက်နှာပြင်နှင့် သင်လက်ခံရရှိသော မက်ဆေ့ချ်များအတွက် ဘာသာစကား',
   'Operations Team': 'လုပ်ငန်းအဖွဲ့',
   'Area Manager': 'ဒေသမန်နေဂျာ',
   'Outlet Manager': 'ဆိုင်ခွဲမန်နေဂျာ',
