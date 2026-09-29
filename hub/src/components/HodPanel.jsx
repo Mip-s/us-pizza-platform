@@ -44,7 +44,10 @@ const ORDER = ['red', 'amber', 'green', 'grey'];
 const SIGNAL_LINK = {
   devices: (o) => `/uptime?q=${encodeURIComponent(o.code)}`,
   stock: (o) => `/grn?q=${encodeURIComponent(o.code)}`,
-  complaints: (o) => `/review?outlet=${encodeURIComponent(o.outlet_id)}`,
+  // Open complaint -> outlet's alerts (Needs action). Negative-review spike, nothing open -> its Weekly trends row.
+  complaints: (o) =>
+    `/review?outlet=${encodeURIComponent(o.outlet_id)}&q=${encodeURIComponent(o.code)}` +
+    (/negative reviews in 7 days/.test(o.signals.complaints?.text || '') ? '#trends' : ''),
 };
 const OPEN_IN = { devices: 'Open in POS Uptime Monitor', stock: 'Open in GRN & Stock Chaser', complaints: 'Open in Review Watcher' };
 const linkFor = (key, o) => SIGNAL_LINK[key]?.(o) || null;
