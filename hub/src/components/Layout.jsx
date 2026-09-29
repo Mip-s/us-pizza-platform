@@ -1,6 +1,8 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useState } from 'react';
-import { useAuth, ROLE_LABELS, LANGUAGES } from '../auth.jsx';
+import { useAuth, ROLE_LABELS } from '../auth.jsx';
+import { t } from '../i18n.js';
+import LangSelect from './LangSelect.jsx';
 
 // Page frame: brand header (with signed-in user + sign out) and footer.
 export default function Layout() {
@@ -16,9 +18,9 @@ export default function Layout() {
             <img src="/logo.jpeg" alt="US Pizza" />
           </Link>
           <div>
-            <div className="eyebrow">Operations Hub</div>
+            <div className="eyebrow">{t('Operations Hub')}</div>
             <h1>
-              US Pizza <span>Operations</span>
+              US Pizza <span>{t('Operations')}</span>
             </h1>
           </div>
         </div>
@@ -26,26 +28,19 @@ export default function Layout() {
           <div className="user-avatar" aria-hidden="true">{name.charAt(0).toUpperCase() || '?'}</div>
           <div className="user-text">
             <strong>{name}</strong>
-            <small>{ROLE_LABELS[profile?.role] || ''}</small>
+            <small>{ROLE_LABELS[profile?.role] ? t(ROLE_LABELS[profile.role]) : ''}</small>
           </div>
           {profile?.role && profile.role !== 'admin' && (
-            <select
-              className="lang-select"
-              value={profile.preferred_language || 'en'}
-              onChange={(e) => setLanguage(e.target.value).then(() => setLangError(''), (err) => setLangError(err.message))}
-              aria-label="Language for messages you receive"
-              title={langError || 'Language for messages you receive (e.g. stock count reminders)'}
-            >
-              {LANGUAGES.map(([code, label]) => (
-                <option key={code} value={code}>{label}</option>
-              ))}
-            </select>
+            <LangSelect
+              onChange={(lang) => setLanguage(lang).then(() => setLangError(''), (err) => setLangError(err.message))}
+              title={langError || undefined}
+            />
           )}
-          <Link to="/account/password" className="logout-button account-link" title="Change password">
-            Change password
+          <Link to="/account/password" className="logout-button account-link" title={t('Change password')}>
+            {t('Change password')}
           </Link>
           <button type="button" className="logout-button" onClick={signOut}>
-            Sign out
+            {t('Sign out')}
           </button>
         </div>
       </header>

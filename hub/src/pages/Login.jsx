@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
+import { setLang, t } from '../i18n.js';
+import LangSelect from '../components/LangSelect.jsx';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -9,7 +11,7 @@ export default function Login() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    document.title = 'Sign in · US Pizza Operations';
+    document.title = `${t('Sign in')} · US Pizza ${t('Operations')}`;
   }, []);
 
   const submit = async (e) => {
@@ -18,7 +20,7 @@ export default function Login() {
     setError('');
     const { error: err } = await signIn(email.trim(), password);
     if (err) {
-      setError(err.message === 'Invalid login credentials' ? 'Wrong email or password.' : err.message);
+      setError(err.message === 'Invalid login credentials' ? t('Wrong email or password.') : err.message);
       setBusy(false);
     }
     // On success the AuthProvider switches the app to the hub.
@@ -27,16 +29,17 @@ export default function Login() {
   return (
     <div className="login-shell">
       <form className="login-card" onSubmit={submit}>
+        <LangSelect onChange={setLang} className="lang-select login-lang" />
         <img src="/logo.jpeg" alt="US Pizza" className="login-logo" />
-        <div className="eyebrow">Operations Hub</div>
+        <div className="eyebrow">{t('Operations Hub')}</div>
         <h1 className="login-title">
-          US Pizza <span>Operations</span>
+          US Pizza <span>{t('Operations')}</span>
         </h1>
-        <p className="login-subtitle">Sign in with your operations team account.</p>
+        <p className="login-subtitle">{t('Sign in with your operations team account.')}</p>
 
         {error && <div className="login-error" role="alert">{error}</div>}
 
-        <label className="login-label" htmlFor="email">Email</label>
+        <label className="login-label" htmlFor="email">{t('Email')}</label>
         <input
           id="email"
           type="email"
@@ -47,7 +50,7 @@ export default function Login() {
           required
         />
 
-        <label className="login-label" htmlFor="password">Password</label>
+        <label className="login-label" htmlFor="password">{t('Password')}</label>
         <input
           id="password"
           type="password"
@@ -59,7 +62,7 @@ export default function Login() {
         />
 
         <button type="submit" className="login-button" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? t('Signing in…') : t('Sign in')}
         </button>
       </form>
     </div>

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
+import { setLang, syncLangFromProfile } from './i18n.js';
 
 // Roles that can sign in to the hub. What each role SEES is decided per section:
 //   - dashboard cards: `allowedRoles` in modules.jsx
@@ -14,14 +15,6 @@ export const ADMIN_EMAILS = ['admin@uspizza.com'];
 export const isAdminEmail = (email) => ADMIN_EMAILS.includes(String(email || '').toLowerCase());
 
 // No allowedRoles = nobody (fail closed), so a new role never sees cards by accident.
-// Languages people can choose (messages they receive use this)
-export const LANGUAGES = [
-  ['en', 'English'],
-  ['ms', 'Bahasa Melayu'],
-  ['zh', '中文'],
-  ['my', 'မြန်မာ'],
-];
-
 export const canSeeModule = (module, role) => Boolean(module.allowedRoles?.includes(role));
 
 export const ROLE_LABELS = {
@@ -56,6 +49,7 @@ export function AuthProvider({ children }) {
       .maybeSingle();
     if (error) console.error('profile load failed:', error.message);
     const profile = data || null;
+    syncLangFromProfile(profile?.preferred_language); // screens follow the saved setting on every device
     setState({
       status: profile && HUB_ROLES.includes(profile.role) ? 'ready' : 'denied',
       user: session.user,
@@ -77,8 +71,10 @@ export function AuthProvider({ children }) {
 
   const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password });
   const signOut = () => supabase.auth.signOut();
-  // Language for chase messages etc. (GRN & Stock Chaser). A database function: users can't edit their profile directly.
+  // Language for the screens (hub + every module, via i18n.js) and for messages the user receives
+  // (e.g. GRN chases). Saved with a database function: users can't edit their profile directly.
   const setLanguage = async (lang) => {
+    setLang(lang); // switch the screens straight away
     const { error } = await supabase.rpc('set_my_language', { p_language: lang || null });
     if (error) throw new Error(error.message);
     setState((s) => ({ ...s, profile: s.profile ? { ...s.profile, preferred_language: lang || null } : s.profile }));

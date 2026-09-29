@@ -3,6 +3,7 @@ import { useAuth, HOD_ROLES, canSeeModule } from '../auth.jsx';
 import { MODULES } from '../modules.jsx';
 import ModuleCard from '../components/ModuleCard.jsx';
 import HodPanel from '../components/HodPanel.jsx';
+import { t } from '../i18n.js';
 
 // Home: HOD Operations (outlet health) first, then one card per dashboard —
 // both filtered by the signed-in user's role.
@@ -13,7 +14,7 @@ export default function Hub() {
   const showHod = HOD_ROLES.includes(role);
 
   useEffect(() => {
-    document.title = 'US Pizza Operations';
+    document.title = `US Pizza ${t('Operations')}`;
   }, []);
 
   return (
@@ -22,8 +23,8 @@ export default function Hub() {
       <section aria-labelledby="modules-title">
         <div className="section-head">
           <div>
-            <div className="eyebrow">Dashboards</div>
-            <h2 id="modules-title">Operations tools</h2>
+            <div className="eyebrow">{t('Dashboards')}</div>
+            <h2 id="modules-title">{t('Operations tools')}</h2>
           </div>
         </div>
         <div className="grid">
