@@ -178,7 +178,8 @@ export default function App() {
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   useLang(); // re-render when the language changes (hub picker)
   const [f, setF] = useState({ outlet: new URLSearchParams(window.location.search).get('outlet') || '', platform: '', sentiment: '', category: '', q: '', showResolved: false });
-  const [tf, setTf] = useState({ q: '', category: '' }); // weekly-trends search + category
+  // weekly-trends search + category. From the HOD panel: ?q=<outlet code> (and #trends to jump there)
+  const [tf, setTf] = useState(() => ({ q: new URLSearchParams(window.location.search).get('q') || '', category: '' }));
   const [rebuild, setRebuild] = useState({ busy: false, msg: '' });
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
@@ -221,6 +222,12 @@ export default function App() {
   };
   const pullDistance = usePullToRefresh(handleRefresh);
   const signOut = () => supabase.auth.signOut();
+
+  // Opened from the HOD panel with #trends: scroll to Weekly trends once the data is there
+  const hasData = Boolean(data);
+  useEffect(() => {
+    if (hasData && window.location.hash === '#trends') document.getElementById('trends')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hasData]);
 
   const outletName = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o.name])), [data]);
 
@@ -421,7 +428,7 @@ export default function App() {
         )}
       </section>
 
-      <section className="card">
+      <section className="card" id="trends">
         <div className="card-head">
           <h2>{t('Weekly trends')}</h2>
           <span className="muted small">
