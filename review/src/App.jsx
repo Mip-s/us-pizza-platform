@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, api, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
+import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 
 const REFRESH_MS = 60 * 1000;
 const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood', google: 'Google' };
@@ -24,6 +25,29 @@ const SEVERITY = {
   warning: { label: 'Complaint', icon: '!', cls: 'amber' },
 };
 const STATUS = { pending: 'New', sent: 'New', acknowledged: 'Acknowledged', resolved: 'Resolved' };
+const SENTIMENT = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
+const catLabel = (c) => (CATEGORY[c] ? t(CATEGORY[c]) : c);
+
+// summary_reason is written by worker/rules.js in English, e.g.
+// "2★ · negative · FOOD_QUALITY, SERVICE · food-safety words: basi · → Outlet, CS, HOD, Menu review"
+const ROUTE_NAMES = { Outlet: 'Outlet', CS: 'CS', HOD: 'HOD', 'Menu review': 'Menu review' };
+function reasonText(s) {
+  if (!s) return s;
+  return s
+    .split(' · ')
+    .map((part) => {
+      if (SENTIMENT[part]) return t(SENTIMENT[part]).toLowerCase();
+      let m = part.match(/^food-safety words: (.*)$/);
+      if (m) return t('food-safety words: {words}', { words: m[1] });
+      m = part.match(/^mentions: (.*)$/);
+      if (m) return t('mentions: {words}', { words: m[1] });
+      m = part.match(/^→ (.*)$/);
+      if (m) return `→ ${m[1].split(', ').map((n) => (ROUTE_NAMES[n] ? t(n) : n)).join(', ')}`;
+      if (/^[A-Z_]+(, [A-Z_]+)*$/.test(part)) return part.split(', ').map(catLabel).join(', ');
+      return part;
+    })
+    .join(' · ');
+}
 
 // Inside the hub the page lives at /review; "back" goes to the hub home on the same site.
 const IN_HUB = window.location.pathname.startsWith('/review');
@@ -32,13 +56,13 @@ const hubHome = IN_HUB ? '/' : HUB_URL;
 const ago = (iso) => {
   if (!iso) return '';
   const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000));
-  if (m < 60) return `${m} min ago`;
-  if (m < 48 * 60) return `${Math.round(m / 60)} h ago`;
-  return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
+  if (m < 60) return t('{n} min ago', { n: m });
+  if (m < 48 * 60) return t('{n} h ago', { n: Math.round(m / 60) });
+  return new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 };
 const Stars = ({ n }) =>
-  n == null ? <span className="muted">no rating</span> : (
-    <span className="stars" aria-label={`${n} out of 5 stars`}>
+  n == null ? <span className="muted">{t('no rating')}</span> : (
+    <span className="stars" aria-label={t('{n} out of 5 stars', { n })}>
       {'★'.repeat(Math.round(n))}
       <span className="stars-off">{'★'.repeat(5 - Math.round(n))}</span>
     </span>
@@ -53,7 +77,7 @@ function SentimentPill({ s }) {
   return (
     <span className={`pill pill-${cls}`}>
       <span className="pill-icon" aria-hidden="true">{icon}</span>
-      {s[0].toUpperCase() + s.slice(1)}
+      {SENTIMENT[s] ? t(SENTIMENT[s]) : s}
     </span>
   );
 }
@@ -85,32 +109,32 @@ function AlertCard({ alert, outletName, role, onUpdate }) {
       <div className="alert-top">
         <span className={`pill pill-${sev.cls}`}>
           <span className="pill-icon" aria-hidden="true">{sev.icon}</span>
-          {sev.label}
+          {t(sev.label)}
         </span>
-        <span className={`status status-${alert.status}`}>{STATUS[alert.status] || alert.status}</span>
+        <span className={`status status-${alert.status}`}>{STATUS[alert.status] ? t(STATUS[alert.status]) : alert.status}</span>
         <span className="muted small">
           {outletName} · {PLATFORM[r.platform] || r.platform} · {ago(alert.dispatched_at)}
         </span>
       </div>
       <div className="alert-body">
         <Stars n={r.rating} />
-        {r.comment ? <blockquote>“{r.comment}”</blockquote> : <p className="muted">No comment</p>}
+        {r.comment ? <blockquote>“{r.comment}”</blockquote> : <p className="muted">{t('No comment')}</p>}
         {r.author_name && <div className="muted small">— {r.author_name}</div>}
-        {cls.summary_reason && <p className="reason">{cls.summary_reason}</p>}
+        {cls.summary_reason && <p className="reason">{reasonText(cls.summary_reason)}</p>}
         <div className="sent muted small">
-          Sent to: {[alert.sent_to_ops && 'Outlet', alert.sent_to_cs && 'CS'].filter(Boolean).join(', ') || 'not delivered yet (no one subscribed to alerts)'}
+          {t('Sent to:')} {[alert.sent_to_ops && t('Outlet'), alert.sent_to_cs && t('CS')].filter(Boolean).join(', ') || t('not delivered yet (no one subscribed to alerts)')}
         </div>
         {(alert.ops_notes || alert.cs_outreach_notes) && (
           <div className="notes">
             {alert.cs_outreach_notes && (
               <div>
-                <strong>Customer outreach</strong>
+                <strong>{t('Customer outreach')}</strong>
                 <pre>{alert.cs_outreach_notes}</pre>
               </div>
             )}
             {alert.ops_notes && (
               <div>
-                <strong>Outlet / ops notes</strong>
+                <strong>{t('Outlet / ops notes')}</strong>
                 <pre>{alert.ops_notes}</pre>
               </div>
             )}
@@ -121,19 +145,19 @@ function AlertCard({ alert, outletName, role, onUpdate }) {
         <div className="alert-actions">
           <textarea
             rows={2}
-            placeholder={role === 'customer_service' ? 'Customer outreach note (optional)' : 'Action taken / note (optional)'}
+            placeholder={role === 'customer_service' ? t('Customer outreach note (optional)') : t('Action taken / note (optional)')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            aria-label="Note"
+            aria-label={t('Note')}
           />
           <div className="buttons">
             {alert.status !== 'acknowledged' && (
               <button type="button" className="btn" disabled={busy} onClick={() => act('acknowledged')}>
-                Acknowledge
+                {t('Acknowledge')}
               </button>
             )}
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('resolved')}>
-              Resolve
+              {t('Resolve')}
             </button>
           </div>
           {err && <div className="error small">{err}</div>}
@@ -151,6 +175,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
+  useLang(); // re-render when the language changes (hub picker)
   const [f, setF] = useState({ outlet: '', platform: '', sentiment: '', category: '', q: '', showResolved: false });
   const [tf, setTf] = useState({ q: '', category: '' }); // weekly-trends search + category
   const [rebuild, setRebuild] = useState({ busy: false, msg: '' });
@@ -164,7 +189,9 @@ export default function App() {
 
   const load = useCallback(async () => {
     try {
-      setData(await api.data(days));
+      const d = await api.data(days);
+      if (d.language !== undefined) syncLangFromProfile(d.language);
+      setData(d);
       setError('');
     } catch (e) {
       setError(e.status === 401 ? 'signed_out' : e.status === 403 ? 'no_access' : e.message);
@@ -174,8 +201,8 @@ export default function App() {
   useEffect(() => {
     if (!session) return undefined;
     load();
-    const t = setInterval(load, REFRESH_MS);
-    return () => clearInterval(t);
+    const timer = setInterval(load, REFRESH_MS);
+    return () => clearInterval(timer);
   }, [session, load]);
 
   // Refresh button / pull-to-refresh: also picks up a new dashboard version
@@ -214,17 +241,17 @@ export default function App() {
   // Latest week per outlet
   const allTrends = useMemo(() => {
     const latest = new Map();
-    for (const t of data?.trends || []) if (!latest.has(t.outlet_id)) latest.set(t.outlet_id, t);
+    for (const row of data?.trends || []) if (!latest.has(row.outlet_id)) latest.set(row.outlet_id, row);
     return [...latest.values()].sort((a, b) => (outletName[a.outlet_id] || '').localeCompare(outletName[b.outlet_id] || ''));
   }, [data, outletName]);
   const outletCode = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o.code])), [data]);
   // Category filter: outlets with complaints in that category (count column), or where it's the top complaint
   const TREND_COUNT = { FOOD_QUALITY: 'food_quality_complaints', SERVICE: 'service_complaints', DELIVERY: 'delivery_complaints', CLEANLINESS: 'cleanliness_complaints' };
-  const trends = allTrends.filter((t) => {
-    if (tf.category === 'NONE') { if (t.top_complaint_driver) return false; }
-    else if (tf.category && !(t.top_complaint_driver === tf.category || Number(t[TREND_COUNT[tf.category]] || 0) > 0)) return false;
+  const trends = allTrends.filter((row) => {
+    if (tf.category === 'NONE') { if (row.top_complaint_driver) return false; }
+    else if (tf.category && !(row.top_complaint_driver === tf.category || Number(row[TREND_COUNT[tf.category]] || 0) > 0)) return false;
     const q = tf.q.trim().toLowerCase();
-    return !q || `${outletCode[t.outlet_id] || ''} ${outletName[t.outlet_id] || ''}`.toLowerCase().includes(q);
+    return !q || `${outletCode[row.outlet_id] || ''} ${outletName[row.outlet_id] || ''}`.toLowerCase().includes(q);
   });
 
   const rated = reviews.filter((r) => r.rating != null);
@@ -236,10 +263,10 @@ export default function App() {
     setRebuild({ busy: true, msg: '' });
     try {
       const r = await api.rebuildTrends('current');
-      setRebuild({ busy: false, msg: `Rebuilt week of ${r.week}: ${r.outlets} outlet(s), ${r.ai} AI fix(es).${r.ai_error ? ` AI problem: ${r.ai_error}` : ''}` });
+      setRebuild({ busy: false, msg: `${t('Rebuilt week of {week}: {outlets} outlet(s), {ai} AI fix(es).', r)}${r.ai_error ? ` ${t('AI problem: {error}', { error: r.ai_error })}` : ''}` });
       await load();
     } catch (e) {
-      setRebuild({ busy: false, msg: `Couldn't rebuild: ${e.message}` });
+      setRebuild({ busy: false, msg: t("Couldn't rebuild: {error}", { error: e.message }) });
     }
   };
 
@@ -255,14 +282,14 @@ export default function App() {
       <div className="gate">
         <div className="card gate-card">
           <img src={`${import.meta.env.BASE_URL}logo.jpeg`} alt="US Pizza" className="gate-logo" />
-          <div className="eyebrow">Review Watcher</div>
-          <h1>{error === 'no_access' ? 'No access' : 'Please sign in'}</h1>
+          <div className="eyebrow">{t('Review Watcher')}</div>
+          <h1>{error === 'no_access' ? t('No access') : t('Please sign in')}</h1>
           <p className="muted">
             {error === 'no_access'
-              ? "Your account doesn't have a role for Review Watcher yet."
-              : 'Sign in to the Operations Hub first, then open Review Watcher from there.'}
+              ? t("Your account doesn't have a role for Review Watcher yet.")
+              : t('Sign in to the Operations Hub first, then open Review Watcher from there.')}
           </p>
-          <a className="btn btn-primary block" href={hubHome}>Go to Operations Hub</a>
+          <a className="btn btn-primary block" href={hubHome}>{t('Go to Operations Hub')}</a>
         </div>
       </div>
     );
@@ -271,7 +298,7 @@ export default function App() {
   const platforms = [...new Set((data?.reviews || []).map((r) => r.platform))].sort();
 
   const pullVisible = pullDistance > 0 || refreshing;
-  const clock = (ms) => new Date(ms).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' });
+  const clock = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
   return (
     <div className="wrap">
@@ -283,20 +310,20 @@ export default function App() {
         <span className="pull-arrow" style={{ transform: `rotate(${refreshing ? 0 : Math.min(pullDistance / PULL_THRESHOLD, 1) * 180}deg)` }}>
           {refreshing ? '' : '↓'}
         </span>
-        <span>{refreshing ? 'Refreshing…' : pullDistance >= PULL_THRESHOLD ? 'Release to refresh' : 'Pull to refresh'}</span>
+        <span>{refreshing ? t('Refreshing…') : pullDistance >= PULL_THRESHOLD ? t('Release to refresh') : t('Pull to refresh')}</span>
       </div>
 
       <header className="top">
         <div>
-          <a className="back" href={hubHome}>← Operations Hub</a>
-          <div className="eyebrow">Review Watcher</div>
-          <h1>Customer reviews</h1>
-          <p className="muted">Grab, foodpanda, ShopeeFood and Google — classified automatically, serious ones sent the same day.</p>
+          <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
+          <div className="eyebrow">{t('Review Watcher')}</div>
+          <h1>{t('Customer reviews')}</h1>
+          <p className="muted">{t('Grab, foodpanda, ShopeeFood and Google — classified automatically, serious ones sent the same day.')}</p>
         </div>
         <div className="toolbar">
-          <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing} title="Refresh reviews and alerts now">
+          <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing} title={t('Refresh reviews and alerts now')}>
             <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+            {refreshing ? t('Refreshing…') : t('Refresh')}
           </button>
           {(push.supported || push.needsIosInstall) && (
             <button
@@ -304,10 +331,10 @@ export default function App() {
               className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`}
               onClick={push.subscribed ? push.disable : push.enable}
               disabled={push.busy}
-              title={push.needsIosInstall ? 'Add to Home Screen first (iOS requirement)' : push.error || undefined}
+              title={push.needsIosInstall ? t('Add to Home Screen first (iOS requirement)') : push.error || undefined}
             >
               <span className="push-dot" aria-hidden="true" />
-              {push.busy ? 'Working…' : push.subscribed ? 'Alerts on' : push.needsIosInstall ? 'Enable alerts (install first)' : 'Enable alerts'}
+              {push.busy ? t('Working…') : push.subscribed ? t('Alerts on') : push.needsIosInstall ? t('Enable alerts (install first)') : t('Enable alerts')}
             </button>
           )}
           <div className="user-badge">
@@ -315,10 +342,10 @@ export default function App() {
             <div className="user-text">
               <strong>{data?.name || session.user?.email}</strong>
               <small>
-                {data ? `${ROLE[data.role] || data.role} · ${data.outlets.length} outlet${data.outlets.length === 1 ? '' : 's'}` : 'Signed in'}
+                {data ? `${ROLE[data.role] ? t(ROLE[data.role]) : data.role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })}` : t('Signed in')}
               </small>
             </div>
-            <button type="button" className="logout-button" onClick={signOut}>Sign out</button>
+            <button type="button" className="logout-button" onClick={signOut}>{t('Sign out')}</button>
           </div>
         </div>
       </header>
@@ -326,63 +353,63 @@ export default function App() {
       {push.error && <div className="error">{push.error}</div>}
       {updateReady && (
         <div className="update-banner">
-          <span>A new version of Review Watcher is available.</span>
-          <button type="button" onClick={() => window.location.reload()}>Update now</button>
+          <span>{t('A new version of Review Watcher is available.')}</span>
+          <button type="button" onClick={() => window.location.reload()}>{t('Update now')}</button>
         </div>
       )}
-      {data && <p className="updated muted small">Updated {clock(data.generated_at)} · refreshes every minute</p>}
+      {data && <p className="updated muted small">{t('Updated {time} · refreshes every minute', { time: clock(data.generated_at) })}</p>}
 
-      {error && error !== 'signed_out' && <div className="error">Couldn't load reviews: {error}</div>}
+      {error && error !== 'signed_out' && <div className="error">{t("Couldn't load reviews: {error}", { error })}</div>}
 
-      <div className="filters" role="group" aria-label="Filters">
+      <div className="filters" role="group" aria-label={t('Filters')}>
         {data?.outlets?.length > 1 && (
-          <select value={f.outlet} onChange={set('outlet')} aria-label="Outlet">
-            <option value="">All outlets</option>
+          <select value={f.outlet} onChange={set('outlet')} aria-label={t('Outlet')}>
+            <option value="">{t('All outlets')}</option>
             {data.outlets.map((o) => (
               <option key={o.outlet_id} value={o.outlet_id}>{o.code} · {o.name.replace(/^US Pizza /, '')}</option>
             ))}
           </select>
         )}
-        <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
-          <option value={7}>Last 7 days</option>
-          <option value={30}>Last 30 days</option>
-          <option value={90}>Last 90 days</option>
+        <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={t('Period')}>
+          <option value={7}>{t('Last {n} days', { n: 7 })}</option>
+          <option value={30}>{t('Last {n} days', { n: 30 })}</option>
+          <option value={90}>{t('Last {n} days', { n: 90 })}</option>
         </select>
-        <select value={f.platform} onChange={set('platform')} aria-label="Platform">
-          <option value="">All platforms</option>
+        <select value={f.platform} onChange={set('platform')} aria-label={t('Platform')}>
+          <option value="">{t('All platforms')}</option>
           {platforms.map((p) => <option key={p} value={p}>{PLATFORM[p] || p}</option>)}
         </select>
-        <select value={f.sentiment} onChange={set('sentiment')} aria-label="Sentiment">
-          <option value="">Any sentiment</option>
-          <option value="negative">Negative</option>
-          <option value="neutral">Neutral</option>
-          <option value="positive">Positive</option>
+        <select value={f.sentiment} onChange={set('sentiment')} aria-label={t('Sentiment')}>
+          <option value="">{t('Any sentiment')}</option>
+          <option value="negative">{t('Negative')}</option>
+          <option value="neutral">{t('Neutral')}</option>
+          <option value="positive">{t('Positive')}</option>
         </select>
-        <select value={f.category} onChange={set('category')} aria-label="Category">
-          <option value="">Any category</option>
-          {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <select value={f.category} onChange={set('category')} aria-label={t('Category')}>
+          <option value="">{t('Any category')}</option>
+          {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select>
-        <input type="search" placeholder="Search reviews" value={f.q} onChange={set('q')} aria-label="Search reviews" />
+        <input type="search" placeholder={t('Search reviews')} value={f.q} onChange={set('q')} aria-label={t('Search reviews')} />
       </div>
 
       <div className="tiles">
-        <div className="tile"><span className="tile-label">Reviews</span><span className="tile-value">{data ? reviews.length : '–'}</span><span className="muted small">last {days} days</span></div>
-        <div className="tile"><span className="tile-label">Average rating</span><span className="tile-value">{avg == null ? '–' : avg.toFixed(1)}<span className="tile-unit">★</span></span><span className="muted small">{rated.length} rated</span></div>
-        <div className="tile"><span className="tile-label">Negative</span><span className="tile-value">{negPct == null ? '–' : `${negPct}%`}</span><span className="muted small">of reviews</span></div>
-        <div className={`tile ${openAlerts.length ? 'tile-alert' : ''}`}><span className="tile-label">Open alerts</span><span className="tile-value">{data ? openAlerts.length : '–'}</span><span className="muted small">need follow-up</span></div>
+        <div className="tile"><span className="tile-label">{t('Reviews')}</span><span className="tile-value">{data ? reviews.length : '–'}</span><span className="muted small">{t('last {n} days', { n: days })}</span></div>
+        <div className="tile"><span className="tile-label">{t('Average rating')}</span><span className="tile-value">{avg == null ? '–' : avg.toFixed(1)}<span className="tile-unit">★</span></span><span className="muted small">{t('{n} rated', { n: rated.length })}</span></div>
+        <div className="tile"><span className="tile-label">{t('Negative')}</span><span className="tile-value">{negPct == null ? '–' : `${negPct}%`}</span><span className="muted small">{t('of reviews')}</span></div>
+        <div className={`tile ${openAlerts.length ? 'tile-alert' : ''}`}><span className="tile-label">{t('Open alerts')}</span><span className="tile-value">{data ? openAlerts.length : '–'}</span><span className="muted small">{t('need follow-up')}</span></div>
       </div>
 
       <section className="card">
         <div className="card-head">
-          <h2>Needs action</h2>
+          <h2>{t('Needs action')}</h2>
           <label className="check small">
-            <input type="checkbox" checked={f.showResolved} onChange={set('showResolved')} /> Show resolved (7 days)
+            <input type="checkbox" checked={f.showResolved} onChange={set('showResolved')} /> {t('Show resolved (7 days)')}
           </label>
         </div>
         {!data ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         ) : alerts.length === 0 ? (
-          <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> Nothing needs action.</p>
+          <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Nothing needs action.')}</p>
         ) : (
           <ul className="alerts">
             {alerts.map((a) => (
@@ -394,63 +421,65 @@ export default function App() {
 
       <section className="card">
         <div className="card-head">
-          <h2>Weekly trends</h2>
+          <h2>{t('Weekly trends')}</h2>
           <span className="muted small">
-            {allTrends.length ? `${trends.length} of ${allTrends.length} outlets · ` : ''}latest week per outlet · updated Mondays
+            {allTrends.length ? `${t('{n} of {total} outlets', { n: trends.length, total: allTrends.length })} · ` : ''}
+            {t('latest week per outlet · updated Mondays')}
           </span>
           {data?.role === 'operations_team' && (
-            <button type="button" className="tool" onClick={rebuildTrends} disabled={rebuild.busy} title="Rebuild this week so far, including AI suggested fixes">
-              {rebuild.busy ? 'Rebuilding… (can take 1–3 minutes)' : 'Rebuild this week'}
+            <button type="button" className="tool" onClick={rebuildTrends} disabled={rebuild.busy} title={t('Rebuild this week so far, including AI suggested fixes')}>
+              {rebuild.busy ? t('Rebuilding… (can take 1–3 minutes)') : t('Rebuild this week')}
             </button>
           )}
         </div>
         {rebuild.msg && <p className="muted small">{rebuild.msg}</p>}
         {allTrends.length > 0 && (
-          <div className="filters" role="group" aria-label="Weekly trends filters">
-            <input type="search" placeholder="Search outlet name or code" value={tf.q} onChange={(e) => setTf((p) => ({ ...p, q: e.target.value }))} aria-label="Search outlets in weekly trends" />
-            <select value={tf.category} onChange={(e) => setTf((p) => ({ ...p, category: e.target.value }))} aria-label="Complaint category">
-              <option value="">All categories</option>
-              {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v} complaints</option>)}
-              <option value="NONE">No complaints</option>
+          <div className="filters" role="group" aria-label={t('Weekly trends filters')}>
+            <input type="search" placeholder={t('Search outlet name or code')} value={tf.q} onChange={(e) => setTf((p) => ({ ...p, q: e.target.value }))} aria-label={t('Search outlets in weekly trends')} />
+            <select value={tf.category} onChange={(e) => setTf((p) => ({ ...p, category: e.target.value }))} aria-label={t('Complaint category')}>
+              <option value="">{t('All categories')}</option>
+              {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{t('{category} complaints', { category: t(v) })}</option>)}
+              <option value="NONE">{t('No complaints')}</option>
             </select>
           </div>
         )}
         {!data ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         ) : allTrends.length === 0 ? (
-          <p className="muted">No weekly report yet — the first one is built on Monday 1am from the previous week's reviews.</p>
+          <p className="muted">{t("No weekly report yet — the first one is built on Monday 1am from the previous week's reviews.")}</p>
         ) : trends.length === 0 ? (
-          <p className="muted">No outlets match this search.</p>
+          <p className="muted">{t('No outlets match this search.')}</p>
         ) : (
           <div className="table-wrap trends-wrap">
             <table className="trends">
               <thead>
                 <tr>
-                  <th scope="col">Outlet</th><th scope="col">Week</th><th scope="col">Reviews</th><th scope="col">Avg ★</th>
-                  <th scope="col">Food</th><th scope="col">Service</th><th scope="col">Delivery</th><th scope="col">Clean</th>
-                  <th scope="col">Top complaint → suggested fix</th>
+                  <th scope="col">{t('Outlet')}</th><th scope="col">{t('Week')}</th><th scope="col">{t('Reviews')}</th><th scope="col">{t('Avg ★')}</th>
+                  <th scope="col">{t('Food')}</th><th scope="col">{t('Service')}</th><th scope="col">{t('Delivery')}</th><th scope="col">{t('Clean')}</th>
+                  <th scope="col">{t('Top complaint → suggested fix')}</th>
                 </tr>
               </thead>
               <tbody>
-                {trends.map((t) => (
-                  <tr key={t.id}>
-                    <th scope="row"><span className="muted">{outletCode[t.outlet_id]}</span> {(outletName[t.outlet_id] || '').replace(/^US Pizza /, '')}</th>
-                    <td className="nowrap">{new Date(t.week_start_date).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}</td>
-                    <td>{t.total_reviews}</td>
-                    <td>{t.average_rating ?? '–'}</td>
-                    <td>{t.food_quality_complaints}</td>
-                    <td>{t.service_complaints}</td>
-                    <td>{t.delivery_complaints}</td>
-                    <td>{t.cleanliness_complaints}</td>
+                {trends.map((row) => (
+                  <tr key={row.id}>
+                    <th scope="row"><span className="muted">{outletCode[row.outlet_id]}</span> {(outletName[row.outlet_id] || '').replace(/^US Pizza /, '')}</th>
+                    <td className="nowrap">{new Date(row.week_start_date).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</td>
+                    <td>{row.total_reviews}</td>
+                    <td>{row.average_rating ?? '–'}</td>
+                    <td>{row.food_quality_complaints}</td>
+                    <td>{row.service_complaints}</td>
+                    <td>{row.delivery_complaints}</td>
+                    <td>{row.cleanliness_complaints}</td>
                     <td>
-                      {t.top_complaint_driver ? (
+                      {row.top_complaint_driver ? (
                         <>
-                          <strong>{CATEGORY[t.top_complaint_driver]}</strong>
-                          {t.fix_source === 'ai' && <span className="ai-tag" title="Written by AI from this week's complaint reviews">AI</span>}
-                          {t.ai_summary && <div className="ai-summary">{t.ai_summary}</div>}
-                          <div>→ {t.suggested_fix}</div>
+                          <strong>{catLabel(row.top_complaint_driver)}</strong>
+                          {row.fix_source === 'ai' && <span className="ai-tag" title={t("Written by AI from this week's complaint reviews")}>AI</span>}
+                          {row.ai_summary && <div className="ai-summary">{row.ai_summary}</div>}
+                          {/* the fixed fallback lines are translated; AI-written ones stay as written */}
+                          <div>→ {row.fix_source === 'ai' ? row.suggested_fix : t(row.suggested_fix)}</div>
                         </>
-                      ) : <span className="muted">No complaints</span>}
+                      ) : <span className="muted">{t('No complaints')}</span>}
                     </td>
                   </tr>
                 ))}
@@ -461,11 +490,11 @@ export default function App() {
       </section>
 
       <section className="card">
-        <div className="card-head"><h2>Latest reviews</h2><span className="muted small">{reviews.length} shown</span></div>
+        <div className="card-head"><h2>{t('Latest reviews')}</h2><span className="muted small">{t('{n} shown', { n: reviews.length })}</span></div>
         {!data ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         ) : reviews.length === 0 ? (
-          <p className="muted">No reviews match these filters.</p>
+          <p className="muted">{t('No reviews match these filters.')}</p>
         ) : (
           <ul className="reviews">
             {reviews.slice(0, 100).map((r) => (
@@ -473,17 +502,17 @@ export default function App() {
                 <div className="review-top">
                   <Stars n={r.rating} />
                   <span className="muted small">{PLATFORM[r.platform] || r.platform} · {outletName[r.outlet_id]} · {ago(r.review_created_at || r.ingested_at)}</span>
-                  {r.classification?.requires_alert && <span className="pill pill-amber"><span className="pill-icon">!</span>Alerted</span>}
+                  {r.classification?.requires_alert && <span className="pill pill-amber"><span className="pill-icon">!</span>{t('Alerted')}</span>}
                 </div>
-                {r.comment ? <p className="review-text">{r.comment}</p> : <p className="muted small">No comment</p>}
+                {r.comment ? <p className="review-text">{r.comment}</p> : <p className="muted small">{t('No comment')}</p>}
                 <div className="chips">
                   {r.classification ? (
                     <>
                       <SentimentPill s={r.classification.sentiment} />
-                      {r.classification.categories.map((c) => <span key={c} className="chip">{CATEGORY[c] || c}</span>)}
+                      {r.classification.categories.map((c) => <span key={c} className="chip">{catLabel(c)}</span>)}
                     </>
                   ) : (
-                    <span className="chip chip-wait">Classifying…</span>
+                    <span className="chip chip-wait">{t('Classifying…')}</span>
                   )}
                 </div>
               </li>

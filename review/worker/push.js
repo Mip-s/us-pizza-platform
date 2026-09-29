@@ -4,6 +4,7 @@
 
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { sbPublic } from './supabase.js';
+import { LANGS, pickLang, tr, reasonText } from './push-i18n.js';
 
 const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood', google: 'Google' };
 
@@ -23,20 +24,23 @@ async function recipients(db, outletId, route) {
   }
   if (route.includes('cs')) groups.cs = (await db.get('profiles?select=user_id&role=eq.customer_service')).map((r) => r.user_id);
   if (route.includes('ops')) groups.ops = (await db.get('profiles?select=user_id&role=eq.operations_team')).map((r) => r.user_id);
-  return { groups, outletName: outletRow?.name || 'Unknown outlet' };
+  return { groups, outletName: outletRow?.name || null };
 }
 
-export function pushText(review, row, severity, outletName) {
-  const platform = PLATFORM[review.platform] || review.platform || 'Review';
+// lang: the recipient's language (push-i18n.js); 'en' = the original English wording.
+export function pushText(review, row, severity, outletName, lang = 'en') {
+  const T = (en, vars) => tr(lang, en, vars);
+  const name = outletName || T('Unknown outlet');
+  const platform = PLATFORM[review.platform] || review.platform || T('Review');
   const stars = review.rating != null ? `${Number(review.rating)}★ ` : '';
   const title =
     severity === 'critical'
-      ? `🚨 Food-safety complaint · ${outletName}`
+      ? T('🚨 Food-safety complaint · {name}', { name })
       : severity === 'high'
-      ? `⚠️ ${stars}${platform} review · ${outletName}`
-      : `📝 ${stars}${platform} review · ${outletName}`;
+      ? T('⚠️ {stars}{platform} review · {name}', { stars, platform, name })
+      : T('📝 {stars}{platform} review · {name}', { stars, platform, name });
   const snippet = String(review.comment || '').trim().replace(/\s+/g, ' ');
-  const body = `${snippet ? `"${snippet.length > 120 ? `${snippet.slice(0, 117)}…` : snippet}" ` : ''}(${row.summary_reason})`;
+  const body = `${snippet ? `"${snippet.length > 120 ? `${snippet.slice(0, 117)}…` : snippet}" ` : ''}(${reasonText(row.summary_reason, lang)})`;
   return { title, body };
 }
 
@@ -50,10 +54,19 @@ export async function sendReviewPush(env, review, row, severity, route) {
   const groupOf = new Map();
   for (const [g, ids] of Object.entries(groups)) for (const id of ids) if (!groupOf.has(id)) groupOf.set(id, g);
   if (!groupOf.size) return none;
-  const subs = await db.get(`push_subscriptions?select=user_id,endpoint,p256dh,auth&user_id=in.(${[...groupOf.keys()].join(',')})`);
-
-  const { title, body } = pushText(review, row, severity, outletName);
-  const data = JSON.stringify({ title, body, tag: `review-${review.id}`, url: '/review' });
+  const ids = [...groupOf.keys()].join(',');
+  const [subs, profiles] = await Promise.all([
+    db.get(`push_subscriptions?select=user_id,endpoint,p256dh,auth&user_id=in.(${ids})`),
+    db.get(`profiles?select=user_id,preferred_language&user_id=in.(${ids})`),
+  ]);
+  // Each person gets the alert in their hub language
+  const langOf = new Map(profiles.map((p) => [p.user_id, pickLang(p.preferred_language)]));
+  const dataBy = Object.fromEntries(
+    LANGS.map((l) => {
+      const { title, body } = pushText(review, row, severity, outletName, l);
+      return [l, JSON.stringify({ title, body, tag: `review-${review.id}`, url: '/review' })];
+    })
+  );
   const vapid = {
     subject: env.VAPID_SUBJECT || 'mailto:admin@uspizza.com',
     publicKey: env.VAPID_PUBLIC_KEY,
@@ -65,7 +78,7 @@ export async function sendReviewPush(env, review, row, severity, route) {
     subs.map(async (s) => {
       try {
         const payload = await buildPushPayload(
-          { data, options: { ttl: 6 * 3600, urgency: severity === 'critical' ? 'high' : 'normal' } },
+          { data: dataBy[langOf.get(s.user_id) || 'en'], options: { ttl: 6 * 3600, urgency: severity === 'critical' ? 'high' : 'normal' } },
           { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
           vapid
         );

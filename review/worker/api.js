@@ -28,13 +28,13 @@ export async function whoAndWhere(request, env) {
   if (!u.ok) return json({ error: 'session expired' }, 401);
   const user = await u.json();
   const [p, o] = await Promise.all([
-    asUser(env, auth, `/rest/v1/profiles?select=full_name,role&user_id=eq.${encodeURIComponent(user.id)}`),
+    asUser(env, auth, `/rest/v1/profiles?select=full_name,role,preferred_language&user_id=eq.${encodeURIComponent(user.id)}`),
     asUser(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region&order=code'),
   ]);
   if (!p.ok || !o.ok) return json({ error: 'could not load your access' }, 502);
   const [profile] = await p.json();
   if (!ROLES.includes(profile?.role)) return json({ error: 'no access' }, 403);
-  return { user, role: profile.role, name: profile.full_name, outlets: await o.json() };
+  return { user, role: profile.role, name: profile.full_name, language: profile.preferred_language ?? null, outlets: await o.json() };
 }
 
 const inList = (ids) => `in.(${ids.join(',')})`;
@@ -43,7 +43,7 @@ export async function handleData(request, env) {
   const who = await whoAndWhere(request, env);
   if (who instanceof Response) return who;
   const ids = who.outlets.map((o) => o.outlet_id);
-  const base = { role: who.role, name: who.name, outlets: who.outlets, generated_at: Date.now() };
+  const base = { role: who.role, name: who.name, language: who.language, outlets: who.outlets, generated_at: Date.now() };
   if (!ids.length) return json({ ...base, reviews: [], alerts: [], trends: [] });
 
   const days = Math.min(Math.max(Number(new URL(request.url).searchParams.get('days')) || 30, 1), 90);

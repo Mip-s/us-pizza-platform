@@ -2,6 +2,7 @@
 // pull-to-refresh. Kept together so the two dashboards behave the same.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase.js';
+import { t } from './i18n.js';
 
 // Same VAPID public key as the uptime monitor (the Workers sign pushes with the matching private key).
 export const VAPID_PUBLIC_KEY = 'BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0';
@@ -48,14 +49,14 @@ export function usePush(session) {
 
   const enable = async () => {
     if (needsIosInstall) {
-      setError('On iPhone, tap Share → "Add to Home Screen" first, then open the app from your Home Screen to enable alerts.');
+      setError(t('On iPhone, tap Share → "Add to Home Screen" first, then open the app from your Home Screen to enable alerts.'));
       return;
     }
     setBusy(true);
     setError('');
     try {
       if ((await Notification.requestPermission()) !== 'granted') {
-        setError('Notification permission was not granted.');
+        setError(t('Notification permission was not granted.'));
         return;
       }
       const reg = await navigator.serviceWorker.ready;
@@ -73,7 +74,7 @@ export function usePush(session) {
       setSubscribed(true);
     } catch (err) {
       console.error('Failed to enable push notifications:', err);
-      setError('Could not enable notifications. Please try again.');
+      setError(t('Could not enable notifications. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -92,7 +93,7 @@ export function usePush(session) {
       setSubscribed(false);
     } catch (err) {
       console.error('Failed to disable push notifications:', err);
-      setError('Could not disable notifications. Please try again.');
+      setError(t('Could not disable notifications. Please try again.'));
     } finally {
       setBusy(false);
     }
