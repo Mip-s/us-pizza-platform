@@ -1,6 +1,17 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  'Open in POS Uptime Monitor': 'Buka dalam Pemantau Masa Operasi POS',
+  'Open in GRN & Stock Chaser': 'Buka dalam Pengejar GRN & Stok',
+  'Open in Review Watcher': 'Buka dalam Pemerhati Ulasan',
+  'Live: devices, stock count, complaints. Not connected yet: Z report.': 'Langsung: peranti, kiraan stok, aduan. Belum disambung: laporan Z.',
+  'Food-safety complaint · {n} open': 'Aduan keselamatan makanan · {n} terbuka',
+  'Low-rating review · {n} open': 'Ulasan penilaian rendah · {n} terbuka',
+  'Complaint · {n} open': 'Aduan · {n} terbuka',
+  '{n} negative reviews in 7 days': '{n} ulasan negatif dalam 7 hari',
+  'No open complaints': 'Tiada aduan terbuka',
+  'No reviews yet': 'Belum ada ulasan',
+  'open for {d}': 'terbuka selama {d}',
   'Operations Hub': 'Hab Operasi',
   Operations: 'Operasi',
   Language: 'Bahasa',
@@ -116,6 +127,17 @@ const ms = {
 };
 
 const zh = {
+  'Open in POS Uptime Monitor': '在 POS 运行监控中打开',
+  'Open in GRN & Stock Chaser': '在 GRN 与库存催办中打开',
+  'Open in Review Watcher': '在评论监察中打开',
+  'Live: devices, stock count, complaints. Not connected yet: Z report.': '已接入：设备、库存盘点、投诉。尚未接入：Z 报表。',
+  'Food-safety complaint · {n} open': '食品安全投诉 · {n} 条未处理',
+  'Low-rating review · {n} open': '低评分评论 · {n} 条未处理',
+  'Complaint · {n} open': '投诉 · {n} 条未处理',
+  '{n} negative reviews in 7 days': '7 天内 {n} 条负面评论',
+  'No open complaints': '无未处理投诉',
+  'No reviews yet': '暂无评论',
+  'open for {d}': '已持续 {d}',
   'Operations Hub': '运营中心',
   Operations: '运营',
   Language: '语言',
@@ -226,6 +248,17 @@ const zh = {
 };
 
 const my = {
+  'Open in POS Uptime Monitor': 'POS အလုပ်လုပ်မှု စောင့်ကြည့်ရေးတွင် ဖွင့်ရန်',
+  'Open in GRN & Stock Chaser': 'GRN နှင့် စတော့ သတိပေးစနစ်တွင် ဖွင့်ရန်',
+  'Open in Review Watcher': 'သုံးသပ်ချက် စောင့်ကြည့်ရေးတွင် ဖွင့်ရန်',
+  'Live: devices, stock count, complaints. Not connected yet: Z report.': 'ချိတ်ဆက်ပြီး- စက်ပစ္စည်းများ၊ စတော့ရေတွက်မှု၊ တိုင်ကြားချက်များ။ မချိတ်ဆက်ရသေး- Z အစီရင်ခံစာ။',
+  'Food-safety complaint · {n} open': 'အစားအစာ ဘေးကင်းရေး တိုင်ကြားချက် · {n} ခု မဖြေရှင်းရသေး',
+  'Low-rating review · {n} open': 'အဆင့်နိမ့် သုံးသပ်ချက် · {n} ခု မဖြေရှင်းရသေး',
+  'Complaint · {n} open': 'တိုင်ကြားချက် · {n} ခု မဖြေရှင်းရသေး',
+  '{n} negative reviews in 7 days': '7 ရက်အတွင်း အနုတ်လက္ခဏာ သုံးသပ်ချက် {n} ခု',
+  'No open complaints': 'မဖြေရှင်းရသေးသော တိုင်ကြားချက် မရှိ',
+  'No reviews yet': 'သုံးသပ်ချက် မရှိသေး',
+  'open for {d}': '{d} ကြာပြီ',
   'Operations Hub': 'လုပ်ငန်းဗဟို',
   Operations: 'လုပ်ငန်း',
   Language: 'ဘာသာစကား',

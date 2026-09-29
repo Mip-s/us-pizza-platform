@@ -14,6 +14,10 @@ export function signalText(text) {
         const rest = m[4].replace(/repeat offender, (\d+) misses/, (_, n) => t('repeat offender, {n} misses', { n }));
         return t(`{what} ${m[2]} ({day})`, { what: t(m[1]), day: m[3] }) + rest;
       }
+      m = part.match(/^(Food-safety complaint|Low-rating review|Complaint) · (\d+) open$/);
+      if (m) return t(`${m[1]} · {n} open`, { n: m[2] });
+      m = part.match(/^(\d+) negative reviews in 7 days$/);
+      if (m) return t('{n} negative reviews in 7 days', { n: m[1] });
       m = part.match(/^(.+) down$/);
       if (m) return t('{x} down', { x: m[1] });
       return t(part);
@@ -34,6 +38,16 @@ export const HEALTH = {
   grey: { label: 'No data', short: 'No data', icon: '–' },
 };
 const ORDER = ['red', 'amber', 'green', 'grey'];
+
+// Where each signal is handled: clicking it opens that dashboard already filtered to the outlet.
+// (Z report has no dashboard yet.)
+const SIGNAL_LINK = {
+  devices: (o) => `/uptime?q=${encodeURIComponent(o.code)}`,
+  stock: (o) => `/grn?q=${encodeURIComponent(o.code)}`,
+  complaints: (o) => `/review?outlet=${encodeURIComponent(o.outlet_id)}`,
+};
+const OPEN_IN = { devices: 'Open in POS Uptime Monitor', stock: 'Open in GRN & Stock Chaser', complaints: 'Open in Review Watcher' };
+const linkFor = (key, o) => SIGNAL_LINK[key]?.(o) || null;
 
 const SIGNALS = [
   { key: 'devices', label: 'Devices' },
@@ -170,7 +184,7 @@ export default function HodPanel({ scoped = false }) {
           <p className="section-sub">
             {data ? t('Updated {time} · refreshes every minute', { time: clock(data.generated_at) }) : t('Loading…')}
             {' · '}
-            {t('Live: devices, stock count. Not connected yet: Z report, complaints.')}
+            {t('Live: devices, stock count, complaints. Not connected yet: Z report.')}
           </p>
         </div>
         <button type="button" className="ghost-button" onClick={load} disabled={loading}>
@@ -224,12 +238,25 @@ export default function HodPanel({ scoped = false }) {
                     {o.code} · {o.name}
                   </strong>
                   <span className="muted">
-                    {o.region === 'Unassigned' ? t('Unassigned') : o.region} ·{' '}
-                    {SIGNALS.filter((s) => ['red', 'amber'].includes(o.signals[s.key]?.status))
-                      .map((s) => (s.key === 'devices' ? signalText(o.signals[s.key].text) : `${t(s.label)}: ${signalText(o.signals[s.key].text)}`))
-                      .join(' · ')}
-                    {o.signals.devices.since ? ` · ${t('for {d}', { d: ago(o.signals.devices.since) })}` : ''}
+                    {o.region === 'Unassigned' ? t('Unassigned') : o.region}
                     {o.open === false ? ` · ${t('outlet closed now')}` : ''}
+                  </span>
+                  {/* Each problem links to the dashboard where it's handled */}
+                  <span className="att-issues">
+                    {SIGNALS.filter((s) => ['red', 'amber'].includes(o.signals[s.key]?.status)).map((s) => {
+                      const sig = o.signals[s.key];
+                      const text = s.key === 'devices' ? signalText(sig.text) : `${t(s.label)}: ${signalText(sig.text)}`;
+                      const since = sig.since ? ` · ${t(s.key === 'complaints' ? 'open for {d}' : 'for {d}', { d: ago(sig.since) })}` : '';
+                      const href = linkFor(s.key, o);
+                      return href ? (
+                        <a key={s.key} className={`att-link att-${sig.status}`} href={href} title={t(OPEN_IN[s.key])}>
+                          {text}
+                          {since} →
+                        </a>
+                      ) : (
+                        <span key={s.key} className={`att-link att-${sig.status} is-static`}>{text}{since}</span>
+                      );
+                    })}
                   </span>
                 </div>
               </li>
@@ -327,7 +354,13 @@ export default function HodPanel({ scoped = false }) {
                                   {sig.status === 'grey' ? (
                                     <span className="no-data" title={signalText(sig.text)}>—</span>
                                   ) : (
-                                    <StatusPill status={sig.status} text={sig.text} />
+                                    linkFor(s.key, o) ? (
+                                      <a className="pill-link" href={linkFor(s.key, o)} title={t(OPEN_IN[s.key])}>
+                                        <StatusPill status={sig.status} text={sig.text} />
+                                      </a>
+                                    ) : (
+                                      <StatusPill status={sig.status} text={sig.text} />
+                                    )
                                   )}
                                 </td>
                               );

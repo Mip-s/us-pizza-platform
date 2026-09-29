@@ -272,3 +272,13 @@ section + section { margin-top: 48px; }
 
 /* Language picker on the sign-in card */
 .login-lang { display: block; margin: 0 0 10px auto; }
+.att-link { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--blue); text-decoration: none; }
+.att-link:hover { text-decoration: underline; }
+.att-issues { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.att-issues .att-link { margin-top: 0; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: #f7f9fc; }
+.att-issues .att-red { color: #b42318; border-color: #f3c1bc; background: #fdf1f0; }
+.att-issues .att-amber { color: #9a6200; border-color: #f2d9a6; background: #fff8ea; }
+.att-issues .is-static { cursor: default; }
+.pill-link { text-decoration: none; display: inline-block; border-radius: 999px; }
+.pill-link:hover .pill { filter: brightness(0.95); text-decoration: underline; }
+.pill-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }

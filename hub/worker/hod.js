@@ -11,7 +11,7 @@
 //   devices    — POS/KDS/kiosk/ODS from the uptime monitor          (live)
 //   z_report   — end-of-day Z report submitted                      (not connected yet)
 //   stock      — GRN + daily stock count keyed into Codemax         (live, GRN & Stock Chaser)
-//   complaints — complaint spike from Review Watcher                (not connected yet)
+//   complaints — open review alerts + negative-review spike         (live, Review Watcher)
 //
 // Health: red = needs attention, amber = warning, green = fine, grey = no data.
 
@@ -98,6 +98,70 @@ export function deviceSignal(stations) {
 
 const NOT_CONNECTED = { status: 'grey', text: 'Not connected yet' };
 
+// Complaints per outlet, from Review Watcher (schema review_watcher), read with the hub's service key
+// (only for the outlets this user can see — the outlet list above comes from their own token).
+//   red   = an unresolved food-safety or low-rating (<=2★) review alert: resolve it in Review Watcher
+//   amber = an unresolved complaint alert, or a spike (SPIKE_NEGATIVE+ negative reviews in 7 days)
+//   green = reviews come in, nothing open
+//   grey  = no reviews for this outlet yet
+// Texts are English; the hub translates them (signalText in HodPanel.jsx) — keep the wording in sync.
+const SPIKE_NEGATIVE = 3;
+async function complaintSignals(env, outletIds, now) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY || !outletIds.length) return null;
+  const get = (path) =>
+    fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        'Accept-Profile': 'review_watcher',
+      },
+    });
+  const ids = `in.(${outletIds.join(',')})`;
+  const week = new Date(now - 7 * 24 * 60 * MIN).toISOString();
+  try {
+    const [aRes, rRes, seenRes] = await Promise.all([
+      get(`review_alerts?select=outlet_id,dispatched_at,reviews(rating,review_classifications(summary_reason))&status=neq.resolved&outlet_id=${ids}`),
+      get(`reviews?select=outlet_id,review_classifications(sentiment)&ingested_at=gte.${encodeURIComponent(week)}&outlet_id=${ids}&limit=5000`),
+      get(`weekly_outlet_trends?select=outlet_id&outlet_id=${ids}&limit=5000`),
+    ]);
+    if (!aRes.ok || !rRes.ok) return null;
+    const [alerts, recent] = await Promise.all([aRes.json(), rRes.json()]);
+    const seen = new Set((seenRes.ok ? await seenRes.json() : []).map((r) => r.outlet_id));
+    const one = (x) => (Array.isArray(x) ? x[0] : x) || null;
+
+    const by = {};
+    const at = (id) => (by[id] ||= { critical: 0, high: 0, warning: 0, oldest: null, negative: 0 });
+    for (const a of alerts) {
+      const r = one(a.reviews);
+      const why = one(r?.review_classifications)?.summary_reason || '';
+      const sev = /food-safety/.test(why) ? 'critical' : r?.rating != null && Number(r.rating) <= 2 ? 'high' : 'warning';
+      const o = at(a.outlet_id);
+      o[sev] += 1;
+      const t = Date.parse(a.dispatched_at);
+      if (t && (!o.oldest || t < o.oldest)) o.oldest = t;
+    }
+    for (const r of recent) {
+      seen.add(r.outlet_id);
+      if (one(r.review_classifications)?.sentiment === 'negative') at(r.outlet_id).negative += 1;
+    }
+
+    const out = {};
+    for (const id of outletIds) {
+      const o = by[id];
+      const open = o ? o.critical + o.high + o.warning : 0;
+      if (o?.critical) out[id] = { status: 'red', text: `Food-safety complaint · ${open} open`, since: o.oldest };
+      else if (o?.high) out[id] = { status: 'red', text: `Low-rating review · ${open} open`, since: o.oldest };
+      else if (open) out[id] = { status: 'amber', text: `Complaint · ${open} open`, since: o.oldest };
+      else if (o?.negative >= SPIKE_NEGATIVE) out[id] = { status: 'amber', text: `${o.negative} negative reviews in 7 days` };
+      else if (seen.has(id) || o) out[id] = { status: 'green', text: 'No open complaints' };
+      else out[id] = { status: 'grey', text: 'No reviews yet' };
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 // Stock signal per outlet, from the GRN & Stock Chaser (schema grn_chaser), read with the user's token.
 // Looks at the newest due day of each check (GRN, daily stock count) and shows the worst:
 //   red   = missing and the outlet is a repeat offender for that check
@@ -180,13 +244,16 @@ export async function handleHod(request, env) {
   const hoursBy = Object.fromEntries(hoursRows.results.map((r) => [r.outlet_id, r]));
 
   const now = Date.now();
-  const stock = await stockSignals(env, auth, now);
+  const [stock, complaints] = await Promise.all([
+    stockSignals(env, auth, now),
+    complaintSignals(env, outlets.map((o) => o.outlet_id), now),
+  ]);
   const rows = outlets.map((o) => {
     const signals = {
       devices: deviceSignal(stationsBy[o.outlet_id] || []),
       z_report: NOT_CONNECTED,
       stock: stock ? stock[o.outlet_id] || { status: 'grey', text: 'No Codemax data yet' } : NOT_CONNECTED,
-      complaints: NOT_CONNECTED,
+      complaints: complaints ? complaints[o.outlet_id] : NOT_CONNECTED,
     };
     const health = Object.values(signals).reduce((w, s) => (RANK[s.status] > RANK[w] ? s.status : w), 'grey');
     const reasons = Object.values(signals).filter((s) => s.status === 'red' || s.status === 'amber').map((s) => s.text);
