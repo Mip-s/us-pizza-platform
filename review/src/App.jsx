@@ -221,7 +221,7 @@ export default function App() {
     }
   };
   const pullDistance = usePullToRefresh(handleRefresh);
-  const signOut = () => supabase.auth.signOut();
+  const signOut = () => supabase.auth.signOut({ scope: 'local' }); // this device only
 
   // Opened from the HOD panel with #trends: scroll to Weekly trends once the data is there
   const hasData = Boolean(data);
