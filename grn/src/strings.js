@@ -1,6 +1,11 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Warehouse supplier (as printed in the GRN report)": "Pembekal gudang (seperti dalam laporan GRN)",
+  "GRN may be dated up to (days before the DO)": "GRN boleh bertarikh sehingga (hari sebelum DO)",
+  "Counts as late up to (days after the DO)": "Dikira lewat sehingga (hari selepas DO)",
+  "Rules saved. The last 7 days were re-checked.": "Peraturan disimpan. 7 hari terakhir telah disemak semula.",
+  "Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late, none = missing (chased from the next morning).": "Setiap pesanan penghantaran yang dihantar perlu GRN daripada pembekal ini di outlet yang sama: pada atau sebelum hari penghantaran = tepat masa, dalam tempoh lewat = lewat, tiada = tiada (diperingatkan mulai pagi esoknya).",
   "Choose .xlsx…": "Pilih .xlsx…",
   "Deliveries from the warehouse are checked against the GRNs the outlets keyed in. Export both for the same period (e.g. this month so far) and upload them together.": "Penghantaran dari gudang disemak dengan GRN yang dimasukkan oleh outlet. Eksport kedua-duanya untuk tempoh yang sama (cth. bulan ini setakat ini) dan muat naik bersama.",
   "Delivery Order Listing": "Delivery Order Listing",
@@ -227,6 +232,11 @@ const ms = {
 };
 
 const zh = {
+  "Warehouse supplier (as printed in the GRN report)": "仓库供应商（与 GRN 报表中一致）",
+  "GRN may be dated up to (days before the DO)": "GRN 日期最多可早于送货单（天）",
+  "Counts as late up to (days after the DO)": "送货单后几天内算迟交（天）",
+  "Rules saved. The last 7 days were re-checked.": "规则已保存。已重新核对最近 7 天。",
+  "Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late, none = missing (chased from the next morning).": "每张已发货的送货单都需要该门店录入此供应商的 GRN：送货当天或之前 = 准时，在迟交期限内 = 迟交，没有 = 缺失（从第二天早上开始催促）。",
   "Choose .xlsx…": "选择 .xlsx…",
   "Deliveries from the warehouse are checked against the GRNs the outlets keyed in. Export both for the same period (e.g. this month so far) and upload them together.": "仓库的送货会与门店录入的 GRN 进行核对。请导出同一时段的两份报表（例如本月至今）并一起上传。",
   "Delivery Order Listing": "Delivery Order Listing（送货单清单）",
@@ -449,6 +459,11 @@ const zh = {
 };
 
 const my = {
+  "Warehouse supplier (as printed in the GRN report)": "ဂိုဒေါင် ပေးသွင်းသူ (GRN အစီရင်ခံစာတွင် ပါသည့်အတိုင်း)",
+  "GRN may be dated up to (days before the DO)": "GRN ရက်စွဲ DO မတိုင်မီ (ရက်) အထိ ရနိုင်သည်",
+  "Counts as late up to (days after the DO)": "DO ပြီးနောက် (ရက်) အထိ နောက်ကျဟု သတ်မှတ်သည်",
+  "Rules saved. The last 7 days were re-checked.": "စည်းမျဉ်းများ သိမ်းပြီး။ နောက်ဆုံး ၇ ရက်ကို ပြန်စစ်ပြီးပါပြီ။",
+  "Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late, none = missing (chased from the next morning).": "ပို့ပြီးသော DO တိုင်းအတွက် ဆိုင်တွင် ဤပေးသွင်းသူ၏ GRN လိုအပ်သည်- ပို့သည့်နေ့ သို့မဟုတ် မတိုင်မီ = အချိန်မီ၊ နောက်ကျကာလအတွင်း = နောက်ကျ၊ မရှိ = မရှိ (နောက်တစ်နေ့ နံနက်မှစ၍ သတိပေးသည်)။",
   "Choose .xlsx…": ".xlsx ရွေးပါ…",
   "Deliveries from the warehouse are checked against the GRNs the outlets keyed in. Export both for the same period (e.g. this month so far) and upload them together.": "ဂိုဒေါင်မှ ပို့ဆောင်မှုများကို ဆိုင်များ ထည့်သွင်းထားသော GRN များနှင့် တိုက်စစ်ပါသည်။ ကာလတူ (ဥပမာ ယခုလအထိ) အတွက် နှစ်ခုလုံးကို ထုတ်ယူပြီး အတူတင်ပါ။",
   "Delivery Order Listing": "Delivery Order Listing",

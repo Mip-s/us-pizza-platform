@@ -521,8 +521,13 @@ function OpsSettings({ rule, label, onSaved }) {
     due_time: rule.due_time.slice(0, 5), due_offset_days: rule.due_offset_days, repeat_threshold: rule.repeat_threshold,
     repeat_window_days: rule.repeat_window_days, escalate_after_hours: rule.escalate_after_hours,
     ...(rule.frequency === 'window' ? { window_start: (rule.window_start || '00:00').slice(0, 5) } : {}),
+    // GRN: matched to delivery orders by outlet + day (the GRN report has dates only, no times)
+    ...(rule.frequency === 'per_delivery'
+      ? { grn_supplier: rule.grn_supplier || 'MY US FOOD SDN BHD', match_before_days: rule.match_before_days ?? 1, match_after_days: rule.match_after_days ?? 3 }
+      : {}),
   });
   const isWindow = rule.frequency === 'window';
+  const isGrn = rule.frequency === 'per_delivery';
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [run, setRun] = useState('');
@@ -534,7 +539,7 @@ function OpsSettings({ rule, label, onSaved }) {
     try {
       // A window that ends at or before it starts runs past midnight (close count 22:00–03:00)
       await saveRule(rule.submission_type, isWindow ? { ...v, due_offset_days: v.due_time <= v.window_start ? 1 : 0 } : v);
-      await onSaved(t('Rules saved. New due times apply to days not checked yet.'));
+      await onSaved(isGrn ? t('Rules saved. The last 7 days were re-checked.') : t('Rules saved. New due times apply to days not checked yet.'));
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -560,7 +565,19 @@ function OpsSettings({ rule, label, onSaved }) {
       {run && <p className="muted small">{run}</p>}
       <form onSubmit={save}>
         <div className="form-grid form-grid-3">
-          {isWindow ? (
+          {isGrn ? (
+            <>
+              <label className="field field-wide"><span>{t('Warehouse supplier (as printed in the GRN report)')}</span>
+                <input value={v.grn_supplier} onChange={set('grn_supplier')} required maxLength={120} />
+              </label>
+              <label className="field"><span>{t('GRN may be dated up to (days before the DO)')}</span>
+                <input type="number" min="0" max="7" value={v.match_before_days} onChange={set('match_before_days')} required />
+              </label>
+              <label className="field"><span>{t('Counts as late up to (days after the DO)')}</span>
+                <input type="number" min="0" max="14" value={v.match_after_days} onChange={set('match_after_days')} required />
+              </label>
+            </>
+          ) : isWindow ? (
             <>
               <label className="field"><span>{t('Window from (MYT)')}</span><input type="time" value={v.window_start} onChange={set('window_start')} required /></label>
               <label className="field"><span>{t('Window to (MYT)')}</span><input type="time" value={v.due_time} onChange={set('due_time')} required /></label>
@@ -582,6 +599,11 @@ function OpsSettings({ rule, label, onSaved }) {
         {err && <div className="error small">{err}</div>}
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Saving…') : t('Save rules')}</button>
       </form>
+      {isGrn && (
+        <p className="muted small rules-note">
+          {t('Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late, none = missing (chased from the next morning).')}
+        </p>
+      )}
       <p className="muted small rules-note">{t('Message wording in each language is in Supabase:')} <code>grn_chaser.message_templates</code>.</p>
     </section>
   );

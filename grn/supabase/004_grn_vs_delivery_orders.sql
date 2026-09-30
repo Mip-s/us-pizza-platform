@@ -194,3 +194,14 @@ begin
      order by c.business_date;
 end $$;
 
+
+-- saving the GRN rules on the board (supplier, match window) re-checks the last 7 days straight away
+create or replace function grn_chaser.after_rules_change() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform grn_chaser.run_compliance(null, null);
+  return null;
+end $$;
+drop trigger if exists rules_recheck on grn_chaser.rules;
+create trigger rules_recheck after update on grn_chaser.rules
+  for each statement execute function grn_chaser.after_rules_change();
