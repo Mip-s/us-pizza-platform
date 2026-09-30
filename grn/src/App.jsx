@@ -414,8 +414,8 @@ export default function App() {
                     {chases.slice(0, 100).map((m) => (
                       <tr key={m.id}>
                         <td className="nowrap">{dmhm(m.sent_at)}</td>
-                        <td className="nowrap">{outletBy[m.outlet_id]?.code}</td>
-                        <td>{m.level === 'escalation' ? <span className="tag-offender">{t('Escalation')}</span> : t('Chase')}</td>
+                        <td className="nowrap">{m.outlet_id ? outletBy[m.outlet_id]?.code : t('All their outlets')}</td>
+                        <td>{m.level === 'escalation' ? <span className="tag-offender">{t('Escalation')}</span> : m.level === 'summary' ? t('Summary') : t('Chase')}</td>
                         <td className="nowrap">{ROLE[m.recipient_role] ? t(ROLE[m.recipient_role]) : m.recipient_role || '–'} · {LANGUAGE_NAMES[m.language]}</td>
                         <td className="msg"><strong>{m.title}</strong><div className="muted small">{m.body}</div></td>
                         <td>{m.delivered ? <span className="ok-text">{t('Yes')}</span> : <span className="late-text" title={m.error || ''}>{t('No')}{m.error ? ` — ${m.error}` : ''}</span>}</td>
@@ -578,7 +578,6 @@ function MissingRow({ c, outlet, b, canExcuse, onExcused, uploadLimit }) {
 function OpsSettings({ rule, onSaved }) {
   // GRN: each shipped DO is matched to a warehouse GRN at the same outlet by day (the GRN report has dates only)
   const [v, setV] = useState({
-    grn_supplier: rule.grn_supplier || 'MY US FOOD SDN BHD',
     match_before_days: rule.match_before_days ?? 1,
     match_after_days: rule.match_after_days ?? 3,
     missing_after_uploads: rule.missing_after_uploads ?? 3,
@@ -609,9 +608,6 @@ function OpsSettings({ rule, onSaved }) {
       </div>
       <form onSubmit={save}>
         <div className="form-grid form-grid-3">
-          <label className="field field-wide"><span>{t('Warehouse supplier (as printed in the GRN report)')}</span>
-            <input value={v.grn_supplier} onChange={set('grn_supplier')} required maxLength={120} />
-          </label>
           <label className="field"><span>{t('GRN may be dated up to (days before the DO)')}</span>
             <input type="number" min="0" max="7" value={v.match_before_days} onChange={set('match_before_days')} required />
           </label>
@@ -629,7 +625,7 @@ function OpsSettings({ rule, onSaved }) {
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Saving…') : t('Save rules')}</button>
       </form>
       <p className="muted small rules-note">
-        {t('Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late.')}
+        {t('Each shipped delivery order needs a GRN from its supplier at the same outlet: on or before the delivery day = on time, within the late window = late. The supplier for each delivery source (warehouse, central kitchen…) is set in Supabase: grn_chaser.delivery_sources.')}
       </p>
       <p className="muted small rules-note">
         {t('No GRN yet = "not keyed yet": each day a GRN report is uploaded, the outlet manager gets one reminder. Still no GRN after that many upload days = missing (last reminder); a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are not chased.')}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, compose, pickLanguage, fill, MAX_CHASES, decideGrn } from '../worker/rules.js';
+import { decide, compose, pickLanguage, fill, MAX_CHASES, decideGrn, buildSummary } from '../worker/rules.js';
 
 const H = 3600e3;
 const at = (s) => Date.parse(s); // times written in MYT (+08:00)
@@ -89,4 +89,18 @@ test('GRN: one reminder per upload day, missing after N upload days, repeat offe
   assert.deepEqual(decide(g({ status: 'on_time' }), rep, grnRule, now), { chase: false, escalate: false });
   assert.deepEqual(decide(g({ business_date: '2026-09-20', status: 'missing', uploads_seen: 1 }), rep, grnRule, now), { chase: false, escalate: false }); // stale backlog
   assert.equal(typeof decideGrn, 'function');
+});
+
+test('Area manager summary: their outlets only, missing listed with dates, nothing to report -> null', () => {
+  const outlets = [{ outlet_id: 'a', code: '041' }, { outlet_id: 'b', code: '008' }, { outlet_id: 'c', code: '007' }];
+  const checks = [
+    { outlet_id: 'a', business_date: '2026-09-29', status: 'missing', uploads_seen: 3 },
+    { outlet_id: 'b', business_date: '2026-09-28', status: 'missing', uploads_seen: 3 },
+    { outlet_id: 'b', business_date: '2026-09-30', status: 'pending', uploads_seen: 1 },
+    { outlet_id: 'c', business_date: '2026-09-30', status: 'pending', uploads_seen: 0 }, // no upload since: not counted
+    { outlet_id: 'zzz', business_date: '2026-09-29', status: 'missing', uploads_seen: 3 }, // someone else's outlet
+  ];
+  assert.deepEqual(buildSummary(outlets, checks, new Set(['c'])), { missing: '008 (28/9), 041 (29/9)', pending: '1', offenders: '007' });
+  assert.equal(buildSummary(outlets, [], new Set()), null);
+  assert.deepEqual(buildSummary(outlets, [], new Set(['a'])), { missing: '–', pending: '–', offenders: '041' });
 });

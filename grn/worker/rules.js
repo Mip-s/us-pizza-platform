@@ -109,3 +109,23 @@ export function decideGrn(check, offender, rule, now = Date.now()) {
   const escalate = check.status === 'missing' && !check.escalated_at && repeat;
   return { chase, escalate };
 }
+
+/**
+ * Area manager summary (one push per upload day, covers all their outlets). Pure: tested in test/rules.test.mjs.
+ * outlets: [{ outlet_id, code }] of this area manager · checks: open GRN checks ({ outlet_id, business_date, status,
+ * uploads_seen }) of the last STALE_DAYS days · offenders: Set of repeat-offender outlet ids.
+ * -> null when there is nothing to report, else { missing, pending, offenders } as display strings ('–' = none).
+ */
+export function buildSummary(outlets, checks, offenders, max = 6) {
+  const codeOf = Object.fromEntries(outlets.map((o) => [o.outlet_id, o.code]));
+  const mine = checks.filter((c) => codeOf[c.outlet_id]);
+  const missing = mine
+    .filter((c) => c.status === 'missing')
+    .sort((a, b) => a.business_date.localeCompare(b.business_date) || codeOf[a.outlet_id].localeCompare(codeOf[b.outlet_id]))
+    .map((c) => `${codeOf[c.outlet_id]} (${shortDate(c.business_date)})`);
+  const pending = mine.filter((c) => c.status === 'pending' && c.uploads_seen > 0).length;
+  const off = outlets.filter((o) => offenders.has(o.outlet_id)).map((o) => o.code).sort();
+  if (!missing.length && !pending && !off.length) return null;
+  const list = (xs) => (xs.length ? xs.slice(0, max).join(', ') + (xs.length > max ? ` +${xs.length - max}` : '') : '–');
+  return { missing: list(missing), pending: String(pending || '–'), offenders: list(off) };
+}

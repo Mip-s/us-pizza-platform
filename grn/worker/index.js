@@ -12,7 +12,7 @@
 //   POST /api/import   upload a Codemax export (parsed in the page) — operations team only
 //   everything else    the compliance board (./dist) — reads Supabase directly with the user's login (RLS)
 
-import { runChaser } from './chase.js';
+import { runChaser, sendSummaries } from './chase.js';
 import { handleImport, HttpError } from './import.js';
 
 const json = (obj, status = 200) =>
@@ -45,9 +45,16 @@ export default {
       if (pathname === '/api/health') return json({ ok: true });
       if (pathname === '/api/run' && request.method === 'POST') {
         if (!(await opsUser(request, env))) return json({ error: 'operations team only' }, 403);
+        // Run after an upload ("Upload and chase"): reminders + escalations, then the area managers' daily summary
         const r = await runChaser(env);
-        console.log('manual run:', JSON.stringify(r));
-        return json({ ok: true, ...r });
+        let s = { summaries: 0, summaries_delivered: 0 };
+        try {
+          s = await sendSummaries(env);
+        } catch (err) {
+          console.error('summaries failed:', err.stack || err.message);
+        }
+        console.log('run after upload:', JSON.stringify({ ...r, ...s }));
+        return json({ ok: true, ...r, ...s });
       }
       if (pathname === '/api/import' && request.method === 'POST') {
         const user = await opsUser(request, env);

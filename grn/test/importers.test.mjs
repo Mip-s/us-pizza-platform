@@ -53,7 +53,8 @@ test('Delivery order listing: one delivery per DO to an outlet, internal transfe
   assert.equal(r.stats.dupes, 0);
   assert.deepEqual(r.stats.statuses, { SHIPPED: 2, CONFIRMED: 1 });
   const d = r.deliveries.find((x) => x.do_no === 'DO-05135');
-  assert.deepEqual([d.branch_code, d.delivery_date, d.item_count, d.total_cost, d.raw.customer_po], ['MY-005', '2026-09-01', 2, 630, 'PO/26/0007920']);
+  assert.deepEqual([d.branch_code, d.delivery_date, d.item_count, d.total_cost, d.raw.customer_po, d.source], ['MY-005', '2026-09-01', 2, 630, 'PO/26/0007920', 'PKT-KL']);
+  assert.deepEqual(r.stats.sources, { 'PKT-KL': 3 });
   assert.equal(r.deliveries.find((x) => x.do_no === 'DO-05701').delivery_date, '2026-09-28');
   assert.deepEqual(r.branches.map((b) => b.code).sort(), ['MY-005', 'MY-070', 'MY-081A']);
 });
@@ -103,20 +104,11 @@ test('timestamps: 12 AM / 12 PM', () => {
   assert.equal(stamp('29/09/2026 02:36:00 PM').iso, '2026-09-29T14:36:00+08:00');
 });
 
-test('Duplicate rows in an export are ignored (no doubled lines / value), header pasted twice is skipped', () => {
+test('Identical lines are kept (same item keyed twice on one GRN), a header pasted twice is skipped', () => {
   const line1 = grnRow('01/09/2026', 'GRN/1', 'PO-1', 'NO', '01/09/2026', 'MY-070');
-  const line2 = grnRow('01/09/2026', 'GRN/1', 'PO-1', 'NO', '01/09/2026', 'MY-070', 3);
-  const rows = [GRN_HEAD, line1, line2, [...line1], GRN_HEAD, [...line1], [...line2]];
+  const rows = [GRN_HEAD, line1, [...line1], GRN_HEAD, grnRow('02/09/2026', 'GRN/2', 'PO-2', 'NO', '02/09/2026', 'MY-070')];
   const r = parseGrn(rows);
-  assert.equal(r.stats.rows, 2);
-  assert.equal(r.stats.dupes, 3);
-  assert.equal(r.submissions.length, 1);
-  assert.equal(r.submissions[0].item_count, 2);
-  assert.equal(r.submissions[0].total_value, 50);
-
-  const S = 'Bangi Shoplot [RM]';
-  const a = mv('02/09/2026 09:05:00 AM', S, '(STOCK TAKE) ST-1');
-  const m = parseMovement([MV_HEAD, a, [...a], [...a]], ['STOCK TAKE']);
-  assert.equal(m.stats.dupes, 2);
-  assert.equal(m.submissions[0].item_count, 1);
+  assert.equal(r.stats.rows, 3);
+  assert.equal(r.submissions.length, 2);
+  assert.equal(r.submissions.find((x) => x.codemax_ref === 'GRN/1').item_count, 2);
 });

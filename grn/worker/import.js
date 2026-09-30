@@ -77,6 +77,13 @@ export async function handleImport(body, user, env) {
   const uniq = (rows, key) => [...new Map(rows.map((r) => [key(r), r])).values()];
   const subRows = uniq(withOutlet(submissions), (r) => `${r.outlet_id}|${r.submission_type}|${r.codemax_ref}`);
   const delRows = uniq(withOutlet(deliveries), (r) => r.do_no);
+  // Delivery sources with no GRN supplier set (grn_chaser.delivery_sources) are matched against rules.grn_supplier
+  let unknownSources = [];
+  const srcs = [...new Set(delRows.map((r) => r.source).filter(Boolean))];
+  if (srcs.length) {
+    const known = new Set((await db.get('delivery_sources?select=source')).map((r) => r.source));
+    unknownSources = srcs.filter((x) => !known.has(x));
+  }
 
   const [batch] = await db.insertReturning('import_batches', [{
     source: `codemax:${body.kind}`,
@@ -105,6 +112,7 @@ export async function handleImport(body, user, env) {
     deliveries: delRows.length,
     linked: learntRows.length,
     unmatched: [...unmatched],
+    unknown_sources: unknownSources,
   };
 }
 

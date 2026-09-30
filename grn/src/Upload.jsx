@@ -10,7 +10,7 @@ import { t } from './i18n.js';
 // The files are read here in the browser; only the rows we need are sent to the Worker (worker/import.js).
 // Delivery orders are sent first, then GRNs, so the last re-check sees both.
 const SLOTS = [
-  { kind: 'do', title: 'Delivery Order Listing', hint: 'Report Center → Delivery Order → Delivery Order Listing (By Delivery Date)' },
+  { kind: 'do', title: 'Delivery Order Listing', hint: 'Report Center → Delivery Order → Delivery Order Listing (By Delivery Date) — one file per source (warehouse, kitchen…) is fine' },
   { kind: 'grn', title: 'GRN Report Summary', hint: 'Report Center → GRN → GRN Report Summary (one file per company is fine)' },
 ];
 const PARSE = { do: parseDeliveryOrders, grn: parseGrn };
@@ -106,6 +106,7 @@ export default function Upload({ onImported }) {
     try {
       const r = await runNow();
       msg = `${msg} ${t('Chased {chased} outlets, escalated {escalated} · {delivered}/{messages} messages reached a phone.', r)}`;
+      if (r.summaries) msg = `${msg} ${t('Summary sent to {n} area managers.', { n: r.summaries })}`;
     } catch (err) {
       msg = `${msg} ${t("Chasing didn't run: {error} — it runs again within 30 minutes.", { error: err.message })}`;
     }
@@ -150,13 +151,11 @@ export default function Upload({ onImported }) {
                       )}
                     </div>
                     {f.error && <div className={f.skipped ? 'muted small' : 'error small'}>{f.error}</div>}
-                    {!f.error && f.result?.stats?.dupes > 0 && (
-                      <div className="small late-text">{t('{n} repeated rows in this file ignored.', { n: f.result.stats.dupes })}</div>
-                    )}
                     {!f.error && kind === 'do' && (
                       <div className="small">
                         {t('{n} delivery orders to {outlets} outlets', { n: f.result.stats.deliveries, outlets: f.result.branches.length })}
                         {f.result.stats.internal > 0 && <span className="muted"> · {t('{n} warehouse ↔ kitchen transfers skipped', { n: f.result.stats.internal })}</span>}
+                        <div className="muted">{t('From')}: {Object.entries(f.result.stats.sources || {}).map(([src, c]) => `${src} ${c}`).join(' · ')}</div>
                         <div className="muted">
                           {Object.entries(f.result.stats.statuses).map(([st, c]) => `${st} ${c}`).join(' · ')}
                           {' — '}{t('only shipped orders need a GRN')}
@@ -169,6 +168,11 @@ export default function Upload({ onImported }) {
                     {f.done && (
                       <div className="small ok-text">
                         {t('Uploaded: {n} rows for {outlets} outlets.', { n: f.done.submissions + f.done.deliveries, outlets: f.done.outlets })}
+                        {f.done.unknown_sources?.length > 0 && (
+                          <div className="late-text">
+                            {t('No GRN supplier set for {list} — matched against the default supplier. Set it in Supabase: grn_chaser.delivery_sources.', { list: f.done.unknown_sources.join(', ') })}
+                          </div>
+                        )}
                         {f.done.unmatched?.length > 0 && (
                           <span className="muted"> {t('Not on the hub (skipped): {list}', { list: f.done.unmatched.join(', ') })}</span>
                         )}

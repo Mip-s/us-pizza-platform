@@ -17,6 +17,16 @@
 > GRN day used once. GRN on / before the delivery day = on time, after = late, none = missing (DO numbers named).
 > Checked against September 2026: 245 outlet-days at 55 outlets → 167 on time, 30 late, 48 missing.
 >
+> **Several delivery sources (30/9).** Upload one DO listing per source (warehouse PKT-KL, central kitchen CK-KL, any
+> other Codemax branch). Each delivery keeps its source (`deliveries.source` = the listing's *Branch Code*);
+> `grn_chaser.delivery_sources` maps a source to the supplier name its GRNs carry (PKT-KL and CK-KL -> MY US FOOD SDN BHD).
+> Each source of an outlet-day needs its own GRN. A source not in that table is matched against `rules.grn_supplier`,
+> and the upload says so — add a row for it in Supabase.
+>
+> **Chasing (30/9)** follows the uploads: one reminder to the outlet manager per upload day while "not keyed yet",
+> missing after 3 upload days (repeat offenders escalated to the area manager + HOD), and each area manager gets one
+> summary push a day after the upload. Repeat offender = 3+ missing, or 50%+ of its deliveries missing (min 2), in 14 days.
+>
 > Stock counts (Stock Movement Details) are paused; their parser stays in `src/importers.js`.
 
 

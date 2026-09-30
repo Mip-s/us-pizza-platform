@@ -53,15 +53,14 @@ const addDays = (date, n) => {
 export const storageBranchName = (storage) => clean(storage).replace(/\s*\[[^\]]*\]\s*$/, '');
 
 // Find the header row (the report title sits above it in some exports) -> { header, body, title, dupes }
-// Rows that repeat an earlier row cell for cell (copy-paste, a report exported twice into one sheet) are dropped,
-// so they can't double a GRN's lines / value or a count's item total. `dupes` = how many were dropped.
-const cellKey = (c) => (c instanceof Date ? c.toISOString() : clean(c));
+// Identical lines are KEPT: Codemax reports have no line number, so the same item keyed twice on one GRN prints as two
+// identical lines (both real). Repeats that matter — the same GRN / DO in two files or two uploads — are removed by
+// GRN No / DO No (the database keys). A header printed again (a sheet pasted twice) is skipped.
 function table(rows, mustHave) {
   const i = rows.findIndex((r) => mustHave.every((h) => r.some((c) => clean(c) === h)));
   if (i < 0) return null;
   const header = rows[i].map(clean);
-  const seen = new Set();
-  let dupes = 0;
+  const dupes = 0;
   const body = [];
   for (const r of rows.slice(i + 1)) {
     if (!r.some((c) => clean(c))) continue;
@@ -72,12 +71,6 @@ function table(rows, mustHave) {
       continue;
     }
     if (header.every((h, j) => !h || clean(r[j]) === h)) continue; // header printed again (sheet pasted twice)
-    const key = JSON.stringify(header.map((_, j) => cellKey(r[j])));
-    if (seen.has(key)) {
-      dupes += 1;
-      continue;
-    }
-    seen.add(key);
     body.push(Object.fromEntries(header.map((h, j) => [h, r[j]])));
   }
   return { header, body, dupes, title: i > 0 ? clean(rows[0].find((c) => clean(c))) : '' };
@@ -139,6 +132,7 @@ export function parseDeliveryOrders(rows) {
     branch_code: d.branch_code,
     delivery_date: d.delivery_date,
     status: d.status,
+    source: d.from || null, // issuing Codemax branch (PKT-KL warehouse, CK-KL kitchen…) -> its GRN supplier
     item_count: d.lines,
     total_cost: Math.round(d.total * 100) / 100,
     raw: { from: d.from, branch_name: d.branch_name, customer_po: d.po_no },
@@ -155,7 +149,7 @@ export function parseDeliveryOrders(rows) {
     storages: [],
     deliveries,
     submissions: [],
-    stats: { rows: t.body.length, dupes: t.dupes, deliveries: deliveries.length, internal, statuses },
+    stats: { rows: t.body.length, dupes: t.dupes, deliveries: deliveries.length, internal, statuses, sources: countBy(list, (d) => d.from || '(blank)') },
   };
 }
 
@@ -325,6 +319,12 @@ export function parseBalance(rows) {
     submissions: [],
     stats: { rows: t.body.length, dupes: t.dupes },
   };
+}
+
+function countBy(list, key) {
+  const m = {};
+  for (const x of list) m[key(x)] = (m[key(x)] || 0) + 1;
+  return m;
 }
 
 function uniqueBranches(pairs) {

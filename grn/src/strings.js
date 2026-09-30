@@ -1,6 +1,13 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Summary": "Ringkasan",
+  "All their outlets": "Semua outlet mereka",
+  "Summary sent to {n} area managers.": "Ringkasan dihantar kepada {n} pengurus kawasan.",
+  "From": "Dari",
+  "No GRN supplier set for {list} — matched against the default supplier. Set it in Supabase: grn_chaser.delivery_sources.": "Tiada pembekal GRN ditetapkan untuk {list} — dipadankan dengan pembekal lalai. Tetapkan dalam Supabase: grn_chaser.delivery_sources.",
+  "Report Center → Delivery Order → Delivery Order Listing (By Delivery Date) — one file per source (warehouse, kitchen…) is fine": "Report Center → Delivery Order → Delivery Order Listing (By Delivery Date) — satu fail bagi setiap sumber (gudang, dapur…) pun boleh",
+  "Each shipped delivery order needs a GRN from its supplier at the same outlet: on or before the delivery day = on time, within the late window = late. The supplier for each delivery source (warehouse, central kitchen…) is set in Supabase: grn_chaser.delivery_sources.": "Setiap pesanan penghantaran yang dihantar perlu GRN daripada pembekalnya di outlet yang sama: pada atau sebelum hari penghantaran = tepat masa, dalam tempoh lewat = lewat. Pembekal bagi setiap sumber penghantaran (gudang, dapur pusat…) ditetapkan dalam Supabase: grn_chaser.delivery_sources.",
   "Rules saved. Every day on the board (last 35 days) was re-checked.": "Peraturan disimpan. Setiap hari di papan (35 hari terakhir) telah disemak semula.",
   "Your last {n} days": "{n} hari terakhir anda",
   "Last {n} days": "{n} hari terakhir",
@@ -282,6 +289,13 @@ const ms = {
 };
 
 const zh = {
+  "Summary": "汇总",
+  "All their outlets": "其所有门店",
+  "Summary sent to {n} area managers.": "已向 {n} 位区域经理发送汇总。",
+  "From": "来源",
+  "No GRN supplier set for {list} — matched against the default supplier. Set it in Supabase: grn_chaser.delivery_sources.": "{list} 未设置 GRN 供应商 — 已按默认供应商匹配。请在 Supabase 中设置：grn_chaser.delivery_sources。",
+  "Report Center → Delivery Order → Delivery Order Listing (By Delivery Date) — one file per source (warehouse, kitchen…) is fine": "Report Center → Delivery Order → Delivery Order Listing (By Delivery Date) — 每个来源（仓库、中央厨房…）一个文件也可以",
+  "Each shipped delivery order needs a GRN from its supplier at the same outlet: on or before the delivery day = on time, within the late window = late. The supplier for each delivery source (warehouse, central kitchen…) is set in Supabase: grn_chaser.delivery_sources.": "每张已发货的送货单都需要该门店录入其供应商的 GRN：送货当天或之前 = 准时，在迟交期限内 = 迟交。每个送货来源（仓库、中央厨房…）的供应商在 Supabase 中设置：grn_chaser.delivery_sources。",
   "Rules saved. Every day on the board (last 35 days) was re-checked.": "规则已保存。看板上的每一天（最近 35 天）都已重新核对。",
   "Your last {n} days": "您最近 {n} 天",
   "Last {n} days": "最近 {n} 天",
@@ -559,6 +573,13 @@ const zh = {
 };
 
 const my = {
+  "Summary": "အကျဉ်းချုပ်",
+  "All their outlets": "၎င်းတို့၏ ဆိုင်အားလုံး",
+  "Summary sent to {n} area managers.": "ဒေသမန်နေဂျာ {n} ဦးထံ အကျဉ်းချုပ် ပို့ပြီး။",
+  "From": "မှ",
+  "No GRN supplier set for {list} — matched against the default supplier. Set it in Supabase: grn_chaser.delivery_sources.": "{list} အတွက် GRN ပေးသွင်းသူ မသတ်မှတ်ရသေး — မူလ ပေးသွင်းသူဖြင့် တိုက်စစ်ထားသည်။ Supabase တွင် သတ်မှတ်ပါ- grn_chaser.delivery_sources။",
+  "Report Center → Delivery Order → Delivery Order Listing (By Delivery Date) — one file per source (warehouse, kitchen…) is fine": "Report Center → Delivery Order → Delivery Order Listing (By Delivery Date) — ရင်းမြစ်တစ်ခုလျှင် ဖိုင်တစ်ခု (ဂိုဒေါင်၊ မီးဖိုချောင်…) ရပါသည်",
+  "Each shipped delivery order needs a GRN from its supplier at the same outlet: on or before the delivery day = on time, within the late window = late. The supplier for each delivery source (warehouse, central kitchen…) is set in Supabase: grn_chaser.delivery_sources.": "ပို့ပြီးသော DO တိုင်းအတွက် ဆိုင်တွင် ၎င်း၏ ပေးသွင်းသူ GRN လိုအပ်သည်- ပို့သည့်နေ့ သို့မဟုတ် မတိုင်မီ = အချိန်မီ၊ နောက်ကျကာလအတွင်း = နောက်ကျ။ ပို့ဆောင်ရင်းမြစ်တစ်ခုစီ၏ ပေးသွင်းသူကို Supabase တွင် သတ်မှတ်သည်- grn_chaser.delivery_sources။",
   "Rules saved. Every day on the board (last 35 days) was re-checked.": "စည်းမျဉ်းများ သိမ်းပြီး။ ဘုတ်ပေါ်ရှိ ရက်တိုင်း (နောက်ဆုံး ၃၅ ရက်) ကို ပြန်စစ်ပြီးပါပြီ။",
   "Your last {n} days": "သင်၏ နောက်ဆုံး {n} ရက်",
   "Last {n} days": "နောက်ဆုံး {n} ရက်",

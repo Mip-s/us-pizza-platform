@@ -3,7 +3,7 @@
 
 import { sb, sbPublic } from './supabase.js';
 import { pushToUser } from './push.js';
-import { decide, compose, pickLanguage, localDate, STALE_DAYS, MAX_CHASES } from './rules.js';
+import { decide, compose, pickLanguage, localDate, STALE_DAYS, MAX_CHASES, buildSummary, fill, shortDate } from './rules.js';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -131,4 +131,59 @@ async function missHistory(db, c, off) {
       `&status=eq.missing&business_date=gte.${from}&business_date=lte.${c.business_date}&order=business_date`
   );
   return rows.map((r) => r.business_date);
+}
+
+// Area manager summary: after an upload (not the 30-min timer), each area manager gets ONE push a day about their
+// outlets — missing GRNs, how many are not keyed yet, repeat offenders. Nothing to report -> nothing sent.
+export async function sendSummaries(env, now = Date.now(), { send = pushToUser } = {}) {
+  const db = sb(env);
+  const pub = sbPublic(env);
+  const today = localDate(now);
+  const dayStart = new Date(Date.parse(`${today}T00:00:00+08:00`)).toISOString();
+  const since = localDate(now - STALE_DAYS * DAY);
+  const [ams, outlets, checks, board, templates, sent] = await Promise.all([
+    pub.get('area_managers?select=id,user_id'),
+    pub.get('outlets?select=outlet_id,code,area_manager_id&area_manager_id=not.is.null'),
+    db.get(`compliance_checks?select=outlet_id,business_date,status,uploads_seen&submission_type=eq.grn&status=in.(pending,missing)&business_date=gte.${since}`),
+    db.get('outlet_compliance?select=outlet_id&submission_type=eq.grn&is_repeat_offender=is.true'),
+    db.get('message_templates?select=*&template_key=eq.summary'),
+    db.get(`chase_log?select=recipient_user_id&level=eq.summary&sent_at=gte.${encodeURIComponent(dayStart)}`),
+  ]);
+  const result = { summaries: 0, summaries_delivered: 0 };
+  if (!ams.length) return result;
+  const offenders = new Set(board.map((b) => b.outlet_id));
+  const already = new Set(sent.map((r) => r.recipient_user_id));
+  const tpl = Object.fromEntries(templates.map((t) => [t.language, t]));
+  const userIds = [...new Set(ams.map((a) => a.user_id))];
+  const profiles = await pub.get(`profiles?select=user_id,role,preferred_language&user_id=in.(${userIds.join(',')})`);
+  const profileBy = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
+  const logRows = [];
+  for (const am of ams) {
+    if (already.has(am.user_id)) continue; // once a day
+    const mine = outlets.filter((o) => o.area_manager_id === am.id);
+    const s = buildSummary(mine, checks, offenders);
+    if (!s) continue;
+    const p = profileBy[am.user_id];
+    const lang = pickLanguage(p?.preferred_language, null);
+    const t = tpl[lang] || tpl.en;
+    if (!t) break; // templates missing
+    const vars = { ...s, date: shortDate(today) };
+    const msg = { title: fill(t.title, vars), body: fill(t.body, vars) };
+    let devices = 0;
+    let error = null;
+    try {
+      devices = await send(env, am.user_id, { ...msg, tag: `grn-summary-${today}`, urgency: 'normal' });
+    } catch (err) {
+      error = err.message;
+    }
+    logRows.push({
+      check_id: null, outlet_id: null, level: 'summary', channel: 'push', recipient_user_id: am.user_id,
+      recipient_role: p?.role || 'area_manager', language: lang, title: msg.title, body: msg.body,
+      delivered: devices > 0, error: error || (devices ? null : 'no device with alerts enabled'),
+    });
+    result.summaries += 1;
+    if (devices) result.summaries_delivered += 1;
+  }
+  if (logRows.length) await db.insert('chase_log', logRows);
+  return result;
 }
