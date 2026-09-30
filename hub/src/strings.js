@@ -1,6 +1,7 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  "GRN OK ({n} of {d} missed, {days} days)": "GRN OK ({n} daripada {d} tertinggal, {days} hari)",
   "Live: devices, GRN, complaints. Not connected yet: Z report.": "Langsung: peranti, GRN, aduan. Belum disambung: laporan Z.",
   "{what} not keyed yet ({day})": "{what} belum dimasukkan ({day})",
   "repeat offender, {n} of {d} missed": "pesalah berulang, {n} daripada {d} tertinggal",
@@ -135,6 +136,7 @@ const ms = {
 };
 
 const zh = {
+  "GRN OK ({n} of {d} missed, {days} days)": "GRN 正常（{days} 天内 {d} 次中 {n} 次缺失）",
   "Live: devices, GRN, complaints. Not connected yet: Z report.": "已接入：设备、GRN、投诉。尚未接入：Z 报表。",
   "{what} not keyed yet ({day})": "{what} 尚未录入（{day}）",
   "repeat offender, {n} of {d} missed": "屡次违规，{d} 次中 {n} 次缺失",
@@ -264,6 +266,7 @@ const zh = {
 };
 
 const my = {
+  "GRN OK ({n} of {d} missed, {days} days)": "GRN OK ({days} ရက်အတွင်း {d} တွင် {n})",
   "Live: devices, GRN, complaints. Not connected yet: Z report.": "ချိတ်ဆက်ပြီး- စက်ပစ္စည်းများ၊ GRN၊ တိုင်ကြားချက်များ။ မချိတ်ဆက်ရသေး- Z အစီရင်ခံစာ။",
   "{what} not keyed yet ({day})": "{what} မထည့်ရသေး ({day})",
   "repeat offender, {n} of {d} missed": "ထပ်ခါထပ်ခါ ပျက်ကွက်သူ၊ {d} တွင် {n} ကြိမ်",

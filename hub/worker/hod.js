@@ -10,7 +10,7 @@
 // Signals per outlet (worst one wins):
 //   devices    — POS/KDS/kiosk/ODS from the uptime monitor          (live)
 //   z_report   — end-of-day Z report submitted                      (not connected yet)
-//   stock      — GRN keyed for each warehouse delivery (Codemax)   (live, GRN & Stock Chaser)
+//   stock      — GRN repeat offenders (Codemax deliveries vs GRNs)  (live, GRN & Stock Chaser)
 //   complaints — open review alerts + negative-review spike         (live, Review Watcher)
 //
 // Health: red = needs attention, amber = warning, green = fine, grey = no data.
@@ -163,51 +163,25 @@ async function complaintSignals(env, outletIds, now) {
 }
 
 // GRN signal per outlet, from the GRN & Stock Chaser (schema grn_chaser), read with the user's token.
-// (Stock counts are paused; only the GRN check — warehouse delivery orders vs the GRNs outlets keyed — is live.)
-//   red   = repeat offender (outlet_compliance: 3+ missing GRNs, or 50%+ of its deliveries, in the repeat window)
-//   amber = a GRN missing in the last 7 days (still not keyed after the chaser's upload limit)
-//   green = done / keyed late / "not keyed yet" (still inside the upload limit: the outlet is being reminded)
+// Only REPEAT OFFENDERS reach the HOD: single missing / late GRNs are handled on the GRN board (the outlet is reminded).
+//   red   = repeat offender (outlet_compliance: 3+ missing GRNs, or 50%+ of its deliveries missing, in the repeat window)
+//   green = everything else (with its missed tally)
 //   grey  = no Codemax data for this outlet (not checked)
-async function stockSignals(env, auth, now) {
-  const since = new Date(now + TZ_OFFSET_MIN * MIN - 7 * 24 * 60 * MIN).toISOString().slice(0, 10);
+async function stockSignals(env, auth) {
   const get = (path) =>
     fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
       headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth, 'Accept-Profile': 'grn_chaser' },
     });
   try {
-    const [cRes, bRes] = await Promise.all([
-      get(`compliance_checks?select=outlet_id,business_date,status,missing_refs,uploads_seen&submission_type=eq.grn&business_date=gte.${since}&order=business_date.desc`),
-      get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window,recent_deliveries,repeat_window_days&submission_type=eq.grn'),
-    ]);
-    if (!cRes.ok || !bRes.ok) return null; // schema not exposed yet / not deployed: show "Not connected yet"
-    const [checks, board] = await Promise.all([cRes.json(), bRes.json()]);
-    const dm = (ymd) => {
-      const [, m, d] = ymd.split('-').map(Number);
-      return `${d}/${m}`;
-    };
-    const byOutlet = {};
-    for (const c of checks) (byOutlet[c.outlet_id] ||= []).push(c); // newest first
+    const res = await get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window,recent_deliveries,repeat_window_days&submission_type=eq.grn');
+    if (!res.ok) return null; // schema not exposed yet / not deployed: show "Not connected yet"
+    const board = await res.json();
     const out = {};
     for (const b of board) {
-      const list = byOutlet[b.outlet_id] || [];
-      const missing = list.find((c) => c.status === 'missing');
-      const refs = missing?.missing_refs?.length ? ` · ${missing.missing_refs.slice(0, 3).join(', ')}` : '';
-      const tally = `${b.misses_in_window} of ${b.recent_deliveries || 0} missed`;
-      if (b.is_repeat_offender) {
-        out[b.outlet_id] = missing
-          ? { status: 'red', text: `GRN missing (${dm(missing.business_date)})${refs} · repeat offender, ${tally}` }
-          : { status: 'red', text: `GRN repeat offender (${tally}, ${b.repeat_window_days || 14} days)` };
-      } else if (missing) {
-        out[b.outlet_id] = { status: 'amber', text: `GRN missing (${dm(missing.business_date)})${refs}` };
-      } else {
-        const waiting = list.find((c) => c.status === 'pending' && c.uploads_seen > 0);
-        const last = list.find((c) => c.status === 'on_time' || c.status === 'late' || c.status === 'excused');
-        out[b.outlet_id] = waiting
-          ? { status: 'green', text: `GRN not keyed yet (${dm(waiting.business_date)})` }
-          : last
-            ? { status: 'green', text: `GRN ${last.status === 'late' ? 'keyed late' : 'done'} (${dm(last.business_date)})` }
-            : { status: 'green', text: 'No deliveries in 7 days' };
-      }
+      const tally = `${b.misses_in_window} of ${b.recent_deliveries || 0} missed, ${b.repeat_window_days || 14} days`;
+      out[b.outlet_id] = b.is_repeat_offender
+        ? { status: 'red', text: `GRN repeat offender (${tally})` }
+        : { status: 'green', text: `GRN OK (${tally})` };
     }
     return out;
   } catch {
@@ -250,7 +224,7 @@ export async function handleHod(request, env) {
 
   const now = Date.now();
   const [stock, complaints] = await Promise.all([
-    stockSignals(env, auth, now),
+    stockSignals(env, auth),
     complaintSignals(env, outlets.map((o) => o.outlet_id), now),
   ]);
   const rows = outlets.map((o) => {
