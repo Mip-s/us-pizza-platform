@@ -292,6 +292,8 @@ export default function App() {
             </div>
           </div>
 
+          {isOps && <Upload onImported={async (msg) => { setFlash(msg); await load(); }} />}
+
           {!single && (
             <div className="filters" role="group" aria-label={t('Filters')}>
               {regions.length > 1 && (
@@ -421,7 +423,6 @@ export default function App() {
             )}
           </section>
 
-          {isOps && <Upload onImported={async (msg) => { setFlash(msg); await load(); }} />}
           {isOps && rule && <OpsSettings key={type} rule={rule} label={t(T.tab)} onSaved={async (msg) => { setFlash(msg); await load(); }} />}
         </>
       )}

@@ -51,16 +51,29 @@ const addDays = (date, n) => {
 
 export const storageBranchName = (storage) => clean(storage).replace(/\s*\[[^\]]*\]\s*$/, '');
 
-// Find the header row (the report title sits above it in some exports) -> { header, body, title }
+// Find the header row (the report title sits above it in some exports) -> { header, body, title, dupes }
+// Rows that repeat an earlier row cell for cell (copy-paste, a report exported twice into one sheet) are dropped,
+// so they can't double a GRN's lines / value or a count's item total. `dupes` = how many were dropped.
+const cellKey = (c) => (c instanceof Date ? c.toISOString() : clean(c));
 function table(rows, mustHave) {
   const i = rows.findIndex((r) => mustHave.every((h) => r.some((c) => clean(c) === h)));
   if (i < 0) return null;
   const header = rows[i].map(clean);
-  const body = rows
-    .slice(i + 1)
-    .filter((r) => r.some((c) => clean(c)))
-    .map((r) => Object.fromEntries(header.map((h, j) => [h, r[j]])));
-  return { header, body, title: i > 0 ? clean(rows[0].find((c) => clean(c))) : '' };
+  const seen = new Set();
+  let dupes = 0;
+  const body = [];
+  for (const r of rows.slice(i + 1)) {
+    if (!r.some((c) => clean(c))) continue;
+    if (header.every((h, j) => !h || clean(r[j]) === h)) continue; // header printed again (sheet pasted twice)
+    const key = JSON.stringify(header.map((_, j) => cellKey(r[j])));
+    if (seen.has(key)) {
+      dupes += 1;
+      continue;
+    }
+    seen.add(key);
+    body.push(Object.fromEntries(header.map((h, j) => [h, r[j]])));
+  }
+  return { header, body, dupes, title: i > 0 ? clean(rows[0].find((c) => clean(c))) : '' };
 }
 
 export function detect(rows) {
@@ -148,7 +161,7 @@ export function parseGrn(rows) {
     storages: [],
     deliveries: deliveryRows,
     submissions,
-    stats: { rows: t.body.length, grns: list.length, deliveries: deliveryRows.length, cancelled },
+    stats: { rows: t.body.length, dupes: t.dupes, grns: list.length, deliveries: deliveryRows.length, cancelled },
   };
 }
 
@@ -234,7 +247,7 @@ export function parseMovement(rows, countTypes) {
     storages: Object.keys({ ...storageCode, ...byStorage }).map((s) => ({ storage: s, branch_code: storageCode[s] || null, branch_name: storageBranchName(s) })),
     deliveries: [],
     submissions,
-    stats: { rows: t.body.length, count_rows: counted, counts: submissions.length },
+    stats: { rows: t.body.length, dupes: t.dupes, count_rows: counted, counts: submissions.length },
   };
 }
 
@@ -257,7 +270,7 @@ export function parseBalance(rows) {
     storages: [...pairs.values()],
     deliveries: [],
     submissions: [],
-    stats: { rows: t.body.length },
+    stats: { rows: t.body.length, dupes: t.dupes },
   };
 }
 

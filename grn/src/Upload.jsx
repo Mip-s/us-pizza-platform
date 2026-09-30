@@ -53,6 +53,16 @@ export default function Upload({ onImported }) {
         }
       })
     );
+    // The same export picked twice (or saved under two names) is only uploaded once
+    const seen = new Map();
+    for (const f of read) {
+      if (f.error) continue;
+      const key = JSON.stringify(f.rows);
+      if (seen.has(key)) {
+        f.error = t('Same content as {name} — skipped.', { name: seen.get(key) });
+        f.skipped = true;
+      } else seen.set(key, f.name);
+    }
     setFiles(read);
   };
 
@@ -112,13 +122,16 @@ export default function Upload({ onImported }) {
       {files.length > 0 && (
         <ul className="upload-list">
           {files.map((f, i) => (
-            <li key={`${f.name}-${i}`} className={f.error ? 'is-error' : f.done ? 'is-done' : ''}>
+            <li key={`${f.name}-${i}`} className={f.skipped ? 'is-skipped' : f.error ? 'is-error' : f.done ? 'is-done' : ''}>
               <div className="upload-head">
                 <strong>{f.name}</strong>
                 {f.kind && <span className="muted small"> · {t(KIND_LABEL[f.kind])}</span>}
                 {f.result?.from && <span className="muted small"> · {f.result.from === f.result.to ? f.result.from : `${f.result.from} – ${f.result.to}`}</span>}
               </div>
-              {f.error && <div className="error small">{f.error}</div>}
+              {f.error && <div className={f.skipped ? 'muted small' : 'error small'}>{f.error}</div>}
+              {!f.error && f.result?.stats?.dupes > 0 && (
+                <div className="small late-text">{t('{n} repeated rows in this file ignored.', { n: f.result.stats.dupes })}</div>
+              )}
               {!f.error && f.kind === 'grn' && (
                 <div className="small">{t('{grns} GRNs for {deliveries} deliveries · {outlets} outlets', { grns: f.result.stats.grns, deliveries: f.result.stats.deliveries, outlets: f.result.branches.length })}</div>
               )}

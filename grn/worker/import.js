@@ -70,8 +70,11 @@ export async function handleImport(body, user, env) {
       const { branch_code, storage, ...rest } = r;
       return [{ ...rest, outlet_id: id }];
     });
-  const subRows = withOutlet(submissions);
-  const delRows = withOutlet(deliveries);
+  // One row per key even if the page sent repeats (two files of the same period, an edited sheet): Postgres
+  // refuses an upsert that touches the same row twice, and a repeat must never count as a second GRN / delivery.
+  const uniq = (rows, key) => [...new Map(rows.map((r) => [key(r), r])).values()];
+  const subRows = uniq(withOutlet(submissions), (r) => `${r.outlet_id}|${r.submission_type}|${r.codemax_ref}`);
+  const delRows = uniq(withOutlet(deliveries), (r) => r.do_no);
 
   const [batch] = await db.insertReturning('import_batches', [{
     source: `codemax:${body.kind}`,
