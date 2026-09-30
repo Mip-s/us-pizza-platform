@@ -64,3 +64,29 @@ where template_key = v.k and language = v.l;
 -- shows (up to yesterday). Applied as migration grn_repeat_offender_missing_only — only the two lines differ:
 --   in_window: business_date >= today - repeat_window_days AND business_date < today
 --   misses_w:  count(*) FILTER (WHERE in_window AND status = 'missing')
+
+-- 30/9: contacts for the board's "Repeat offenders" section (RLS hides other managers' rows, so this reads them as
+-- definer, but only for outlets the caller can already see)
+create or replace function grn_chaser.outlet_contacts(p_outlet_ids uuid[])
+returns table (outlet_id uuid, role text, full_name text, phone text, email text)
+language sql stable security definer set search_path = '' as $$
+  with visible as (
+    select o.outlet_id, o.area_manager_id
+      from public.outlets o
+     where o.outlet_id = any (p_outlet_ids)
+       and (public.is_operations_team() or public.has_outlet_access(o.outlet_id))
+  )
+  select v.outlet_id, 'outlet_manager', p.full_name, om.phone, coalesce(om.email, u.email::text)
+    from visible v
+    join public.outlet_managers om on om.outlet_id = v.outlet_id
+    left join public.profiles p on p.user_id = om.user_id
+    left join auth.users u on u.id = om.user_id
+  union all
+  select v.outlet_id, 'area_manager', p.full_name, am.phone, coalesce(am.email, u.email::text)
+    from visible v
+    join public.area_managers am on am.id = v.area_manager_id
+    left join public.profiles p on p.user_id = am.user_id
+    left join auth.users u on u.id = am.user_id
+$$;
+revoke all on function grn_chaser.outlet_contacts(uuid[]) from public, anon;
+grant execute on function grn_chaser.outlet_contacts(uuid[]) to authenticated;

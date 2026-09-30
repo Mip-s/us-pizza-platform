@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
-import { loadAll, excuse, saveRule, runNow, localDate, ROLES } from './data.js';
+import { loadAll, excuse, saveRule, runNow, localDate, ROLES, outletContacts } from './data.js';
 import LangSelect from './LangSelect.jsx';
 import Upload from './Upload.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
@@ -80,6 +80,20 @@ export default function App() {
   };
   const pullDistance = usePullToRefresh(handleRefresh);
 
+  // Repeat offenders' outlet / area manager contacts (ops + area managers see the section)
+  const [contacts, setContacts] = useState({});
+  const offenderKey = (data?.board || []).filter((b) => b.submission_type === TYPE && b.is_repeat_offender).map((b) => b.outlet_id).sort().join(',');
+  useEffect(() => {
+    if (!offenderKey) return;
+    outletContacts(offenderKey.split(','))
+      .then((rows) => {
+        const m = {};
+        for (const r of rows) (m[r.outlet_id] ||= []).push(r);
+        setContacts(m);
+      })
+      .catch(() => setContacts({}));
+  }, [offenderKey]);
+
   // ---------- derived ----------
   const role = data?.profile?.role;
   const isOps = role === 'operations_team';
@@ -122,7 +136,8 @@ export default function App() {
   const notKeyed = openNow.filter((c) => c.status === 'pending');
   const uploadLimit = data?.rules.find((r) => r.submission_type === TYPE)?.missing_after_uploads || 3;
   const late7 = checks.filter((c) => c.status === 'late' && c.business_date >= localDate(Date.now() - 7 * DAY)).length;
-  const offenders = board.filter((b) => b.is_repeat_offender);
+  const offenders = board.filter((b) => b.is_repeat_offender)
+    .sort((a, b) => b.misses_in_window - a.misses_in_window || a.code.localeCompare(b.code));
 
   const regionRows = useMemo(() => {
     const m = {};
@@ -267,6 +282,11 @@ export default function App() {
             </div>
           </div>
 
+          {(isOps || role === 'area_manager') && offenders.length > 0 && (
+            <RepeatOffenders offenders={offenders} outletBy={outletBy} contacts={contacts} rule={rule}
+              missDates={(id) => checks.filter((c) => c.outlet_id === id && c.status === 'missing' && c.business_date >= days14[0] && c.business_date <= days14[13]).map((c) => c.business_date)} />
+          )}
+
           {isOps && <Upload onImported={async (msg) => { setFlash(msg); await load(); }} />}
 
           {!single && (
@@ -408,6 +428,59 @@ export default function App() {
         </>
       )}
     </div>
+  );
+}
+
+function RepeatOffenders({ offenders, outletBy, contacts, rule, missDates }) {
+  const person = (p) => (
+    <div key={`${p.role}-${p.full_name}-${p.email}`} className="contact">
+      <strong>{p.full_name || t('(no name)')}</strong>
+      {p.phone && <a href={`tel:${p.phone.replace(/\s+/g, '')}`}>{p.phone}</a>}
+      {p.email && <a href={`mailto:${p.email}`}>{p.email}</a>}
+    </div>
+  );
+  return (
+    <section className="card offenders-card">
+      <div className="card-head">
+        <h2>{t('Repeat offenders')}</h2>
+        <span className="muted small">{t('{n}+ misses or {pct}% missed · {days} days', { n: rule?.repeat_threshold || 3, pct: rule?.repeat_pct || 50, days: rule?.repeat_window_days || 14 })}</span>
+      </div>
+      <div className="table-wrap">
+        <table className="grid-table offenders-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('Outlet')}</th>
+              <th scope="col">{t('Missed')}</th>
+              <th scope="col">{t('Outlet manager')}</th>
+              <th scope="col">{t('Area manager')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {offenders.map((b) => {
+              const o = outletBy[b.outlet_id] || b;
+              const cs = contacts[b.outlet_id] || [];
+              const oms = cs.filter((p) => p.role === 'outlet_manager');
+              const ams = cs.filter((p) => p.role === 'area_manager');
+              const dates = missDates(b.outlet_id);
+              return (
+                <tr key={b.outlet_id}>
+                  <th scope="row">
+                    <span className="muted">{o.code}</span> {shortName(o.name)}
+                    <div className="muted small">{regionName(o.region)}</div>
+                  </th>
+                  <td>
+                    <strong className="late-text">{t('{n} of {d}', { n: b.misses_in_window, d: b.recent_deliveries || 0 })}</strong>
+                    {dates.length > 0 && <div className="muted small">{dates.map(dm).join(', ')}</div>}
+                  </td>
+                  <td>{oms.length ? oms.map(person) : <span className="late-text small">{t('No outlet manager login — nobody is reminded')}</span>}</td>
+                  <td>{ams.length ? ams.map(person) : <span className="muted small">{t('None assigned')}</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

@@ -37,6 +37,10 @@ export async function loadAll(userId) {
   return { profile, outlets, rules, board, checks, chases, loadedAt: Date.now() };
 }
 
+// Outlet + area manager names / phones / emails for these outlets (only outlets the viewer may see)
+export const outletContacts = (outletIds) =>
+  outletIds.length ? gc().rpc('outlet_contacts', { p_outlet_ids: outletIds }).then(check) : Promise.resolve([]);
+
 export const excuse = (checkId, reason) => gc().rpc('excuse_check', { p_check_id: checkId, p_reason: reason }).then(check);
 
 // Operations: delete every uploaded row (deliveries, GRNs, checks, messages, upload history). Rules stay.

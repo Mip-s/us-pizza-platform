@@ -355,3 +355,10 @@ html, body { overscroll-behavior-y: contain; }
 .strip-dates { margin-top: 4px; }
 .cell-date { width: 18px; flex: 0 0 18px; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0; text-transform: none; line-height: 1.1; }
 .cell-date small { display: block; font-size: 8px; font-weight: 600; }
+.offenders-card { border-top: 3px solid var(--st-crit); }
+.offenders-table { min-width: 620px; }
+.offenders-table td, .offenders-table th { vertical-align: top; }
+.contact { display: grid; gap: 1px; font-size: 13px; }
+.contact + .contact { margin-top: 6px; }
+.contact a { color: var(--blue); text-decoration: none; overflow-wrap: anywhere; }
+.contact a:hover { text-decoration: underline; }
