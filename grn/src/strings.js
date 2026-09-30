@@ -1,6 +1,7 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Rules saved. Every day on the board (last 35 days) was re-checked.": "Peraturan disimpan. Setiap hari di papan (35 hari terakhir) telah disemak semula.",
   "Your last {n} days": "{n} hari terakhir anda",
   "Last {n} days": "{n} hari terakhir",
   "{code} last {n} days": "{code} {n} hari terakhir",
@@ -281,6 +282,7 @@ const ms = {
 };
 
 const zh = {
+  "Rules saved. Every day on the board (last 35 days) was re-checked.": "规则已保存。看板上的每一天（最近 35 天）都已重新核对。",
   "Your last {n} days": "您最近 {n} 天",
   "Last {n} days": "最近 {n} 天",
   "{code} last {n} days": "{code} 最近 {n} 天",
@@ -557,6 +559,7 @@ const zh = {
 };
 
 const my = {
+  "Rules saved. Every day on the board (last 35 days) was re-checked.": "စည်းမျဉ်းများ သိမ်းပြီး။ ဘုတ်ပေါ်ရှိ ရက်တိုင်း (နောက်ဆုံး ၃၅ ရက်) ကို ပြန်စစ်ပြီးပါပြီ။",
   "Your last {n} days": "သင်၏ နောက်ဆုံး {n} ရက်",
   "Last {n} days": "နောက်ဆုံး {n} ရက်",
   "{code} last {n} days": "{code} နောက်ဆုံး {n} ရက်",

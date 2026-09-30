@@ -94,3 +94,11 @@ grant execute on function grn_chaser.outlet_contacts(uuid[]) to authenticated;
 -- 30/9: the board's day strip shows exactly the repeat window, so the window is capped at a month
 alter table grn_chaser.rules drop constraint if exists rules_repeat_window_days_max;
 alter table grn_chaser.rules add constraint rules_repeat_window_days_max check (repeat_window_days between 1 and 31);
+
+-- 30/9: saving the rules re-checks everything the board shows (last 35 days), not just the default last week
+create or replace function grn_chaser.after_rules_change() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform grn_chaser.run_compliance(((now() at time zone 'Asia/Kuala_Lumpur')::date - 35), null);
+  return null;
+end $$;

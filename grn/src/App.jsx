@@ -596,7 +596,7 @@ function OpsSettings({ rule, onSaved }) {
     setErr('');
     try {
       await saveRule(rule.submission_type, v);
-      await onSaved(t('Rules saved. The last 7 days were re-checked.'));
+      await onSaved(t('Rules saved. Every day on the board (last 35 days) was re-checked.'));
     } catch (e2) {
       setErr(e2.message);
     } finally {
