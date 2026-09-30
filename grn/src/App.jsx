@@ -572,7 +572,7 @@ function OpsSettings({ rule, onSaved }) {
         {t('No GRN yet = "not keyed yet": each day a GRN report is uploaded, the outlet manager gets one reminder. Still no GRN after that many upload days = missing (last reminder); a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are not chased.')}
       </p>
       <p className="muted small rules-note">
-        {t('Repeat offender: late or missing GRNs within the window reach the miss count, or the % of its deliveries (the % rule needs at least 2 misses, so one miss never flags an outlet).')}
+        {t('Repeat offender: missing GRNs (late ones don\'t count) within the window reach the miss count, or the % of its deliveries (the % rule needs at least 2 misses, so one miss never flags an outlet).')}
       </p>
       <p className="muted small rules-note">{t('Message wording in each language is in Supabase:')} <code>grn_chaser.message_templates</code>.</p>
     </section>

@@ -59,3 +59,8 @@ update grn_chaser.message_templates set body = v.body from (values
   ('escalation','my','{code} {outlet} သည် {date} ပို့ဆောင်မှုအတွက် {type} ကို မထည့်ရသေးပါ။ ပြီးခဲ့သော {days} ရက်အတွင်း {misses} ကြိမ် ပျက်ကွက်သည်။')
 ) as v(k, l, body)
 where template_key = v.k and language = v.l;
+
+-- 30/9 (later): misses = MISSING only (a late GRN was keyed), and the window = the days the board's 14-day strip
+-- shows (up to yesterday). Applied as migration grn_repeat_offender_missing_only — only the two lines differ:
+--   in_window: business_date >= today - repeat_window_days AND business_date < today
+--   misses_w:  count(*) FILTER (WHERE in_window AND status = 'missing')

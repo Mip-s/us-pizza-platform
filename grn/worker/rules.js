@@ -3,8 +3,8 @@
 //   chase      : count missing after its due time -> the outlet's manager(s), in their language.
 //                Repeated every CHASE_EVERY_H hours, at most MAX_CHASES times, only during SEND_HOURS.
 //   escalation : still missing ESCALATE_AFTER_H hours after due (rules.escalate_after_hours) AND the outlet
-//                is a repeat offender (outlet_compliance.is_repeat_offender: in the last repeat_window_days,
-//                >= repeat_threshold misses OR >= repeat_pct % of its deliveries missed, with at least 2 misses)
+//                is a repeat offender (outlet_compliance.is_repeat_offender: in the last repeat_window_days up to
+//                yesterday, >= repeat_threshold MISSING OR >= repeat_pct % of its deliveries missing, with at least 2)
 //                -> area manager + operations team (HOD), once, with the miss history attached.
 //   Not a repeat offender -> chased + logged only (it shows on the board).
 

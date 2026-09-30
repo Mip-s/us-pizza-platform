@@ -1,6 +1,7 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Repeat offender: missing GRNs (late ones don't count) within the window reach the miss count, or the % of its deliveries (the % rule needs at least 2 misses, so one miss never flags an outlet).": "Pesalah berulang: GRN yang tiada (yang lewat tidak dikira) dalam tempoh itu mencapai bilangan tertinggal, atau % penghantarannya (peraturan % memerlukan sekurang-kurangnya 2 kali, jadi satu kali tidak akan menandakan outlet).",
   "{n}+ misses or {pct}% missed · {days} days": "{n}+ tertinggal atau {pct}% tertinggal · {days} hari",
   "Missed · {n} d": "Tertinggal · {n} h",
   "Missed · {n} days": "Tertinggal · {n} hari",
@@ -269,6 +270,7 @@ const ms = {
 };
 
 const zh = {
+  "Repeat offender: missing GRNs (late ones don't count) within the window reach the miss count, or the % of its deliveries (the % rule needs at least 2 misses, so one miss never flags an outlet).": "屡次违规：期限内缺失的 GRN（迟交不计）达到次数，或达到其送货的百分比（百分比规则至少需要 2 次，所以一次不会被标记）。",
   "{n}+ misses or {pct}% missed · {days} days": "{n} 次以上或 {pct}% 未按时 · {days} 天",
   "Missed · {n} d": "未按时 · {n} 天",
   "Missed · {n} days": "未按时 · {n} 天",
@@ -533,6 +535,7 @@ const zh = {
 };
 
 const my = {
+  "Repeat offender: missing GRNs (late ones don't count) within the window reach the miss count, or the % of its deliveries (the % rule needs at least 2 misses, so one miss never flags an outlet).": "ထပ်ခါထပ်ခါ ပျက်ကွက်သူ- ကာလအတွင်း မရှိသော GRN များ (နောက်ကျသည်များ မပါ) သည် အရေအတွက် သို့မဟုတ် ပို့ဆောင်မှု % ပြည့်သည် (% စည်းမျဉ်းအတွက် အနည်းဆုံး ၂ ကြိမ် လိုအပ်၍ တစ်ကြိမ်တည်းဖြင့် မသတ်မှတ်ပါ)။",
   "{n}+ misses or {pct}% missed · {days} days": "{n}+ ကြိမ် သို့မဟုတ် {pct}% ပျက်ကွက် · {days} ရက်",
   "Missed · {n} d": "ပျက်ကွက် · {n} ရက်",
   "Missed · {n} days": "ပျက်ကွက် · {n} ရက်",
