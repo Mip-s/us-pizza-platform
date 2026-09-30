@@ -1,16 +1,23 @@
 # GRN & Stock Chaser — Codemax ingestion contract
 
-> **Update 29/9 — reports are uploaded through the board.** Operations use **Upload Codemax reports** on the
-> GRN & Stock Chaser page (Excel exports from the Report Center). The page reads the file, `worker/import.js` links
-> branches to outlets and writes the tables below. The contract further down still applies to any automated loader.
+> **Update 30/9 — GRN check = Delivery Order Listing × GRN Report Summary, uploaded together on the board.**
+> Operations use **Upload Codemax reports** on the GRN & Stock Chaser page: box 1 = *Delivery Order Listing (By
+> Delivery Date)*, box 2 = *GRN Report Summary* (one file per company is fine). `worker/import.js` links branches to
+> outlets and writes the tables; `grn_chaser.run_compliance` (migration `004`) does the cross-check.
 >
 > | Export | Used for |
 > |---|---|
-> | **GRN Report Summary** | GRN check: one delivery per PO (delivery day = PO delivery date, or the GRN date if received earlier); each GRN must be keyed in **on the delivery day** |
-> | **Stock Movement Details** (Finished Goods, Semi FG, Raw Materials) | stock counts: rows of the movement type(s) ticked as "stock count" → count sessions → **opening count 08:30–10:30**, **close count 22:00–03:00** (PASS inside, FAILED outside / not counted) |
-> | **Stock Balance** (Stock Value By Date) | only links Codemax branch / storage names to outlets |
+> | **Delivery Order Listing (By Delivery Date)** | `deliveries`: one per DO to an outlet (Debtor Branch Code MY-069 → outlet 069). DOs with no debtor branch are warehouse ↔ kitchen transfers and are skipped. Delivery day = Delivered Date, else Delivery Order Date. Only **shipped** DOs need a GRN (CONFIRMED / APPROVED = not yet). |
+> | **GRN Report Summary** | `stock_submissions` type `grn`: one per GRN No, dated by the GRN date (date only). Also marks the outlet as "keys GRNs in Codemax" — only those outlets are checked (franchises / SG get DOs but never GRN in Codemax). |
 >
-> Only outlets that appear in Codemax get checks (today: the JV outlets 068–071, 079, 082, 083).
+> **Matching.** The reports share no document number (DO *Customer PO No.* `PO/26/…` ≠ GRN *Source Document No*
+> `PO-…`; DO numbers never appear in the GRN report), so each outlet-day with a shipped DO is matched to a GRN **day**
+> at that outlet from the warehouse supplier (`rules.grn_supplier`, default *MY US FOOD SDN BHD*): same-day GRNs
+> first, then the nearest GRN day from 1 day before to 3 days after (`match_before_days` / `match_after_days`), each
+> GRN day used once. GRN on / before the delivery day = on time, after = late, none = missing (DO numbers named).
+> Checked against September 2026: 245 outlet-days at 55 outlets → 167 on time, 30 late, 48 missing.
+>
+> Stock counts (Stock Movement Details) are paused; their parser stays in `src/importers.js`.
 
 
 For whoever loads the Codemax **Report Center** exports into Supabase. You only **write** these tables; the

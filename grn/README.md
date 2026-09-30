@@ -5,14 +5,14 @@ Chases outlets that haven't keyed their **GRN** (store received note for each ce
 so it shares the hub login and push alerts.
 
 ```
-Codemax Report Center ──(ingestion, another person — see INGESTION.md)──▶ Supabase schema grn_chaser
-   Delivery Order Listing (By Delivery Date) → deliveries          (the GRNs we expect)
-   Store Received Notes                      → stock_submissions   (type grn, do_ref = DO number)
+Codemax Report Center ──(ops upload both files on the board — see INGESTION.md)──▶ Supabase schema grn_chaser
+   Delivery Order Listing (By Delivery Date) → deliveries          (shipped DOs to outlets = the GRNs we expect)
+   GRN Report Summary                        → stock_submissions   (type grn; matched to DOs by outlet + day)
    (outlet stock count: no report yet)       → stock_submissions   (type stock_count — check stays off until data)
       │  trigger: re-check the last 7 days right away (grn_chaser.run_compliance)
       ▼
 compliance_checks: one row per outlet / day / type → on_time · late · missing · excused · pending
-   GRN: every DO delivered on day D needs a store received note by D+1 10:00 (missing DO numbers are named)
+   GRN: an outlet with a shipped DO on day D needs a MY US FOOD GRN that day (up to +3 days = late; missing DOs named)
       │
       ├─ every 30 min (this Worker): missing after the cut-off →
       │     chase the outlet manager(s) in THEIR language (hub setting → outlet default → English),

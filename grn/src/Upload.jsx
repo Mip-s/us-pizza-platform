@@ -1,37 +1,26 @@
 import { useState } from 'react';
 import { readSheet } from 'read-excel-file/browser';
-import { detect, parseGrn, parseMovement, parseBalance, movementTypes, defaultCountTypes } from './importers.js';
+import { detect, parseDeliveryOrders, parseGrn } from './importers.js';
 import { importReport } from './data.js';
 import { t } from './i18n.js';
 
-// Operations: upload Codemax Report Center exports (.xlsx). The file is read here in the browser;
-// only the rows we need are sent to the Worker (worker/import.js).
-const KIND_LABEL = {
-  grn: 'GRN Report Summary',
-  movement: 'Stock Movement Details',
-  balance: 'Stock Balance',
-};
-const SAVED_TYPES = 'grn.countTypes'; // the movement types this browser last used as "stock count"
-
-const savedTypes = () => {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_TYPES) || 'null');
-  } catch {
-    return null;
-  }
-};
-
-function parse(kind, rows, countTypes) {
-  if (kind === 'grn') return parseGrn(rows);
-  if (kind === 'balance') return parseBalance(rows);
-  return parseMovement(rows, countTypes);
-}
+// Operations: upload the two Codemax Report Center exports (.xlsx) the GRN check needs, side by side:
+//   1. Delivery Order Listing (By Delivery Date) — what the warehouse sent to each outlet
+//   2. GRN Report Summary — what each outlet keyed in as received (JV and direct outlets can be separate files)
+// The files are read here in the browser; only the rows we need are sent to the Worker (worker/import.js).
+// Delivery orders are sent first, then GRNs, so the last re-check sees both.
+const SLOTS = [
+  { kind: 'do', title: 'Delivery Order Listing', hint: 'Report Center → Delivery Order → Delivery Order Listing (By Delivery Date)' },
+  { kind: 'grn', title: 'GRN Report Summary', hint: 'Report Center → GRN → GRN Report Summary (one file per company is fine)' },
+];
+const PARSE = { do: parseDeliveryOrders, grn: parseGrn };
+const KIND_NAME = { do: 'Delivery Order Listing', grn: 'GRN Report Summary', movement: 'Stock Movement Details', balance: 'Stock Balance' };
 
 export default function Upload({ onImported }) {
-  const [files, setFiles] = useState([]); // { name, kind, rows, types, countTypes, result, error, done }
+  const [files, setFiles] = useState({ do: [], grn: [] }); // per slot: { name, key, result, error, skipped, done }
   const [busy, setBusy] = useState(false);
 
-  const pick = async (e) => {
+  const pick = (slot) => async (e) => {
     const list = [...e.target.files];
     e.target.value = '';
     const read = await Promise.all(
@@ -39,63 +28,51 @@ export default function Upload({ onImported }) {
         try {
           const rows = await readSheet(file);
           const kind = detect(rows);
-          if (!kind) return { name: file.name, error: t('Not a report this board understands (GRN Report Summary, Stock Movement Details or Stock Balance).') };
-          let types = null;
-          let countTypes = [];
-          if (kind === 'movement') {
-            types = movementTypes(rows);
-            const saved = (savedTypes() || []).filter((k) => k in types);
-            countTypes = saved.length ? saved : defaultCountTypes(types);
+          if (kind !== slot) {
+            return {
+              name: file.name,
+              error: kind
+                ? t('This is a {found}, not a {wanted} — put it in the other box.', { found: t(KIND_NAME[kind]), wanted: t(KIND_NAME[slot]) })
+                : t('Not a {wanted} export.', { wanted: t(KIND_NAME[slot]) }),
+            };
           }
-          return { name: file.name, kind, rows, types, countTypes, result: parse(kind, rows, countTypes) };
+          return { name: file.name, key: JSON.stringify(rows), result: PARSE[slot](rows) };
         } catch (err) {
           return { name: file.name, error: t("Couldn't read this file: {error}", { error: err.message }) };
         }
       })
     );
-    // The same export picked twice (or saved under two names) is only uploaded once
-    const seen = new Map();
-    for (const f of read) {
-      if (f.error) continue;
-      const key = JSON.stringify(f.rows);
-      if (seen.has(key)) {
-        f.error = t('Same content as {name} — skipped.', { name: seen.get(key) });
-        f.skipped = true;
-      } else seen.set(key, f.name);
-    }
-    setFiles(read);
+    setFiles((prev) => {
+      // add to what is already in the box; the same export twice (even under another name) is only uploaded once
+      const next = [...prev[slot].filter((f) => !f.done)];
+      for (const f of read) {
+        const same = f.key && next.find((x) => x.key === f.key);
+        next.push(same ? { name: f.name, error: t('Same content as {name} — skipped.', { name: same.name }), skipped: true } : f);
+      }
+      return { ...prev, [slot]: next };
+    });
   };
 
-  const toggleType = (i, type) =>
-    setFiles((fs) =>
-      fs.map((f, j) => {
-        if (j !== i) return f;
-        const countTypes = f.countTypes.includes(type) ? f.countTypes.filter((x) => x !== type) : [...f.countTypes, type];
-        try {
-          localStorage.setItem(SAVED_TYPES, JSON.stringify(countTypes));
-        } catch {
-          /* private mode */
-        }
-        return { ...f, countTypes, result: parse(f.kind, f.rows, countTypes) };
-      })
-    );
+  const remove = (slot, i) => setFiles((prev) => ({ ...prev, [slot]: prev[slot].filter((_, j) => j !== i) }));
 
   const upload = async () => {
     setBusy(true);
     let any = false;
-    const out = [];
-    for (const f of files) {
-      if (f.error || f.done) {
-        out.push(f);
-        continue;
-      }
-      try {
-        const { kind, from, to, branches, storages, deliveries, submissions } = f.result;
-        const r = await importReport({ file_name: f.name, kind, from, to, branches, storages, deliveries, submissions });
-        out.push({ ...f, done: r });
-        any = true;
-      } catch (err) {
-        out.push({ ...f, error: t('Upload failed: {error}', { error: err.message }) });
+    const out = { do: [], grn: [] };
+    for (const { kind } of SLOTS) {
+      for (const f of files[kind]) {
+        if (f.error || f.done) {
+          out[kind].push(f);
+          continue;
+        }
+        try {
+          const { from, to, branches, storages, deliveries, submissions } = f.result;
+          const r = await importReport({ file_name: f.name, kind, from, to, branches, storages, deliveries, submissions });
+          out[kind].push({ ...f, done: r });
+          any = true;
+        } catch (err) {
+          out[kind].push({ ...f, error: t('Upload failed: {error}', { error: err.message }) });
+        }
       }
     }
     setFiles(out);
@@ -103,7 +80,9 @@ export default function Upload({ onImported }) {
     if (any) await onImported(t('Upload finished. The board is up to date.'));
   };
 
-  const ready = files.some((f) => !f.error && !f.done);
+  const ready = SLOTS.some(({ kind }) => files[kind].some((f) => !f.error && !f.done));
+  const hasDo = files.do.some((f) => !f.error);
+  const hasGrn = files.grn.some((f) => !f.error);
 
   return (
     <section className="card">
@@ -112,66 +91,68 @@ export default function Upload({ onImported }) {
         <span className="muted small">{t('Operations only · re-uploading the same period is safe')}</span>
       </div>
       <p className="muted small">
-        {t('Report Center → export to Excel: GRN Report Summary (goods receive), Stock Movement Details (Finished Goods, Semi FG and Raw Materials — stock counts) and Stock Balance (links Codemax branches to outlets). Several files at once is fine.')}
+        {t('Deliveries from the warehouse are checked against the GRNs the outlets keyed in. Export both for the same period (e.g. this month so far) and upload them together.')}
       </p>
-      <label className="btn upload-pick">
-        <input type="file" accept=".xlsx" multiple onChange={pick} hidden />
-        {t('Choose .xlsx files…')}
-      </label>
 
-      {files.length > 0 && (
-        <ul className="upload-list">
-          {files.map((f, i) => (
-            <li key={`${f.name}-${i}`} className={f.skipped ? 'is-skipped' : f.error ? 'is-error' : f.done ? 'is-done' : ''}>
-              <div className="upload-head">
-                <strong>{f.name}</strong>
-                {f.kind && <span className="muted small"> · {t(KIND_LABEL[f.kind])}</span>}
-                {f.result?.from && <span className="muted small"> · {f.result.from === f.result.to ? f.result.from : `${f.result.from} – ${f.result.to}`}</span>}
-              </div>
-              {f.error && <div className={f.skipped ? 'muted small' : 'error small'}>{f.error}</div>}
-              {!f.error && f.result?.stats?.dupes > 0 && (
-                <div className="small late-text">{t('{n} repeated rows in this file ignored.', { n: f.result.stats.dupes })}</div>
-              )}
-              {!f.error && f.kind === 'grn' && (
-                <div className="small">{t('{grns} GRNs for {deliveries} deliveries · {outlets} outlets', { grns: f.result.stats.grns, deliveries: f.result.stats.deliveries, outlets: f.result.branches.length })}</div>
-              )}
-              {!f.error && f.kind === 'balance' && (
-                <div className="small">{t('Links {n} Codemax branches to outlets (the balances themselves are not checked).', { n: f.result.branches.length })}</div>
-              )}
-              {!f.error && f.kind === 'movement' && (
-                <>
-                  <div className="small">
-                    {t('Which movement types are stock counts?')}{' '}
-                    <span className="muted">{t('(ticked = counted; your choice is remembered)')}</span>
-                  </div>
-                  <div className="chip-set">
-                    {Object.entries(f.types)
-                      .sort((a, b) => b[1] - a[1])
-                      .map(([type, n]) => (
-                        <label key={type} className={`chip-toggle ${f.countTypes.includes(type) ? 'on' : ''}`}>
-                          <input type="checkbox" checked={f.countTypes.includes(type)} onChange={() => toggleType(i, type)} disabled={busy || Boolean(f.done)} />
-                          {type} <span className="muted">({n})</span>
-                        </label>
-                      ))}
-                  </div>
-                  <div className="small">
-                    {f.result.submissions.length
-                      ? t('{n} stock counts found across {outlets} outlets', { n: f.result.submissions.length, outlets: f.result.storages.length })
-                      : <span className="late-text">{t('No stock counts in this file with the ticked types — tick the type Codemax uses for a stock take.')}</span>}
-                  </div>
-                </>
-              )}
-              {f.done && (
-                <div className="small ok-text">
-                  {t('Uploaded: {n} rows for {outlets} outlets.', { n: f.done.submissions + f.done.deliveries, outlets: f.done.outlets })}
-                  {f.done.unmatched?.length > 0 && (
-                    <span className="late-text"> {t('Not linked to an outlet (skipped): {list}', { list: f.done.unmatched.join(', ') })}</span>
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+      <div className="upload-slots">
+        {SLOTS.map(({ kind, title, hint }, n) => (
+          <div key={kind} className="upload-slot">
+            <div className="upload-slot-head">
+              <strong>{n + 1}. {t(title)}</strong>
+              <span className="muted small">{t(hint)}</span>
+            </div>
+            <label className="btn upload-pick">
+              <input type="file" accept=".xlsx" multiple onChange={pick(kind)} hidden disabled={busy} />
+              {t('Choose .xlsx…')}
+            </label>
+            {files[kind].length > 0 && (
+              <ul className="upload-list">
+                {files[kind].map((f, i) => (
+                  <li key={`${f.name}-${i}`} className={f.skipped ? 'is-skipped' : f.error ? 'is-error' : f.done ? 'is-done' : ''}>
+                    <div className="upload-head">
+                      <strong>{f.name}</strong>
+                      {f.result?.from && <span className="muted small"> · {f.result.from === f.result.to ? f.result.from : `${f.result.from} – ${f.result.to}`}</span>}
+                      {!f.done && !busy && (
+                        <button type="button" className="link-btn small" onClick={() => remove(kind, i)} aria-label={t('Remove')}>✕</button>
+                      )}
+                    </div>
+                    {f.error && <div className={f.skipped ? 'muted small' : 'error small'}>{f.error}</div>}
+                    {!f.error && f.result?.stats?.dupes > 0 && (
+                      <div className="small late-text">{t('{n} repeated rows in this file ignored.', { n: f.result.stats.dupes })}</div>
+                    )}
+                    {!f.error && kind === 'do' && (
+                      <div className="small">
+                        {t('{n} delivery orders to {outlets} outlets', { n: f.result.stats.deliveries, outlets: f.result.branches.length })}
+                        {f.result.stats.internal > 0 && <span className="muted"> · {t('{n} warehouse ↔ kitchen transfers skipped', { n: f.result.stats.internal })}</span>}
+                        <div className="muted">
+                          {Object.entries(f.result.stats.statuses).map(([st, c]) => `${st} ${c}`).join(' · ')}
+                          {' — '}{t('only shipped orders need a GRN')}
+                        </div>
+                      </div>
+                    )}
+                    {!f.error && kind === 'grn' && (
+                      <div className="small">{t('{grns} GRNs · {outlets} outlets', { grns: f.result.stats.grns, outlets: f.result.branches.length })}</div>
+                    )}
+                    {f.done && (
+                      <div className="small ok-text">
+                        {t('Uploaded: {n} rows for {outlets} outlets.', { n: f.done.submissions + f.done.deliveries, outlets: f.done.outlets })}
+                        {f.done.unmatched?.length > 0 && (
+                          <span className="muted"> {t('Not on the hub (skipped): {list}', { list: f.done.unmatched.join(', ') })}</span>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {ready && hasDo !== hasGrn && (
+        <p className="small late-text">
+          {hasDo ? t('No GRN report added — deliveries without a matching upload will show as missing.') : t('No delivery order listing added — GRNs alone are not checked.')}
+        </p>
       )}
       {ready && (
         <button type="button" className="btn btn-primary" onClick={upload} disabled={busy}>

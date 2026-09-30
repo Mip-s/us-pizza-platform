@@ -37,7 +37,7 @@ const COUNT_LABEL = { on_time: 'Pass', late: 'Failed · outside window', missing
 const GRN_LABEL = { on_time: 'Done', late: 'Late', missing: 'Missing' };
 const statusLabel = (type, status) => (isCount(type) ? COUNT_LABEL : GRN_LABEL)[status] || STATUS[status]?.label || status;
 // GRN report has the GRN date only (no time)
-const keyedAt = (c) => (c.submission_type === 'grn' ? dm(c.submitted_at.slice(0, 10)) : dmhm(c.submitted_at));
+const keyedAt = (c) => (c.submission_type === 'grn' ? dm(new Date(Date.parse(c.submitted_at) + 8 * 3600e3).toISOString().slice(0, 10)) : dmhm(c.submitted_at)); // MYT day
 const pct = (n) => (n == null ? '–' : `${Math.round(Number(n))}%`);
 const regionName = (r) => (!r || r === 'Unassigned' ? t('Unassigned') : r);
 // "GRNs are due the next day by 10:00" — whole sentences so each language can order them its own way
@@ -268,7 +268,7 @@ export default function App() {
             <div className="waiting">
               <strong>{t('Waiting for data.')}</strong>{' '}
               {type === 'grn'
-                ? t('Nothing is checked or chased for GRNs until a GRN Report Summary is uploaded.')
+                ? t('Nothing is checked or chased for GRNs until a Delivery Order Listing and a GRN Report Summary are uploaded.')
                 : t('Nothing is checked or chased for stock counts until a Stock Movement Details export with the stock count rows is uploaded.')}
               {isOps ? ` ${t('Use "Upload Codemax reports" below.')}` : ` ${t('Operations uploads the Codemax reports.')}`}
             </div>

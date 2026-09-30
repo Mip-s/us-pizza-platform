@@ -1,7 +1,8 @@
 // Codemax Report Center exports -> rows for the GRN & Stock Chaser (pure functions, tested in test/importers.test.mjs).
 // Input: the sheet as an array of rows (arrays of cells), e.g. from read-excel-file's readSheet().
 //
-//   GRN Report Summary                      -> one GRN per GRN No + one delivery per PO (Source Document No)
+//   Delivery Order Listing (By Delivery Date) -> one delivery per DO to an outlet (what the outlet must GRN)
+//   GRN Report Summary                      -> one GRN per GRN No (matched to a DO by DO number or PO number)
 //   Stock Movement Details (FG / SFG / RM)  -> stock count sessions -> opening / close count per outlet per day
 //   Stock Balance (Stock Value By Date)     -> only which branch each storage belongs to (links outlets)
 //
@@ -64,6 +65,12 @@ function table(rows, mustHave) {
   const body = [];
   for (const r of rows.slice(i + 1)) {
     if (!r.some((c) => clean(c))) continue;
+    // lines with an empty first column are report furniture (the DO listing's "Additional Discount" / "Grand Total"
+    // under every order) — kept for the parser to skip, never counted as duplicates
+    if (!clean(r[0])) {
+      body.push(Object.fromEntries(header.map((h, j) => [h, r[j]])));
+      continue;
+    }
     if (header.every((h, j) => !h || clean(r[j]) === h)) continue; // header printed again (sheet pasted twice)
     const key = JSON.stringify(header.map((_, j) => cellKey(r[j])));
     if (seen.has(key)) {
@@ -76,16 +83,86 @@ function table(rows, mustHave) {
   return { header, body, dupes, title: i > 0 ? clean(rows[0].find((c) => clean(c))) : '' };
 }
 
+// Document numbers as printed can carry the outlet name after them ("PO/26/0007920 SS2") -> first word, upper case
+export const docRef = (v) => {
+  const w = clean(v).split(' ')[0].toUpperCase();
+  return w && w !== '-' ? w : null;
+};
+const isDoNo = (v) => /^DO[/-]\S+/i.test(clean(v));
+
 export function detect(rows) {
+  if (table(rows, ['Delivery Order No.', 'Delivery Order Date', 'Debtor Branch Code'])) return 'do';
   if (table(rows, ['GRN No', 'Source Document No', 'Branch Code'])) return 'grn';
   if (table(rows, ['Movement Date', 'Storage Location', 'Remarks'])) return 'movement';
   if (table(rows, ['Branch Code', 'Storage Name', 'Quantity'])) return 'balance';
   return null;
 }
 
+// ---------------------------------------------------------------- Delivery Order Listing (By Delivery Date)
+// Warehouse (PKT-KL) / central kitchen (CK-KL) -> outlet. The outlet is the DEBTOR branch (MY-069); DOs with no debtor
+// branch are internal transfers (warehouse <-> kitchen) and are skipped. Delivery day = Delivered Date if Codemax
+// filled it, else the Delivery Order Date. The status is kept: only shipped DOs are expected to have a GRN (SQL).
+export function parseDeliveryOrders(rows) {
+  const t = table(rows, ['Delivery Order No.', 'Delivery Order Date', 'Debtor Branch Code']);
+  const dos = new Map();
+  let internal = 0;
+  for (const r of t.body) {
+    const no = clean(r['Delivery Order No.']);
+    if (!isDoNo(no)) continue; // "Additional Discount" / "Grand Total" lines under each DO
+    if (!dos.has(no)) {
+      const branch = clean(r['Debtor Branch Code']);
+      if (!branch) {
+        internal += 1;
+        dos.set(no, null);
+        continue;
+      }
+      dos.set(no, {
+        do_no: no,
+        branch_code: branch,
+        branch_name: clean(r['Debtor Branch Name']),
+        delivery_date: ymd(r['Delivered Date']) || ymd(r['Delivery Order Date']),
+        status: clean(r.Status) || null,
+        po_no: docRef(r['Customer PO No.']),
+        from: clean(r['Branch Code']),
+        lines: 0,
+        total: 0,
+      });
+    }
+    const d = dos.get(no);
+    if (!d) continue; // internal transfer
+    d.lines += 1;
+    d.total += Number(r.SubTotal) || 0;
+  }
+  const list = [...dos.values()].filter((d) => d && d.delivery_date);
+  const deliveries = list.map((d) => ({
+    do_no: d.do_no,
+    branch_code: d.branch_code,
+    delivery_date: d.delivery_date,
+    status: d.status,
+    item_count: d.lines,
+    total_cost: Math.round(d.total * 100) / 100,
+    raw: { from: d.from, branch_name: d.branch_name, customer_po: d.po_no },
+  }));
+  const dates = list.map((d) => d.delivery_date).sort();
+  const statuses = {};
+  for (const d of list) statuses[d.status || '(blank)'] = (statuses[d.status || '(blank)'] || 0) + 1;
+  return {
+    kind: 'do',
+    title: t.title,
+    from: dates[0] || null,
+    to: dates[dates.length - 1] || null,
+    branches: uniqueBranches(list.map((d) => [d.branch_code, d.branch_name])),
+    storages: [],
+    deliveries,
+    submissions: [],
+    stats: { rows: t.body.length, dupes: t.dupes, deliveries: deliveries.length, internal, statuses },
+  };
+}
+
 // ---------------------------------------------------------------- GRN Report Summary
-// "Same day as delivery": the delivery day is the PO delivery date, or the GRN date if the goods were
-// received earlier than planned (you can't receive before the delivery arrives).
+// One GRN per GRN No. It is matched to its delivery by the DO number (Supplier DO/Invoice No) or, failing that, the
+// PO number (Source Document No = the outlet's PO, printed on the DO as Customer PO No.). The report has the GRN
+// date only (no time). Deliveries come from the Delivery Order Listing, not from here.
 export function parseGrn(rows) {
   const t = table(rows, ['GRN No', 'Source Document No', 'Branch Code']);
   const grns = new Map();
@@ -99,7 +176,7 @@ export function parseGrn(rows) {
     }
     const g = grns.get(no) || {
       grn_no: no,
-      po_no: clean(r['Source Document No']) || null,
+      po_no: docRef(r['Source Document No']),
       grn_date: ymd(r['GRN Date']),
       po_delivery_date: ymd(r['PO Delivery Date']),
       branch_code: clean(r['Branch Code']),
@@ -115,41 +192,17 @@ export function parseGrn(rows) {
     grns.set(no, g);
   }
   const list = [...grns.values()].filter((g) => g.grn_date && g.branch_code);
-
-  // One delivery per PO (no PO number -> the GRN is its own delivery)
-  const deliveries = new Map();
-  for (const g of list) {
-    const key = g.po_no || g.grn_no;
-    const planned = g.po_delivery_date || g.grn_date;
-    const d = deliveries.get(key) || {
-      do_no: key, branch_code: g.branch_code, planned, first_grn: g.grn_date, supplier: g.supplier, item_count: 0, total_cost: 0,
-    };
-    if (g.grn_date < d.first_grn) d.first_grn = g.grn_date;
-    d.item_count += g.lines;
-    d.total_cost += g.total_value;
-    deliveries.set(key, d);
-  }
-  const deliveryRows = [...deliveries.values()].map((d) => ({
-    do_no: d.do_no,
-    branch_code: d.branch_code,
-    delivery_date: d.first_grn < d.planned ? d.first_grn : d.planned,
-    status: 'Delivered',
-    item_count: d.item_count,
-    total_cost: Math.round(d.total_cost * 100) / 100,
-    raw: { po_delivery_date: d.planned, supplier: d.supplier },
-  }));
-  const dayOf = Object.fromEntries(deliveryRows.map((d) => [d.do_no, d.delivery_date]));
   const submissions = list.map((g) => ({
     submission_type: 'grn',
     branch_code: g.branch_code,
     codemax_ref: g.grn_no,
-    do_ref: g.po_no || g.grn_no,
-    business_date: dayOf[g.po_no || g.grn_no],
+    do_ref: isDoNo(g.supplier_doc) ? docRef(g.supplier_doc) : null,
+    business_date: g.grn_date,
     submitted_at: `${g.grn_date}T00:00:00${TZ}`, // the report has the GRN date only
     item_count: g.lines,
     total_value: Math.round(g.total_value * 100) / 100,
     supplier: g.supplier || null,
-    raw: { grn_date: g.grn_date, po_delivery_date: g.po_delivery_date, supplier_doc: g.supplier_doc, remarks: g.remarks },
+    raw: { grn_date: g.grn_date, po_no: g.po_no, po_delivery_date: g.po_delivery_date, supplier_doc: g.supplier_doc, remarks: g.remarks },
   }));
   const dates = list.map((g) => g.grn_date).sort();
   return {
@@ -159,9 +212,9 @@ export function parseGrn(rows) {
     to: dates[dates.length - 1] || null,
     branches: uniqueBranches(list.map((g) => [g.branch_code, g.branch_name])),
     storages: [],
-    deliveries: deliveryRows,
+    deliveries: [],
     submissions,
-    stats: { rows: t.body.length, dupes: t.dupes, grns: list.length, deliveries: deliveryRows.length, cancelled },
+    stats: { rows: t.body.length, dupes: t.dupes, grns: list.length, cancelled, with_do: submissions.filter((x) => x.do_ref).length },
   };
 }
 
