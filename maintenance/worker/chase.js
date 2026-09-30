@@ -1,0 +1,80 @@
+// The maintenance chaser: runs every 5 minutes (cron). Decides per urgent open fault (worker/rules.js), pushes,
+// and records what it did on the fault (last_chased_at / chase_count / notified_supply_chain_at) and in its history.
+
+import { sb, sbPublic } from './supabase.js';
+import { pushToUser } from './push.js';
+import { decide, compose, STALE_DAYS } from './rules.js';
+
+export async function runChaser(env, now = Date.now(), { send = pushToUser } = {}) {
+  const db = sb(env);
+  const pub = sbPublic(env);
+  const since = new Date(now - STALE_DAYS * 24 * 3600 * 1000).toISOString();
+  const [faults, types] = await Promise.all([
+    db.get(
+      'faults?select=id,fault_no,outlet_id,asset_id,asset_type,description,urgency,status,reported_at,sla_due_at,technician_id,assigned_at,' +
+        'last_chased_at,chase_count,notified_supply_chain_at' +
+        `&urgency=eq.urgent&status=in.(reported,approved,assigned,in_progress,on_hold)&reported_at=gte.${encodeURIComponent(since)}`
+    ),
+    db.get('asset_types?select=asset_type,label,notify_supply_chain'),
+  ]);
+  const result = { urgent_open: faults.length, tech_pushes: 0, ck_notices: 0, delivered: 0 };
+  const typeBy = Object.fromEntries(types.map((t) => [t.asset_type, t]));
+  const todo = faults.map((f) => ({ f, act: decide(f, typeBy[f.asset_type], now) })).filter((x) => x.act.chaseTech || x.act.notifyCk);
+  if (!todo.length) return result;
+
+  const ids = (xs) => [...new Set(xs.filter(Boolean))].join(',');
+  const [outlets, assets, techs, ckUsers] = await Promise.all([
+    pub.get(`outlets?select=outlet_id,code,name&outlet_id=in.(${ids(todo.map((x) => x.f.outlet_id))})`),
+    ids(todo.map((x) => x.f.asset_id)) ? db.get(`assets?select=id,label&id=in.(${ids(todo.map((x) => x.f.asset_id))})`) : [],
+    ids(todo.map((x) => x.f.technician_id)) ? db.get(`technician_pool?select=id,name,user_id&id=in.(${ids(todo.map((x) => x.f.technician_id))})`) : [],
+    todo.some((x) => x.act.notifyCk) ? pub.get('profiles?select=user_id,full_name,preferred_language&role=eq.central_kitchen') : [],
+  ]);
+  const techUsers = techs.map((t) => t.user_id).filter(Boolean);
+  const techProfiles = techUsers.length ? await pub.get(`profiles?select=user_id,preferred_language&user_id=in.(${techUsers.join(',')})`) : [];
+  const outletBy = Object.fromEntries(outlets.map((o) => [o.outlet_id, o]));
+  const assetBy = Object.fromEntries(assets.map((a) => [a.id, a]));
+  const techBy = Object.fromEntries(techs.map((t) => [t.id, t]));
+  const langBy = Object.fromEntries(techProfiles.map((p) => [p.user_id, p.preferred_language]));
+
+  for (const { f, act } of todo) {
+    const ctx = { fault: f, outlet: outletBy[f.outlet_id], assetLabel: assetBy[f.asset_id]?.label || typeBy[f.asset_type]?.label || f.asset_type };
+    const url = `/maintenance?q=${encodeURIComponent(`#${f.fault_no}`)}`;
+    const events = [];
+    const patch = {};
+
+    if (act.chaseTech) {
+      const tech = techBy[f.technician_id];
+      let devices = 0;
+      if (tech?.user_id) {
+        const msg = compose(act.kind, langBy[tech.user_id], ctx);
+        devices = await send(env, tech.user_id, { ...msg, tag: `mt-${f.id}`, urgency: 'high', url });
+      }
+      Object.assign(patch, { last_chased_at: new Date(now).toISOString(), chase_count: (f.chase_count || 0) + 1 });
+      events.push({
+        fault_id: f.id, event_type: 'notified', note: null, actor_name: 'Maintenance chaser',
+        data: { to: 'technician', kind: act.kind, technician: tech?.name || null, reached: devices, ...(tech?.user_id ? {} : { error: 'technician has no login' }) },
+      });
+      result.tech_pushes += 1;
+      result.delivered += devices ? 1 : 0;
+    }
+
+    if (act.notifyCk) {
+      let reached = 0;
+      for (const u of ckUsers) {
+        const msg = compose('ck', u.preferred_language, ctx);
+        reached += (await send(env, u.user_id, { ...msg, tag: `mt-ck-${f.id}`, urgency: 'high', url })) ? 1 : 0;
+      }
+      patch.notified_supply_chain_at = new Date(now).toISOString();
+      events.push({
+        fault_id: f.id, event_type: 'notified', note: null, actor_name: 'Maintenance chaser',
+        data: { to: 'central_kitchen', people: ckUsers.length, reached, ...(ckUsers.length ? {} : { error: 'no Central Kitchen login' }) },
+      });
+      result.ck_notices += 1;
+      result.delivered += reached;
+    }
+
+    await db.patch(`faults?id=eq.${f.id}`, patch);
+    if (events.length) await db.insert('fault_events', events);
+  }
+  return result;
+}

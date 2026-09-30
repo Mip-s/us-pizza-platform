@@ -332,7 +332,17 @@ const EVENT_TEXT = {
     e.data?.to ? `${t('Assigned to {name}', { name: e.data.technician || t('technician') })}${e.data.eta ? ` · ${t('ETA')} ${when(e.data.eta)}` : ''}` : t('Technician removed'),
   note: () => t('Note'),
   escalated: (e) => (e.data?.to ? t('Escalated to {to}', { to: e.data.to }) : t('Escalated')),
-  notified: (e) => (e.data?.to ? t('Notified {to}', { to: e.data.to }) : t('Notified')),
+  // the chaser (worker/chase.js): technician pushes and the Central Kitchen notice
+  notified: (e) => {
+    const d = e.data || {};
+    const miss = d.error ? ` · ${t(d.error)}` : d.reached === 0 ? ` · ${t('no phone with alerts on')}` : '';
+    if (d.to === 'technician') {
+      const what = d.kind === 'assigned' ? t('Technician alerted') : d.kind === 'overdue' ? t('Technician reminded — past the fix-by time') : t('Technician reminded — not arrived yet');
+      return `${what}${d.technician ? ` (${d.technician})` : ''}${miss}`;
+    }
+    if (d.to === 'central_kitchen') return `${t('Central Kitchen told: stock at risk')}${miss}`;
+    return d.to ? t('Notified {to}', { to: d.to }) : t('Notified');
+  },
   cost_updated: (e) => t('Repair cost {cost}', { cost: money(e.data?.to) }),
 };
 

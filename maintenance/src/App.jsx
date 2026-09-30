@@ -20,6 +20,7 @@ const INTRO = {
   area_manager: 'Faults at your outlets: report, approve normal repairs, and confirm fixes.',
   outlet_manager: 'Report broken equipment and confirm when it has been fixed.',
   technician: 'Your repair jobs. Set your ETA, check in when you arrive, and mark the job fixed.',
+  central_kitchen: 'Oven, fridge and freezer breakdowns at every outlet — stock at risk. You get an alert as soon as one is reported.',
 };
 
 // What needs this person first
@@ -43,7 +44,8 @@ export default function App() {
   const [reporting, setReporting] = useState(false);
   const [flash, setFlash] = useState('');
   const [live, setLive] = useState(false);
-  const [f, setF] = useState({ region: '', outlet: '', urgency: '', status: '', q: '' });
+  // ?q= (from a push or the HOD panel) pre-fills the search, e.g. #12
+  const [f, setF] = useState(() => ({ region: '', outlet: '', urgency: '', status: '', q: new URLSearchParams(window.location.search).get('q') || '' }));
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   useLang(); // re-render when the language changes (hub picker)

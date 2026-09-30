@@ -4,10 +4,11 @@
 //   outlet_manager  : own outlet(s); report, notes, confirm a fix / reopen
 //   area_manager    : their outlets; same + approve normal-priority faults
 //   technician      : only faults assigned to them; ETA, arrived, on hold, fixed (notes + cost), notes, own availability
+//   central_kitchen : read-only — oven / fridge / freezer faults at every outlet (stock at risk); gets the CK notice
 import { supabase, mt } from './supabase.js';
 
 const DAY = 24 * 60 * 60 * 1000;
-export const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'technician'];
+export const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'technician', 'central_kitchen'];
 export const REPORTER_ROLES = ['outlet_manager', 'area_manager'];
 
 function check({ data, error }) {

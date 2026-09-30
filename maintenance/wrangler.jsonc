@@ -17,7 +17,12 @@
   },
   "vars": {
     "SUPABASE_URL": "https://yqigynppqmhmsohwrdof.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq"
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq",
+    "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
+    "VAPID_SUBJECT": "mailto:admin@uspizza.com"
   },
+  // The chaser (worker/chase.js). Secrets (Settings -> Variables and Secrets, type Secret):
+  // SUPABASE_SERVICE_ROLE_KEY and VAPID_PRIVATE_KEY — same values as the GRN Chaser / Review Watcher Workers.
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }
 }

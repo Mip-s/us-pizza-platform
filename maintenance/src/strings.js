@@ -1,6 +1,15 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  "Technician alerted": "Juruteknik dimaklumkan",
+  "Technician reminded — past the fix-by time": "Juruteknik diingatkan — melepasi masa siap",
+  "Technician reminded — not arrived yet": "Juruteknik diingatkan — belum tiba",
+  "Central Kitchen told: stock at risk": "Dapur Pusat dimaklumkan: stok berisiko",
+  "no phone with alerts on": "tiada telefon dengan makluman dihidupkan",
+  "technician has no login": "juruteknik tiada log masuk",
+  "no Central Kitchen login": "tiada log masuk Dapur Pusat",
+  "Central Kitchen": "Dapur Pusat",
+  "Oven, fridge and freezer breakdowns at every outlet — stock at risk. You get an alert as soon as one is reported.": "Kerosakan ketuhar, peti sejuk dan peti beku di setiap outlet — stok berisiko. Anda menerima makluman sebaik sahaja dilaporkan.",
   'Language': 'Bahasa',
   'Language for screens and the messages you receive': 'Bahasa untuk skrin dan mesej yang anda terima',
   'Operations Team': 'Pasukan Operasi', 'Area Manager': 'Pengurus Kawasan', 'Outlet Manager': 'Pengurus Cawangan', Technician: 'Juruteknik',
@@ -88,6 +97,15 @@ const ms = {
 };
 
 const zh = {
+  "Technician alerted": "已通知技术员",
+  "Technician reminded — past the fix-by time": "已提醒技术员 — 已过修复期限",
+  "Technician reminded — not arrived yet": "已提醒技术员 — 尚未到达",
+  "Central Kitchen told: stock at risk": "已通知中央厨房：库存有风险",
+  "no phone with alerts on": "没有开启提醒的手机",
+  "technician has no login": "技术员没有账号",
+  "no Central Kitchen login": "没有中央厨房账号",
+  "Central Kitchen": "中央厨房",
+  "Oven, fridge and freezer breakdowns at every outlet — stock at risk. You get an alert as soon as one is reported.": "各门店的烤炉、冷藏柜和冷冻柜故障 — 库存有风险。一有报修您就会收到提醒。",
   'Language': '语言',
   'Language for screens and the messages you receive': '界面及所收消息的语言',
   'Operations Team': '运营团队', 'Area Manager': '区域经理', 'Outlet Manager': '分店经理', Technician: '技术员',
@@ -173,6 +191,15 @@ const zh = {
 };
 
 const my = {
+  "Technician alerted": "ကျွမ်းကျင်သူကို အကြောင်းကြားပြီး",
+  "Technician reminded — past the fix-by time": "ကျွမ်းကျင်သူကို သတိပေးပြီး — ပြင်ရမည့်အချိန် ကျော်ပြီ",
+  "Technician reminded — not arrived yet": "ကျွမ်းကျင်သူကို သတိပေးပြီး — မရောက်သေး",
+  "Central Kitchen told: stock at risk": "ဗဟိုမီးဖိုချောင်ကို အကြောင်းကြားပြီး- စတော့ အန္တရာယ်ရှိ",
+  "no phone with alerts on": "သတိပေးချက်ဖွင့်ထားသော ဖုန်းမရှိ",
+  "technician has no login": "ကျွမ်းကျင်သူတွင် အကောင့်မရှိ",
+  "no Central Kitchen login": "ဗဟိုမီးဖိုချောင် အကောင့်မရှိ",
+  "Central Kitchen": "ဗဟိုမီးဖိုချောင်",
+  "Oven, fridge and freezer breakdowns at every outlet — stock at risk. You get an alert as soon as one is reported.": "ဆိုင်တိုင်းရှိ မီးဖို၊ ရေခဲသေတ္တာနှင့် အေးခဲသေတ္တာ ပျက်မှုများ — စတော့ အန္တရာယ်ရှိ။ တိုင်ကြားသည်နှင့် သတိပေးချက် ရမည်။",
   'Language': 'ဘာသာစကား',
   'Language for screens and the messages you receive': 'မျက်နှာပြင်နှင့် သင်လက်ခံရရှိသော မက်ဆေ့ချ်များအတွက် ဘာသာစကား',
   'Operations Team': 'လုပ်ငန်းအဖွဲ့', 'Area Manager': 'ဒေသမန်နေဂျာ', 'Outlet Manager': 'ဆိုင်ခွဲမန်နေဂျာ', Technician: 'နည်းပညာရှင်',

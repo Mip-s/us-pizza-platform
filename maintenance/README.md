@@ -54,3 +54,21 @@ user with the same email in the hub's User admin (it links them, or adds them to
 3. Deploy the hub after this Worker exists (it has a service binding `MAINTENANCE` → `maintenance-tracker`).
 
 Local dev: `npm run dev` (Vite) — signs in with the same Supabase project.
+
+## Chaser (30/9) — only the flow agreed with ops
+```
+outlet reports a fault ─▶ Maintenance Tracker ─▶ oven / fridge / freezer?
+   yes (urgent) ─▶ chase the technician: push when assigned, every 30 min until "I've arrived";
+                   after arriving, every 30 min once the fix-by time (2 h) has passed, until fixed
+              └─▶ Central Kitchen: "stock at risk" push, once, when it is reported
+   no           ─▶ normal queue, no pushes
+```
+Runs every 5 minutes (`worker/chase.js`, rules in `worker/rules.js`, `npm test`). Every push is written to the
+fault's history ("Technician reminded — not arrived yet", "Central Kitchen told: stock at risk", or why it didn't
+reach anyone). Faults reported more than 3 days ago are not chased.
+
+**Central Kitchen role:** create users with the *Central Kitchen* role in the hub's User admin. They see only the
+oven / fridge / freezer faults (all outlets, read-only) and must tap **Enable alerts** once to get the notices.
+
+**Worker secrets** (Settings → Variables and Secrets, type Secret): `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`
+(same values as the GRN Chaser / Review Watcher Workers).

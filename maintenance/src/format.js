@@ -6,6 +6,7 @@ export const ROLE = {
   area_manager: 'Area Manager',
   outlet_manager: 'Outlet Manager',
   technician: 'Technician',
+  central_kitchen: 'Central Kitchen',
 };
 
 export const STATUS = {

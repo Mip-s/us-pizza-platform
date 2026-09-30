@@ -5,10 +5,14 @@
 //
 //   GET /api/health   simple check
 //   everything else   the dashboard page (./dist)
+//   cron */5 * * * *  the chaser (worker/chase.js): urgent oven / fridge / freezer faults -> chase the technician,
+//                     tell Central Kitchen the stock is at risk. Normal faults: no pushes.
 //
 // The page reads and writes Supabase (schema maintenance_tracker) with the user's own session;
 // row-level security limits outlet/area managers to their outlets and lets only the operations team
 // approve, assign and close faults.
+
+import { runChaser } from './chase.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -24,5 +28,13 @@ export default {
     if (url.pathname === '/api/health') return json({ ok: true });
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(request);
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      runChaser(env)
+        .then((r) => console.log('maintenance chaser:', JSON.stringify(r)))
+        .catch((err) => console.error('maintenance chaser failed:', err.stack || err.message))
+    );
   },
 };
