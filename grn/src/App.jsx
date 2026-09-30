@@ -26,6 +26,7 @@ const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: '2
 const dmhm = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 // The board shows the GRN check only (stock counts are paused; their rules stay in grn_chaser.rules)
 const TYPE = 'grn';
+const MAX_STRIP_DAYS = 31; // the day strip (and so the repeat-offender window) is capped at a month
 const GRN_LABEL = { on_time: 'Done', late: 'Late', missing: 'Missing', pending: 'Not keyed yet' };
 const statusLabel = (status) => GRN_LABEL[status] || STATUS[status]?.label || status;
 // GRN report has the GRN date only (no time) -> the MYT day
@@ -112,7 +113,9 @@ export default function App() {
 
   const today = localDate();
   const yesterday = localDate(Date.now() - DAY);
-  const days14 = useMemo(() => Array.from({ length: 14 }, (_, i) => localDate(Date.now() - (14 - i) * DAY)), [data]); // up to yesterday
+  // The strip shows the repeat-offender window (rules "…within (days)"), up to yesterday — same days the count uses
+  const stripLen = Math.min(MAX_STRIP_DAYS, Math.max(1, data?.rules.find((r) => r.submission_type === TYPE)?.repeat_window_days || 14));
+  const days14 = useMemo(() => Array.from({ length: stripLen }, (_, i) => localDate(Date.now() - (stripLen - i) * DAY)), [data, stripLen]);
   const checks = (data?.checks || []).filter((c) => c.submission_type === type && inScope(c.outlet_id));
   const byOutletDay = useMemo(() => {
     const m = {};
@@ -284,7 +287,7 @@ export default function App() {
 
           {(isOps || role === 'area_manager') && offenders.length > 0 && (
             <RepeatOffenders offenders={offenders} outletBy={outletBy} contacts={contacts} rule={rule}
-              missDates={(id) => checks.filter((c) => c.outlet_id === id && c.status === 'missing' && c.business_date >= days14[0] && c.business_date <= days14[13]).map((c) => c.business_date)} />
+              missDates={(id) => checks.filter((c) => c.outlet_id === id && c.status === 'missing' && c.business_date >= days14[0] && c.business_date <= days14[days14.length - 1]).map((c) => c.business_date)} />
           )}
 
           {isOps && <Upload onImported={async (msg) => { setFlash(msg); await load(); }} />}
@@ -346,7 +349,7 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>{single ? t('Your last 14 days') : t('Outlets')}</h2>
+              <h2>{single ? t('Your last {n} days', { n: stripLen }) : t('Outlets')}</h2>
               <Legend />
             </div>
             {single ? (
@@ -359,7 +362,7 @@ export default function App() {
                     <th scope="col">{t('Outlet')}</th>
                     <th scope="col">{t('On time · 30 d')}</th>
                     <th scope="col">
-                      {t('Last 14 days')}
+                      {t('Last {n} days', { n: stripLen })}
                       <div className="strip strip-dates" aria-hidden="true">
                         {days14.map((d, i) => {
                           const [, m, day] = d.split('-').map(Number);
@@ -380,7 +383,7 @@ export default function App() {
                       </th>
                       <td className="num">{b?.expected_30d ? pct(b.compliance_pct_30d) : <span className="muted">{t('no data')}</span>}</td>
                       <td>
-                        <div className="strip" role="list" aria-label={t('{code} last 14 days', { code: o.code })}>
+                        <div className="strip" role="list" aria-label={t('{code} last {n} days', { code: o.code, n: days14.length })}>
                           {days14.map((d) => {
                             const c = byOutletDay[`${o.outlet_id}:${d}`];
                             const s = STATUS[c?.status];
@@ -494,7 +497,7 @@ function SingleOutlet({ row, days14, byOutletDay, rule }) {
         <div><span className="tile-label">{t('Missed · {n} days', { n: rule?.repeat_window_days || 14 })}</span><strong>{b ? `${b.misses_in_window}/${b.recent_deliveries || 0}` : '–'}</strong>
           {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}</div>
       </div>
-      <ol className="day-list" aria-label={t('{code} last 14 days', { code: o.code })}>
+      <ol className="day-list" aria-label={t('{code} last {n} days', { code: o.code, n: days14.length })}>
         {[...days14].reverse().map((d) => {
           const c = byOutletDay[`${o.outlet_id}:${d}`];
           const st = STATUS[c?.status];
@@ -633,7 +636,7 @@ function OpsSettings({ rule, onSaved }) {
           </label>
           <label className="field"><span>{t('Repeat offender at (misses)')}</span><input type="number" min="1" max="30" value={v.repeat_threshold} onChange={set('repeat_threshold')} required /></label>
           <label className="field"><span>{t('…or missed (% of deliveries)')}</span><input type="number" min="1" max="100" value={v.repeat_pct} onChange={set('repeat_pct')} required /></label>
-          <label className="field"><span>{t('…within (days)')}</span><input type="number" min="1" max="90" value={v.repeat_window_days} onChange={set('repeat_window_days')} required /></label>
+          <label className="field"><span>{t('…within (days)')}</span><input type="number" min="1" max={MAX_STRIP_DAYS} value={v.repeat_window_days} onChange={set('repeat_window_days')} required /></label>
         </div>
         {err && <div className="error small">{err}</div>}
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Saving…') : t('Save rules')}</button>

@@ -90,3 +90,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function grn_chaser.outlet_contacts(uuid[]) from public, anon;
 grant execute on function grn_chaser.outlet_contacts(uuid[]) to authenticated;
+
+-- 30/9: the board's day strip shows exactly the repeat window, so the window is capped at a month
+alter table grn_chaser.rules drop constraint if exists rules_repeat_window_days_max;
+alter table grn_chaser.rules add constraint rules_repeat_window_days_max check (repeat_window_days between 1 and 31);

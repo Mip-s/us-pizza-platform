@@ -13,7 +13,7 @@ function check({ data, error }) {
 }
 
 export async function loadAll(userId) {
-  const from = localDate(Date.now() - 29 * DAY);
+  const from = localDate(Date.now() - 31 * DAY); // up to a 31-day strip + 30-day stats
   const [profile, outlets, rules, board, checks, chases] = await Promise.all([
     supabase.from('profiles').select('full_name,role,preferred_language').eq('user_id', userId).maybeSingle().then(check),
     supabase.from('outlets').select('outlet_id,code,name,region').order('code').then(check),

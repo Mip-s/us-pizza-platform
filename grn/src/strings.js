@@ -1,6 +1,9 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Your last {n} days": "{n} hari terakhir anda",
+  "Last {n} days": "{n} hari terakhir",
+  "{code} last {n} days": "{code} {n} hari terakhir",
   "Repeat offenders": "Pesalah berulang",
   "Missed": "Tertinggal",
   "Outlet manager": "Pengurus outlet",
@@ -278,6 +281,9 @@ const ms = {
 };
 
 const zh = {
+  "Your last {n} days": "您最近 {n} 天",
+  "Last {n} days": "最近 {n} 天",
+  "{code} last {n} days": "{code} 最近 {n} 天",
   "Repeat offenders": "屡次违规门店",
   "Missed": "未录入",
   "Outlet manager": "门店经理",
@@ -551,6 +557,9 @@ const zh = {
 };
 
 const my = {
+  "Your last {n} days": "သင်၏ နောက်ဆုံး {n} ရက်",
+  "Last {n} days": "နောက်ဆုံး {n} ရက်",
+  "{code} last {n} days": "{code} နောက်ဆုံး {n} ရက်",
   "Repeat offenders": "ထပ်ခါထပ်ခါ ပျက်ကွက်သူများ",
   "Missed": "ပျက်ကွက်",
   "Outlet manager": "ဆိုင်မန်နေဂျာ",
