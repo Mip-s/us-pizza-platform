@@ -39,6 +39,9 @@ export async function loadAll(userId) {
 
 export const excuse = (checkId, reason) => gc().rpc('excuse_check', { p_check_id: checkId, p_reason: reason }).then(check);
 
+// Operations: delete every uploaded row (deliveries, GRNs, checks, messages, upload history). Rules stay.
+export const clearAllData = () => gc().rpc('clear_all_data').then(check);
+
 export const saveRule = (type, patch) =>
   gc().from('rules').update({ ...patch, updated_at: new Date().toISOString() }).eq('submission_type', type).then(check);
 

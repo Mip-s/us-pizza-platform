@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { readSheet } from 'read-excel-file/browser';
 import { detect, parseDeliveryOrders, parseGrn } from './importers.js';
-import { importReport } from './data.js';
+import { importReport, clearAllData } from './data.js';
 import { t } from './i18n.js';
 
 // Operations: upload the two Codemax Report Center exports (.xlsx) the GRN check needs, side by side:
@@ -19,6 +19,26 @@ const KIND_NAME = { do: 'Delivery Order Listing', grn: 'GRN Report Summary', mov
 export default function Upload({ onImported }) {
   const [files, setFiles] = useState({ do: [], grn: [] }); // per slot: { name, key, result, error, skipped, done }
   const [busy, setBusy] = useState(false);
+  const [clearing, setClearing] = useState(false); // confirm step open
+  const [confirmText, setConfirmText] = useState('');
+  const [clearErr, setClearErr] = useState('');
+
+  const clearAll = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setClearErr('');
+    try {
+      const r = await clearAllData();
+      setFiles({ do: [], grn: [] });
+      setClearing(false);
+      setConfirmText('');
+      await onImported(t('All data cleared: {deliveries} deliveries, {grns} GRNs, {checks} checks, {messages} messages, {uploads} uploads.', r || {}));
+    } catch (err) {
+      setClearErr(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const pick = (slot) => async (e) => {
     const list = [...e.target.files];
@@ -159,6 +179,31 @@ export default function Upload({ onImported }) {
           {busy ? t('Uploading…') : t('Upload')}
         </button>
       )}
+
+      <div className="danger-zone">
+        {!clearing ? (
+          <button type="button" className="btn btn-danger" onClick={() => setClearing(true)} disabled={busy}>
+            {t('Clear all uploaded data…')}
+          </button>
+        ) : (
+          <form className="danger-confirm" onSubmit={clearAll}>
+            <p className="small">
+              <strong>{t('This deletes every delivery order, GRN, check, chase message and upload — for all outlets. It cannot be undone.')}</strong>{' '}
+              {t('Rules and message wording are kept. Upload the reports again afterwards.')}
+            </p>
+            <label className="field"><span>{t('Type DELETE to confirm')}</span>
+              <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" autoFocus />
+            </label>
+            <div className="danger-actions">
+              <button type="submit" className="btn btn-danger" disabled={busy || confirmText.trim().toUpperCase() !== 'DELETE'}>
+                {busy ? t('Deleting…') : t('Delete everything')}
+              </button>
+              <button type="button" className="link-btn" onClick={() => { setClearing(false); setConfirmText(''); setClearErr(''); }} disabled={busy}>{t('Cancel')}</button>
+            </div>
+            {clearErr && <div className="error small">{clearErr}</div>}
+          </form>
+        )}
+      </div>
     </section>
   );
 }

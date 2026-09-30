@@ -1,6 +1,14 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Cancel": "Batal",
+  "Clear all uploaded data…": "Padam semua data yang dimuat naik…",
+  "This deletes every delivery order, GRN, check, chase message and upload — for all outlets. It cannot be undone.": "Ini memadam setiap pesanan penghantaran, GRN, semakan, mesej peringatan dan muat naik — untuk semua outlet. Tidak boleh dibatalkan.",
+  "Rules and message wording are kept. Upload the reports again afterwards.": "Peraturan dan teks mesej dikekalkan. Muat naik laporan semula selepas itu.",
+  "Type DELETE to confirm": "Taip DELETE untuk sahkan",
+  "Deleting…": "Memadam…",
+  "Delete everything": "Padam semua",
+  "All data cleared: {deliveries} deliveries, {grns} GRNs, {checks} checks, {messages} messages, {uploads} uploads.": "Semua data dipadam: {deliveries} penghantaran, {grns} GRN, {checks} semakan, {messages} mesej, {uploads} muat naik.",
   "GRN compliance": "Pematuhan GRN",
   "Warehouse deliveries (Codemax delivery orders) checked against the GRNs outlets keyed in. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.": "Penghantaran gudang (pesanan penghantaran Codemax) disemak dengan GRN yang dimasukkan outlet. Outlet yang belum memasukkan GRN akan diperingatkan dalam bahasa mereka; pesalah berulang dimaklumkan kepada pengurus kawasan dan HOD.",
   "no GRN for": "tiada GRN untuk",
@@ -236,6 +244,14 @@ const ms = {
 };
 
 const zh = {
+  "Cancel": "取消",
+  "Clear all uploaded data…": "清除所有已上传数据…",
+  "This deletes every delivery order, GRN, check, chase message and upload — for all outlets. It cannot be undone.": "这会删除所有门店的每张送货单、GRN、核对记录、催促消息和上传记录，且无法撤销。",
+  "Rules and message wording are kept. Upload the reports again afterwards.": "规则和消息文字会保留。之后请重新上传报表。",
+  "Type DELETE to confirm": "输入 DELETE 以确认",
+  "Deleting…": "正在删除…",
+  "Delete everything": "全部删除",
+  "All data cleared: {deliveries} deliveries, {grns} GRNs, {checks} checks, {messages} messages, {uploads} uploads.": "已清除所有数据：{deliveries} 张送货单、{grns} 张 GRN、{checks} 条核对、{messages} 条消息、{uploads} 次上传。",
   "GRN compliance": "GRN 合规",
   "Warehouse deliveries (Codemax delivery orders) checked against the GRNs outlets keyed in. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.": "仓库送货（Codemax 送货单）与门店录入的 GRN 进行核对。未录入 GRN 的门店会收到其语言的催促；屡次违规的会上报给区域经理和 HOD。",
   "no GRN for": "缺少 GRN：",
@@ -467,6 +483,14 @@ const zh = {
 };
 
 const my = {
+  "Cancel": "မလုပ်တော့ပါ",
+  "Clear all uploaded data…": "တင်ထားသော ဒေတာအားလုံး ဖျက်ရန်…",
+  "This deletes every delivery order, GRN, check, chase message and upload — for all outlets. It cannot be undone.": "ဆိုင်အားလုံးအတွက် DO၊ GRN၊ စစ်ဆေးချက်၊ သတိပေးစာနှင့် တင်ထားမှု အားလုံးကို ဖျက်မည်။ ပြန်ယူ၍ မရပါ။",
+  "Rules and message wording are kept. Upload the reports again afterwards.": "စည်းမျဉ်းနှင့် စာသားများကို ထားရှိမည်။ ပြီးနောက် အစီရင်ခံစာများကို ပြန်တင်ပါ။",
+  "Type DELETE to confirm": "အတည်ပြုရန် DELETE ဟု ရိုက်ပါ",
+  "Deleting…": "ဖျက်နေသည်…",
+  "Delete everything": "အားလုံး ဖျက်ရန်",
+  "All data cleared: {deliveries} deliveries, {grns} GRNs, {checks} checks, {messages} messages, {uploads} uploads.": "ဒေတာအားလုံး ဖျက်ပြီး- ပို့ဆောင်မှု {deliveries}၊ GRN {grns}၊ စစ်ဆေးချက် {checks}၊ စာ {messages}၊ တင်မှု {uploads}။",
   "GRN compliance": "GRN လိုက်နာမှု",
   "Warehouse deliveries (Codemax delivery orders) checked against the GRNs outlets keyed in. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.": "ဂိုဒေါင် ပို့ဆောင်မှုများ (Codemax DO) ကို ဆိုင်များ ထည့်သွင်းသော GRN နှင့် တိုက်စစ်သည်။ GRN မထည့်သေးသော ဆိုင်များကို ၎င်းတို့၏ ဘာသာစကားဖြင့် သတိပေးမည်၊ ထပ်ခါထပ်ခါ ပျက်ကွက်သူများကို ဒေသမန်နေဂျာနှင့် HOD ထံ တင်ပြမည်။",
   "no GRN for": "GRN မရှိသော",

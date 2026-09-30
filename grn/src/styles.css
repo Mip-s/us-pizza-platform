@@ -345,3 +345,10 @@ html, body { overscroll-behavior-y: contain; }
 .upload-head .link-btn { margin-left: auto; }
 .form-gap { display: none; }
 @media (min-width: 700px) { .form-gap { display: block; } }
+.danger-zone { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.btn-danger { background: #bd3446; color: #fff; border-color: #bd3446; }
+.btn-danger:hover:not(:disabled) { background: #9e2536; border-color: #9e2536; color: #fff; }
+.btn-danger:disabled { opacity: .5; }
+.danger-confirm { display: grid; gap: 8px; border: 1px solid #f3c1bc; background: #fdf6f5; border-radius: 10px; padding: 12px; }
+.danger-confirm .field { max-width: 260px; }
+.danger-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
