@@ -1,6 +1,10 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "GRN compliance": "Pematuhan GRN",
+  "Warehouse deliveries (Codemax delivery orders) checked against the GRNs outlets keyed in. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.": "Penghantaran gudang (pesanan penghantaran Codemax) disemak dengan GRN yang dimasukkan outlet. Outlet yang belum memasukkan GRN akan diperingatkan dalam bahasa mereka; pesalah berulang dimaklumkan kepada pengurus kawasan dan HOD.",
+  "no GRN for": "tiada GRN untuk",
+  "Chases go to the outlet manager every 3 h (9am–10pm), up to 3 times. A repeat offender is also escalated to the area manager and HOD with its first chase.": "Peringatan dihantar kepada pengurus outlet setiap 3 jam (9pg–10mlm), sehingga 3 kali. Pesalah berulang turut dimaklumkan kepada pengurus kawasan dan HOD bersama peringatan pertama.",
   "Warehouse supplier (as printed in the GRN report)": "Pembekal gudang (seperti dalam laporan GRN)",
   "GRN may be dated up to (days before the DO)": "GRN boleh bertarikh sehingga (hari sebelum DO)",
   "Counts as late up to (days after the DO)": "Dikira lewat sehingga (hari selepas DO)",
@@ -232,6 +236,10 @@ const ms = {
 };
 
 const zh = {
+  "GRN compliance": "GRN 合规",
+  "Warehouse deliveries (Codemax delivery orders) checked against the GRNs outlets keyed in. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.": "仓库送货（Codemax 送货单）与门店录入的 GRN 进行核对。未录入 GRN 的门店会收到其语言的催促；屡次违规的会上报给区域经理和 HOD。",
+  "no GRN for": "缺少 GRN：",
+  "Chases go to the outlet manager every 3 h (9am–10pm), up to 3 times. A repeat offender is also escalated to the area manager and HOD with its first chase.": "催促每 3 小时发送给门店经理（上午 9 点至晚上 10 点），最多 3 次。屡次违规的门店在第一次催促时同时上报区域经理和 HOD。",
   "Warehouse supplier (as printed in the GRN report)": "仓库供应商（与 GRN 报表中一致）",
   "GRN may be dated up to (days before the DO)": "GRN 日期最多可早于送货单（天）",
   "Counts as late up to (days after the DO)": "送货单后几天内算迟交（天）",
@@ -459,6 +467,10 @@ const zh = {
 };
 
 const my = {
+  "GRN compliance": "GRN လိုက်နာမှု",
+  "Warehouse deliveries (Codemax delivery orders) checked against the GRNs outlets keyed in. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.": "ဂိုဒေါင် ပို့ဆောင်မှုများ (Codemax DO) ကို ဆိုင်များ ထည့်သွင်းသော GRN နှင့် တိုက်စစ်သည်။ GRN မထည့်သေးသော ဆိုင်များကို ၎င်းတို့၏ ဘာသာစကားဖြင့် သတိပေးမည်၊ ထပ်ခါထပ်ခါ ပျက်ကွက်သူများကို ဒေသမန်နေဂျာနှင့် HOD ထံ တင်ပြမည်။",
+  "no GRN for": "GRN မရှိသော",
+  "Chases go to the outlet manager every 3 h (9am–10pm), up to 3 times. A repeat offender is also escalated to the area manager and HOD with its first chase.": "ဆိုင်မန်နေဂျာထံ ၃ နာရီတစ်ကြိမ် (နံနက် ၉ – ည ၁၀) အများဆုံး ၃ ကြိမ် သတိပေးမည်။ ထပ်ခါထပ်ခါ ပျက်ကွက်သူကို ပထမသတိပေးချက်နှင့်အတူ ဒေသမန်နေဂျာနှင့် HOD ထံ တင်ပြမည်။",
   "Warehouse supplier (as printed in the GRN report)": "ဂိုဒေါင် ပေးသွင်းသူ (GRN အစီရင်ခံစာတွင် ပါသည့်အတိုင်း)",
   "GRN may be dated up to (days before the DO)": "GRN ရက်စွဲ DO မတိုင်မီ (ရက်) အထိ ရနိုင်သည်",
   "Counts as late up to (days after the DO)": "DO ပြီးနောက် (ရက်) အထိ နောက်ကျဟု သတ်မှတ်သည်",

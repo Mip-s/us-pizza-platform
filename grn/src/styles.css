@@ -343,3 +343,5 @@ html, body { overscroll-behavior-y: contain; }
 .upload-list li.is-skipped { opacity: .7; }
 .upload-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
 .upload-head .link-btn { margin-left: auto; }
+.form-gap { display: none; }
+@media (min-width: 700px) { .form-gap { display: block; } }

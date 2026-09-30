@@ -24,32 +24,14 @@ const dm = (ymd) => { const [, m, d] = ymd.split('-').map(Number); return `${d}/
 const dayName = (ymd) => new Date(`${ymd}T00:00:00+08:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '');
 const dmhm = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
-// The checks on the board (tabs), in order. Stock counts are judged by a time window (rules.frequency = 'window').
-const TYPES = {
-  grn: { tab: 'Goods receive (GRN)', none: 'No delivery' },
-  opening_count: { tab: 'Opening stock count', none: 'No check' },
-  closing_count: { tab: 'Close stock count', none: 'No check' },
-};
-const TYPE_KEYS = Object.keys(TYPES);
-const isCount = (type) => type === 'opening_count' || type === 'closing_count';
-// Status wording: stock counts PASS / FAILED (with why), GRN done / late / missing
-const COUNT_LABEL = { on_time: 'Pass', late: 'Failed · outside window', missing: 'Failed · not counted' };
+// The board shows the GRN check only (stock counts are paused; their rules stay in grn_chaser.rules)
+const TYPE = 'grn';
 const GRN_LABEL = { on_time: 'Done', late: 'Late', missing: 'Missing' };
-const statusLabel = (type, status) => (isCount(type) ? COUNT_LABEL : GRN_LABEL)[status] || STATUS[status]?.label || status;
-// GRN report has the GRN date only (no time)
-const keyedAt = (c) => (c.submission_type === 'grn' ? dm(new Date(Date.parse(c.submitted_at) + 8 * 3600e3).toISOString().slice(0, 10)) : dmhm(c.submitted_at)); // MYT day
+const statusLabel = (status) => GRN_LABEL[status] || STATUS[status]?.label || status;
+// GRN report has the GRN date only (no time) -> the MYT day
+const keyedAt = (c) => dm(new Date(Date.parse(c.submitted_at) + 8 * 3600e3).toISOString().slice(0, 10));
 const pct = (n) => (n == null ? '–' : `${Math.round(Number(n))}%`);
 const regionName = (r) => (!r || r === 'Unassigned' ? t('Unassigned') : r);
-// "GRNs are due the next day by 10:00" — whole sentences so each language can order them its own way
-const dueText = (type, rule) => {
-  const time = rule.due_time.slice(0, 5);
-  if (type === 'grn') {
-    if (!rule.due_offset_days && time >= '23:59') return t('GRNs are keyed in on the day of delivery');
-    return rule.due_offset_days ? t('GRNs are due the next day by {time}', { time }) : t('GRNs are due the same day by {time}', { time });
-  }
-  const win = { from: (rule.window_start || '').slice(0, 5), to: time };
-  return type === 'opening_count' ? t('Opening count window {from}–{to}', win) : t('Close count window {from}–{to}', win);
-};
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -58,7 +40,6 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [flash, setFlash] = useState('');
   const [f, setF] = useState(() => ({ region: '', q: new URLSearchParams(window.location.search).get('q') || '', offendersOnly: false })); // ?q= from the hub
-  const [pickedType, setPickedType] = useState(null);
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   useLang(); // re-render when the language changes (hub picker)
@@ -113,12 +94,7 @@ export default function App() {
     return !q || `${o.code} ${o.name}`.toLowerCase().includes(q);
   };
 
-  // Which check the board shows: the one picked, else the one that has data (GRN first)
-  const ruleOf = (ty) => data?.rules.find((r) => r.submission_type === ty);
-  // Paused checks (rules.enabled = false) are hidden; ops still see them so they can switch them back on
-  const shownTypes = TYPE_KEYS.filter((k) => ruleOf(k)?.enabled || (isOps && ruleOf(k)));
-  const type = (shownTypes.includes(pickedType) && pickedType) || shownTypes.find((k) => ruleOf(k)?.active_from) || shownTypes[0] || 'grn';
-  const T = TYPES[type];
+  const type = TYPE;
 
   const today = localDate();
   const yesterday = localDate(Date.now() - DAY);
@@ -184,7 +160,7 @@ export default function App() {
 
   const name = data?.profile?.full_name || session.user?.email;
   const pullVisible = pullDistance > 0 || refreshing;
-  const rule = ruleOf(type);
+  const rule = data?.rules.find((r) => r.submission_type === TYPE);
   const single = (data?.outlets.length || 0) === 1;
 
   return (
@@ -202,9 +178,9 @@ export default function App() {
         <div>
           <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
           <div className="eyebrow">{t('GRN & Stock Chaser')}</div>
-          <h1>{t('GRN & stock count compliance')}</h1>
+          <h1>{t('GRN compliance')}</h1>
           <p className="muted">
-            {t("From the Codemax reports. Outlets that haven't keyed in a GRN or stock count get chased in their own language; repeat offenders go to the area manager and HOD.")}
+            {t("Warehouse deliveries (Codemax delivery orders) checked against the GRNs outlets keyed in. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.")}
           </p>
         </div>
         <div className="toolbar">
@@ -243,7 +219,7 @@ export default function App() {
       {data && (
         <p className="updated muted small">
           {t('Updated {time} · refreshes every minute', { time: hm(new Date(data.loadedAt).toISOString()) })}
-          {rule && ` · ${dueText(type, rule)}`}
+          {' · '}{t('GRNs are keyed in on the day of delivery')}
         </p>
       )}
       {error && error !== 'signed_out' && <div className="error">{t("Couldn't load compliance: {error}", { error })}</div>}
@@ -255,21 +231,10 @@ export default function App() {
         <p className="muted">{t('Loading…')}</p>
       ) : (
         <>
-          <div className="type-tabs" role="tablist" aria-label={t('Which check')}>
-            {shownTypes.map((ty) => (
-              <button key={ty} type="button" role="tab" aria-selected={type === ty} className={`type-tab ${type === ty ? 'is-on' : ''}`} onClick={() => setPickedType(ty)}>
-                {t(TYPES[ty].tab)}
-                {!ruleOf(ty)?.enabled ? <span className="muted small"> · {t('paused')}</span>
-                  : !ruleOf(ty)?.active_from && <span className="muted small"> · {t('no data yet')}</span>}
-              </button>
-            ))}
-          </div>
           {!rule?.active_from && (
             <div className="waiting">
               <strong>{t('Waiting for data.')}</strong>{' '}
-              {type === 'grn'
-                ? t('Nothing is checked or chased for GRNs until a Delivery Order Listing and a GRN Report Summary are uploaded.')
-                : t('Nothing is checked or chased for stock counts until a Stock Movement Details export with the stock count rows is uploaded.')}
+              {t('Nothing is checked or chased for GRNs until a Delivery Order Listing and a GRN Report Summary are uploaded.')}
               {isOps ? ` ${t('Use "Upload Codemax reports" below.')}` : ` ${t('Operations uploads the Codemax reports.')}`}
             </div>
           )}
@@ -278,13 +243,13 @@ export default function App() {
             <div className={`tile ${yDue && yOnTime < yDue ? '' : ''}`}>
               <span className="tile-label">{t('Yesterday on time')}</span>
               <span className="tile-value">{yDue ? `${Math.round((100 * yOnTime) / yDue)}%` : '–'}</span>
-              <span className="muted small">{yDue ? `${t('{n} of {total} outlets', { n: yOnTime, total: yDue })} · ${dm(yesterday)}` : `${dm(yesterday)} · ${yChecks.length ? t('not due yet') : type === 'grn' ? t('no deliveries') : t('nothing expected')}`}</span>
+              <span className="muted small">{yDue ? `${t('{n} of {total} outlets', { n: yOnTime, total: yDue })} · ${dm(yesterday)}` : `${dm(yesterday)} · ${yChecks.length ? t('not due yet') : t('no deliveries')}`}</span>
             </div>
             <div className={`tile ${missingNow.length ? 'tile-alert' : ''}`}>
-              <span className="tile-label">{t('Missing now')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{type === 'grn' ? t('deliveries without a GRN') : t('window closed, not counted')}</span>
+              <span className="tile-label">{t('Missing now')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{t('deliveries without a GRN')}</span>
             </div>
             <div className="tile">
-              <span className="tile-label">{isCount(type) ? t('Outside window · 7 days') : t('Late · 7 days')}</span><span className="tile-value">{late7}</span><span className="muted small">{isCount(type) ? t('counted, but not in the window') : t('keyed in after the delivery day')}</span>
+              <span className="tile-label">{t('Late · 7 days')}</span><span className="tile-value">{late7}</span><span className="muted small">{t('keyed in after the delivery day')}</span>
             </div>
             <div className={`tile ${offenders.length ? 'tile-alert' : ''}`}>
               <span className="tile-label">{t('Repeat offenders')}</span><span className="tile-value">{offenders.length}</span>
@@ -313,7 +278,7 @@ export default function App() {
               <span className="muted small">{t('repeat offenders first · chased every 3 h (9am–10pm), up to 3 times')}</span>
             </div>
             {missingNow.length === 0 ? (
-              <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {type === 'grn' ? t('Every delivery has a GRN.') : t('Every outlet did this count.')}</p>
+              <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Every delivery has a GRN.')}</p>
             ) : (
               <ul className="missing">
                 {missingNow.map((c) => (
@@ -329,9 +294,7 @@ export default function App() {
               <div className="card-head">
                 <h2>{t('Compliance by region')}</h2>
                 <span className="muted small">
-                  {type === 'grn'
-                    ? t('GRNs keyed on time · last 30 days · lowest first · tap a region to filter')
-                    : t('Stock counts keyed on time · last 30 days · lowest first · tap a region to filter')}
+                  {t('GRNs keyed on time · last 30 days · lowest first · tap a region to filter')}
                 </span>
               </div>
               <ul className="bars" aria-label={t('On-time rate by region, last 30 days')}>
@@ -354,10 +317,10 @@ export default function App() {
           <section className="card">
             <div className="card-head">
               <h2>{single ? t('Your last 14 days') : t('Outlets')}</h2>
-              <Legend type={type} />
+              <Legend />
             </div>
             {single ? (
-              <SingleOutlet row={outletRows[0]} days14={days14} byOutletDay={byOutletDay} rule={rule} none={T.none} type={type} />
+              <SingleOutlet row={outletRows[0]} days14={days14} byOutletDay={byOutletDay} rule={rule} />
             ) : (
             <div className="table-wrap">
               <table className="grid-table outlets-table">
@@ -383,7 +346,7 @@ export default function App() {
                           {days14.map((d) => {
                             const c = byOutletDay[`${o.outlet_id}:${d}`];
                             const s = STATUS[c?.status];
-                            const tip = `${dayName(d)}: ${s ? t(statusLabel(type, c.status)) : t(T.none)}${c?.expected_docs ? ` · ${t('{n}/{total} received', { n: c.received_docs, total: c.expected_docs })}` : ''}${c?.submitted_at ? ` · ${t('keyed {time}', { time: keyedAt(c) })}` : ''}${c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}`;
+                            const tip = `${dayName(d)}: ${s ? t(statusLabel(c.status)) : t('No delivery')}${c?.expected_docs ? ` · ${t('{n}/{total} received', { n: c.received_docs, total: c.expected_docs })}` : ''}${c?.submitted_at ? ` · ${t('keyed {time}', { time: keyedAt(c) })}` : ''}${c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}`;
                             return <span key={d} role="listitem" className={`cell cell-${s?.cls || 'none'}`} title={tip} aria-label={tip}>{s && s.cls !== 'good' ? s.icon : ''}</span>;
                           })}
                         </div>
@@ -423,14 +386,14 @@ export default function App() {
             )}
           </section>
 
-          {isOps && rule && <OpsSettings key={type} rule={rule} label={t(T.tab)} onSaved={async (msg) => { setFlash(msg); await load(); }} />}
+          {isOps && rule && <OpsSettings rule={rule} onSaved={async (msg) => { setFlash(msg); await load(); }} />}
         </>
       )}
     </div>
   );
 }
 
-function SingleOutlet({ row, days14, byOutletDay, rule, none, type }) {
+function SingleOutlet({ row, days14, byOutletDay, rule }) {
   if (!row) return null;
   const { o, b } = row;
   return (
@@ -448,7 +411,7 @@ function SingleOutlet({ row, days14, byOutletDay, rule, none, type }) {
             <li key={d}>
               <span className={`cell cell-${st?.cls || 'none'}`} aria-hidden="true">{st && st.cls !== 'good' ? st.icon : ''}</span>
               <span className="day-name">{dayName(d)}</span>
-              <span className="muted small">{st ? t(statusLabel(type, c.status)) : t(none)}{c?.expected_docs ? ` · ${t('{n} of {total} deliveries received', { n: c.received_docs, total: c.expected_docs })}` : ''}{c?.submitted_at ? ` · ${t('keyed {time}', { time: keyedAt(c) })}` : ''}{c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}</span>
+              <span className="muted small">{st ? t(statusLabel(c.status)) : t('No delivery')}{c?.expected_docs ? ` · ${t('{n} of {total} deliveries received', { n: c.received_docs, total: c.expected_docs })}` : ''}{c?.submitted_at ? ` · ${t('keyed {time}', { time: keyedAt(c) })}` : ''}{c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}</span>
             </li>
           );
         })}
@@ -457,11 +420,11 @@ function SingleOutlet({ row, days14, byOutletDay, rule, none, type }) {
   );
 }
 
-function Legend({ type }) {
+function Legend() {
   return (
     <ul className="legend" aria-label={t('Legend')}>
       {['on_time', 'late', 'missing', 'excused', 'pending'].map((k) => (
-        <li key={k}><span className={`cell cell-${STATUS[k].cls}`} aria-hidden="true">{STATUS[k].cls !== 'good' ? STATUS[k].icon : ''}</span>{t(statusLabel(type, k))}</li>
+        <li key={k}><span className={`cell cell-${STATUS[k].cls}`} aria-hidden="true">{STATUS[k].cls !== 'good' ? STATUS[k].icon : ''}</span>{t(statusLabel(k))}</li>
       ))}
     </ul>
   );
@@ -491,10 +454,9 @@ function MissingRow({ c, outlet, b, canExcuse, onExcused }) {
           <strong><span className="muted">{outlet?.code}</span> {shortName(outlet?.name)}</strong>
           {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender · {n} misses', { n: b.misses_in_window })}</span>}
           <div className="muted small">
-            {c.expected_docs
-              ? <>{t('GRN for deliveries on {day}', { day: dayName(c.business_date) })} · {t('{n} of {total} received', { n: c.received_docs, total: c.expected_docs })}{c.missing_refs?.length ? <> · {t('missing')} <strong>{c.missing_refs.join(', ')}</strong></> : ''}</>
-              : <>{t('{type} for {day}', { type: t(TYPES[c.submission_type]?.tab || c.submission_type), day: dayName(c.business_date) })}{c.submitted_at ? <> · <span className="late-text">{t('counted {time} (outside window)', { time: dmhm(c.submitted_at) })}</span></> : ''}</>}
-            {' '}· {isCount(c.submission_type) ? t('window closed {time}', { time: dmhm(c.due_at) }) : t('due {time}', { time: dmhm(c.due_at) })} · {regionName(outlet?.region)}
+            {t('GRN for deliveries on {day}', { day: dayName(c.business_date) })}
+            {c.missing_refs?.length ? <> · {t('no GRN for')} <strong>{c.missing_refs.join(', ')}</strong></> : ''}
+            {' '}· {regionName(outlet?.region)}
           </div>
         </div>
         <div className="miss-side small">
@@ -516,30 +478,26 @@ function MissingRow({ c, outlet, b, canExcuse, onExcused }) {
   );
 }
 
-function OpsSettings({ rule, label, onSaved }) {
+function OpsSettings({ rule, onSaved }) {
+  // GRN: each shipped DO is matched to a warehouse GRN at the same outlet by day (the GRN report has dates only)
   const [v, setV] = useState({
-    due_time: rule.due_time.slice(0, 5), due_offset_days: rule.due_offset_days, repeat_threshold: rule.repeat_threshold,
-    repeat_window_days: rule.repeat_window_days, escalate_after_hours: rule.escalate_after_hours,
-    ...(rule.frequency === 'window' ? { window_start: (rule.window_start || '00:00').slice(0, 5) } : {}),
-    // GRN: matched to delivery orders by outlet + day (the GRN report has dates only, no times)
-    ...(rule.frequency === 'per_delivery'
-      ? { grn_supplier: rule.grn_supplier || 'MY US FOOD SDN BHD', match_before_days: rule.match_before_days ?? 1, match_after_days: rule.match_after_days ?? 3 }
-      : {}),
+    grn_supplier: rule.grn_supplier || 'MY US FOOD SDN BHD',
+    match_before_days: rule.match_before_days ?? 1,
+    match_after_days: rule.match_after_days ?? 3,
+    repeat_threshold: rule.repeat_threshold,
+    repeat_window_days: rule.repeat_window_days,
   });
-  const isWindow = rule.frequency === 'window';
-  const isGrn = rule.frequency === 'per_delivery';
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [run, setRun] = useState('');
-  const set = (k) => (e) => setV((p) => ({ ...p, [k]: e.target.type === 'number' || k === 'due_offset_days' ? Number(e.target.value) : e.target.value }));
+  const set = (k) => (e) => setV((p) => ({ ...p, [k]: e.target.type === 'number' ? Number(e.target.value) : e.target.value }));
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
     setErr('');
     try {
-      // A window that ends at or before it starts runs past midnight (close count 22:00–03:00)
-      await saveRule(rule.submission_type, isWindow ? { ...v, due_offset_days: v.due_time <= v.window_start ? 1 : 0 } : v);
-      await onSaved(isGrn ? t('Rules saved. The last 7 days were re-checked.') : t('Rules saved. New due times apply to days not checked yet.'));
+      await saveRule(rule.submission_type, v);
+      await onSaved(t('Rules saved. The last 7 days were re-checked.'));
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -559,51 +517,34 @@ function OpsSettings({ rule, label, onSaved }) {
   return (
     <section className="card">
       <div className="card-head">
-        <h2>{t('Rules · {label}', { label })}</h2>
+        <h2>{t('Rules · {label}', { label: t('Goods receive (GRN)') })}</h2>
         <button type="button" className="tool" onClick={runCheck}>{t('Run check + chase now')}</button>
       </div>
       {run && <p className="muted small">{run}</p>}
       <form onSubmit={save}>
         <div className="form-grid form-grid-3">
-          {isGrn ? (
-            <>
-              <label className="field field-wide"><span>{t('Warehouse supplier (as printed in the GRN report)')}</span>
-                <input value={v.grn_supplier} onChange={set('grn_supplier')} required maxLength={120} />
-              </label>
-              <label className="field"><span>{t('GRN may be dated up to (days before the DO)')}</span>
-                <input type="number" min="0" max="7" value={v.match_before_days} onChange={set('match_before_days')} required />
-              </label>
-              <label className="field"><span>{t('Counts as late up to (days after the DO)')}</span>
-                <input type="number" min="0" max="14" value={v.match_after_days} onChange={set('match_after_days')} required />
-              </label>
-            </>
-          ) : isWindow ? (
-            <>
-              <label className="field"><span>{t('Window from (MYT)')}</span><input type="time" value={v.window_start} onChange={set('window_start')} required /></label>
-              <label className="field"><span>{t('Window to (MYT)')}</span><input type="time" value={v.due_time} onChange={set('due_time')} required /></label>
-            </>
-          ) : (
-            <>
-              <label className="field"><span>{t('Due')}</span>
-                <select value={v.due_offset_days} onChange={set('due_offset_days')}>
-                  <option value={0}>{rule.frequency === 'per_delivery' ? t('Same day as delivery') : t('Same day')}</option><option value={1}>{rule.frequency === 'per_delivery' ? t('Day after delivery') : t('Next day')}</option>
-                </select>
-              </label>
-              <label className="field"><span>{t('By (MYT)')}</span><input type="time" value={v.due_time} onChange={set('due_time')} required /></label>
-            </>
-          )}
-          <label className="field"><span>{isWindow ? t('Escalate after (hours after the window)') : t('Escalate after (hours past due)')}</span><input type="number" min="0" max="48" value={v.escalate_after_hours} onChange={set('escalate_after_hours')} required /></label>
+          <label className="field field-wide"><span>{t('Warehouse supplier (as printed in the GRN report)')}</span>
+            <input value={v.grn_supplier} onChange={set('grn_supplier')} required maxLength={120} />
+          </label>
+          <label className="field"><span>{t('GRN may be dated up to (days before the DO)')}</span>
+            <input type="number" min="0" max="7" value={v.match_before_days} onChange={set('match_before_days')} required />
+          </label>
+          <label className="field"><span>{t('Counts as late up to (days after the DO)')}</span>
+            <input type="number" min="0" max="14" value={v.match_after_days} onChange={set('match_after_days')} required />
+          </label>
+          <span className="form-gap" aria-hidden="true" />
           <label className="field"><span>{t('Repeat offender at (misses)')}</span><input type="number" min="1" max="30" value={v.repeat_threshold} onChange={set('repeat_threshold')} required /></label>
           <label className="field"><span>{t('…within (days)')}</span><input type="number" min="1" max="90" value={v.repeat_window_days} onChange={set('repeat_window_days')} required /></label>
         </div>
         {err && <div className="error small">{err}</div>}
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Saving…') : t('Save rules')}</button>
       </form>
-      {isGrn && (
-        <p className="muted small rules-note">
-          {t('Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late, none = missing (chased from the next morning).')}
-        </p>
-      )}
+      <p className="muted small rules-note">
+        {t('Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late, none = missing (chased from the next morning).')}
+      </p>
+      <p className="muted small rules-note">
+        {t('Chases go to the outlet manager every 3 h (9am–10pm), up to 3 times. A repeat offender is also escalated to the area manager and HOD with its first chase.')}
+      </p>
       <p className="muted small rules-note">{t('Message wording in each language is in Supabase:')} <code>grn_chaser.message_templates</code>.</p>
     </section>
   );
