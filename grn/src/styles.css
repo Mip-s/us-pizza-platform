@@ -329,3 +329,11 @@ html, body { overscroll-behavior-y: contain; }
 
 /* Language picker in the header (same setting as the hub's) */
 .lang-select { color: #65738a; background: #f1f4fa; border: 1px solid var(--line, #e3e8f0); border-radius: 8px; font: inherit; font-size: 11px; font-weight: 700; padding: 7px 8px; margin-left: 6px; cursor: pointer; max-width: 130px; }
+
+/* Upload Codemax reports (operations) */
+.upload-pick { display: inline-flex; align-items: center; cursor: pointer; margin: 4px 0 8px; }
+.upload-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
+.upload-list li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
+.upload-list li.is-error { border-color: #f3c1bc; background: #fdf6f5; }
+.upload-list li.is-done { border-color: #bfe3c6; background: #f4fbf5; }
+.upload-list .chip-set { display: flex; flex-wrap: wrap; gap: 6px; }

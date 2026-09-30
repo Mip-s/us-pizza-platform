@@ -14,7 +14,8 @@
     "@block65/webcrypto-web-push": "^2.0.0",
     "@supabase/supabase-js": "^2.117.1",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "read-excel-file": "^9.3.10"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.1.1",

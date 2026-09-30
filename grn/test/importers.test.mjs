@@ -1,0 +1,72 @@
+// node --test test/  — Codemax export parsing (src/importers.js), with rows shaped like the real exports.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { detect, parseGrn, parseMovement, parseBalance, movementTypes, defaultCountTypes, stamp } from '../src/importers.js';
+
+const GRN_HEAD = ['GRN Date', 'GRN No', 'Source Document No', 'Is GRN Cancelled', 'PO Delivery Date', 'Supplier Code', 'Supplier Name',
+  'Supplier DO/Invoice No', 'Branch Code', 'Branch Name', 'Remarks', 'Category', 'Sub Category', 'Item Code', 'Item Description', 'PO Unit Price', 'Quantity'];
+const grnRow = (date, no, po, cancelled, poDate, code, qty = 2) =>
+  [date, no, po, cancelled, poDate, 'S1', 'MY US FOOD SDN BHD', 'DO1', code, 'Bangi Shoplot', '', 'FOOD', '', 'X1', 'Item', 10, qty];
+
+test('GRN report: one delivery per PO, delivery day = earlier of PO date and GRN date', () => {
+  const rows = [['GRN REPORT SUMMARY (01/09/2026 - 30/09/2026)'], GRN_HEAD,
+    grnRow('01/09/2026', 'GRN/1', 'PO-1', 'NO', '02/09/2026', 'MY-070'),       // received a day early -> on time
+    grnRow('01/09/2026', 'GRN/1', 'PO-1', 'NO', '02/09/2026', 'MY-070', 3),    // 2nd line of the same GRN
+    grnRow('05/09/2026', 'GRN/2', 'PO-2', 'NO', '03/09/2026', 'MY-070'),       // keyed 2 days after delivery -> late
+    grnRow('06/09/2026', 'GRN/3', 'PO-3', 'YES', '06/09/2026', 'MY-070')];     // cancelled -> ignored
+  assert.equal(detect(rows), 'grn');
+  const r = parseGrn(rows);
+  assert.deepEqual(r.stats, { rows: 4, grns: 2, deliveries: 2, cancelled: 1 });
+  const po1 = r.deliveries.find((d) => d.do_no === 'PO-1');
+  assert.equal(po1.delivery_date, '2026-09-01');
+  assert.equal(po1.total_cost, 50);
+  const g2 = r.submissions.find((s) => s.codemax_ref === 'GRN/2');
+  assert.equal(g2.business_date, '2026-09-03');
+  assert.equal(g2.submitted_at, '2026-09-05T00:00:00+08:00');
+  assert.equal(g2.do_ref, 'PO-2');
+});
+
+const MV_HEAD = ['Movement Date', 'Product Code', 'Product Name', 'Storage Location', 'Qty IN', 'IN UOM', 'Qty OUT', 'OUT UOM', 'Created By', 'Remarks'];
+const mv = (when, storage, remarks) => [when, 'P1', 'Item', storage, 0, 'KG', 1, 'KG', 'staff@x', remarks];
+
+test('Stock movement: count rows -> sessions -> opening / close count of the right business day', () => {
+  const S = 'Bangi Shoplot [RM]';
+  const rows = [MV_HEAD,
+    mv('01/09/2026 11:34:09 AM', 'Bangi Shoplot [FG]', '(POS ADJUSTMENT) MY-070 | P1 | 042/1'),
+    mv('02/09/2026 09:05:00 AM', S, '(STOCK TAKE) ST-1'),
+    mv('02/09/2026 09:40:00 AM', S, '(STOCK TAKE) ST-1'),     // same session (gap 35 min)
+    mv('02/09/2026 11:42:00 AM', S, '(STOCK TAKE) ST-2'),     // new session, still opening time
+    mv('02/09/2026 10:15:00 PM', S, '(STOCK TAKE) ST-3'),     // close count of 2/9
+    mv('03/09/2026 01:10:00 AM', S, '(STOCK TAKE) ST-4'),     // after midnight -> close count of 2/9
+    mv('-', S, 'No movement')];
+  assert.equal(detect(rows), 'movement');
+  const types = movementTypes(rows);
+  assert.deepEqual(defaultCountTypes(types), ['STOCK TAKE']);
+  const r = parseMovement(rows, ['STOCK TAKE']);
+  const got = r.submissions.map((s) => [s.submission_type, s.business_date, s.submitted_at.slice(11, 16), s.item_count]);
+  assert.deepEqual(got, [
+    ['opening_count', '2026-09-02', '09:05', 2],
+    ['opening_count', '2026-09-02', '11:42', 1],
+    ['closing_count', '2026-09-02', '22:15', 1],
+    ['closing_count', '2026-09-02', '01:10', 1],
+  ]);
+  // storage linked through the branch name (the RM storage has no POS rows) — the Worker resolves it by name
+  assert.equal(r.storages.find((s) => s.storage === S).branch_name, 'Bangi Shoplot');
+  assert.equal(r.storages.find((s) => s.storage === 'Bangi Shoplot [FG]').branch_code, 'MY-070');
+});
+
+test('Stock balance: storage -> branch', () => {
+  const rows = [['Stock Balance (Stock Value By Date) (Finished Goods) (Closing Balance as at 28/09/2026)'],
+    ['Item Code', 'Item Description', 'Branch Code', 'Branch Name', 'Storage Code', 'Storage Name', 'Quantity', 'UOM (Inv)'],
+    ['A', 'x', 'MY-083', 'LSH 33 Sentul', 'LSH 33 SENTUL [FG]', 'LSH 33 SENTUL [FG]', 1, 'KG']];
+  assert.equal(detect(rows), 'balance');
+  const r = parseBalance(rows);
+  assert.equal(r.from, '2026-09-28');
+  assert.deepEqual(r.storages, [{ storage: 'LSH 33 SENTUL [FG]', branch_code: 'MY-083', branch_name: 'LSH 33 Sentul' }]);
+});
+
+test('timestamps: 12 AM / 12 PM', () => {
+  assert.equal(stamp('01/09/2026 12:05:09 AM').iso, '2026-09-01T00:05:09+08:00');
+  assert.equal(stamp('01/09/2026 12:38:47 PM').iso, '2026-09-01T12:38:47+08:00');
+  assert.equal(stamp('29/09/2026 02:36:00 PM').iso, '2026-09-29T14:36:00+08:00');
+});

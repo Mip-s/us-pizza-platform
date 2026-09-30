@@ -9,22 +9,27 @@
 // Web (mounted in the Operations hub at /grn, which forwards /grn/* here):
 //   GET  /api/health
 //   POST /api/run      run the check + chaser now (operations team only)
+//   POST /api/import   upload a Codemax export (parsed in the page) — operations team only
 //   everything else    the compliance board (./dist) — reads Supabase directly with the user's login (RLS)
 
 import { runChaser } from './chase.js';
+import { handleImport, HttpError } from './import.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-async function isOps(request, env) {
+// The signed-in user if they are in the operations team, else null
+async function opsUser(request, env) {
   const auth = request.headers.get('Authorization') || '';
-  if (!auth.startsWith('Bearer ')) return false;
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/profiles?select=role`, {
-    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth }, // RLS: only their own row
-  });
-  if (!res.ok) return false;
-  const [p] = await res.json();
-  return p?.role === 'operations_team';
+  if (!auth.startsWith('Bearer ')) return null;
+  const headers = { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth };
+  const [uRes, pRes] = await Promise.all([
+    fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers }),
+    fetch(`${env.SUPABASE_URL}/rest/v1/profiles?select=role`, { headers }), // RLS: only their own row
+  ]);
+  if (!uRes.ok || !pRes.ok) return null;
+  const [p] = await pRes.json();
+  return p?.role === 'operations_team' ? await uRes.json() : null;
 }
 
 export default {
@@ -39,12 +44,26 @@ export default {
     try {
       if (pathname === '/api/health') return json({ ok: true });
       if (pathname === '/api/run' && request.method === 'POST') {
-        if (!(await isOps(request, env))) return json({ error: 'operations team only' }, 403);
+        if (!(await opsUser(request, env))) return json({ error: 'operations team only' }, 403);
         const r = await runChaser(env);
         console.log('manual run:', JSON.stringify(r));
         return json({ ok: true, ...r });
       }
+      if (pathname === '/api/import' && request.method === 'POST') {
+        const user = await opsUser(request, env);
+        if (!user) return json({ error: 'operations team only' }, 403);
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: 'body must be JSON' }, 400);
+        }
+        const r = await handleImport(body, user, env);
+        console.log('import:', body.kind, body.file_name, JSON.stringify(r));
+        return json({ ok: true, ...r });
+      }
     } catch (err) {
+      if (err instanceof HttpError) return json({ error: err.message }, err.status);
       console.error(`${pathname} failed:`, err.stack || err.message);
       return json({ error: err.message }, 500);
     }

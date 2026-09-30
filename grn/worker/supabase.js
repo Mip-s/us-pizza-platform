@@ -25,6 +25,12 @@ export function sb(env, { schema = 'grn_chaser' } = {}) {
     get: (path) => call('GET', path),
     rpc: (fn, args = {}) => call('POST', `rpc/${fn}`, args),
     insert: (table, rows) => call('POST', table, rows, { Prefer: 'return=minimal' }),
+    insertReturning: (table, rows) => call('POST', table, rows, { Prefer: 'return=representation' }),
+    // Upsert: ignore = keep existing rows (resolution=ignore-duplicates), else update them (merge-duplicates)
+    upsert: (table, rows, onConflict, { ignore = false } = {}) =>
+      call('POST', `${table}?on_conflict=${onConflict}`, rows, {
+        Prefer: `return=minimal,resolution=${ignore ? 'ignore-duplicates' : 'merge-duplicates'}`,
+      }),
     patch: (path, body) => call('PATCH', path, body, { Prefer: 'return=minimal' }),
   };
 }

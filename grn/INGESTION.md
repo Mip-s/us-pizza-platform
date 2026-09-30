@@ -1,5 +1,18 @@
 # GRN & Stock Chaser — Codemax ingestion contract
 
+> **Update 29/9 — reports are uploaded through the board.** Operations use **Upload Codemax reports** on the
+> GRN & Stock Chaser page (Excel exports from the Report Center). The page reads the file, `worker/import.js` links
+> branches to outlets and writes the tables below. The contract further down still applies to any automated loader.
+>
+> | Export | Used for |
+> |---|---|
+> | **GRN Report Summary** | GRN check: one delivery per PO (delivery day = PO delivery date, or the GRN date if received earlier); each GRN must be keyed in **on the delivery day** |
+> | **Stock Movement Details** (Finished Goods, Semi FG, Raw Materials) | stock counts: rows of the movement type(s) ticked as "stock count" → count sessions → **opening count 08:30–10:30**, **close count 22:00–03:00** (PASS inside, FAILED outside / not counted) |
+> | **Stock Balance** (Stock Value By Date) | only links Codemax branch / storage names to outlets |
+>
+> Only outlets that appear in Codemax get checks (today: the JV outlets 068–071, 079, 082, 083).
+
+
 For whoever loads the Codemax **Report Center** exports into Supabase. You only **write** these tables; the
 compliance check, chasing and the board happen automatically.
 

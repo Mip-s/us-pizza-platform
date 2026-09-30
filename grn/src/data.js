@@ -42,14 +42,21 @@ export const excuse = (checkId, reason) => gc().rpc('excuse_check', { p_check_id
 export const saveRule = (type, patch) =>
   gc().from('rules').update({ ...patch, updated_at: new Date().toISOString() }).eq('submission_type', type).then(check);
 
-// Operations: run the compliance check + chaser now (Worker endpoint)
-export async function runNow() {
+// Operations: Worker endpoints
+async function post(path, payload) {
   const { data } = await supabase.auth.getSession();
-  const res = await fetch(`${import.meta.env.BASE_URL}api/run`, {
+  const res = await fetch(`${import.meta.env.BASE_URL}api/${path}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${data.session?.access_token || ''}` },
+    headers: { Authorization: `Bearer ${data.session?.access_token || ''}`, ...(payload ? { 'Content-Type': 'application/json' } : {}) },
+    body: payload ? JSON.stringify(payload) : undefined,
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
   return body;
 }
+
+// Run the compliance check + chaser now
+export const runNow = () => post('run');
+
+// Upload one parsed Codemax export (src/importers.js)
+export const importReport = (payload) => post('import', payload);
