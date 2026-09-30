@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
-import { loadAll, excuse, saveRule, runNow, localDate, ROLES, outletContacts } from './data.js';
+import { loadAll, excuse, saveRule, localDate, ROLES, outletContacts } from './data.js';
 import LangSelect from './LangSelect.jsx';
 import Upload from './Upload.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
@@ -588,7 +588,6 @@ function OpsSettings({ rule, onSaved }) {
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [run, setRun] = useState('');
   const set = (k) => (e) => setV((p) => ({ ...p, [k]: e.target.type === 'number' ? Number(e.target.value) : e.target.value }));
   const save = async (e) => {
     e.preventDefault();
@@ -603,23 +602,11 @@ function OpsSettings({ rule, onSaved }) {
       setBusy(false);
     }
   };
-  const runCheck = async () => {
-    setRun(t('Running…'));
-    try {
-      const r = await runNow();
-      setRun(t('Done: {missing} missing · {chased} chased · {escalated} escalated · {delivered}/{messages} messages reached a phone.', r));
-      await onSaved(t('Check finished.'));
-    } catch (e2) {
-      setRun(t("Couldn't run: {error}", { error: e2.message }));
-    }
-  };
   return (
     <section className="card">
       <div className="card-head">
         <h2>{t('Rules · {label}', { label: t('Goods receive (GRN)') })}</h2>
-        <button type="button" className="tool" onClick={runCheck}>{t('Run check + chase now')}</button>
       </div>
-      {run && <p className="muted small">{run}</p>}
       <form onSubmit={save}>
         <div className="form-grid form-grid-3">
           <label className="field field-wide"><span>{t('Warehouse supplier (as printed in the GRN report)')}</span>
