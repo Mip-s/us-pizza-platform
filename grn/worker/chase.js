@@ -82,9 +82,22 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
 
     const areaManager = outlet.area_manager_id ? amUserBy[outlet.area_manager_id] : null;
     if (act.chase) {
+      // Reminders are for the outlet managers only (they key the GRN). The area manager is NOT reminded — they
+      // hear about repeat offenders (escalation below). No outlet manager login -> nobody is reminded; the gap is
+      // logged so ops see it under "Messages sent" and can add the login.
       const toOutlet = oms.filter((r) => r.outlet_id === c.outlet_id).map((r) => r.user_id);
-      // No outlet manager login yet -> the area manager gets the chase instead
-      await deliver('chase', toOutlet.length ? toOutlet : [areaManager].filter(Boolean), 'chase');
+      if (toOutlet.length) {
+        await deliver('chase', toOutlet, 'chase');
+      } else {
+        const lang = pickLanguage(null, outletLang[c.outlet_id]);
+        const msg = compose({ templates: tpl, typeLabels: lbl, key: 'chase', lang, outlet, check: { ...c, reminder: c.chase_count + 1, max: ruleBy[c.submission_type]?.missing_after_uploads || MAX_CHASES }, offender: off });
+        logRows.push({
+          check_id: c.id, outlet_id: c.outlet_id, level: 'chase', channel: 'push', recipient_user_id: null,
+          recipient_role: 'outlet_manager', language: lang, title: msg.title, body: msg.body,
+          delivered: false, error: 'no outlet manager login for this outlet',
+        });
+        result.messages += 1;
+      }
       result.chased += 1;
     }
     if (act.escalate) {
