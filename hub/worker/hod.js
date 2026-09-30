@@ -10,7 +10,7 @@
 // Signals per outlet (worst one wins):
 //   devices    — POS/KDS/kiosk/ODS from the uptime monitor          (live)
 //   z_report   — end-of-day Z report submitted                      (not connected yet)
-//   stock      — GRN + daily stock count keyed into Codemax         (live, GRN & Stock Chaser)
+//   stock      — GRN keyed for each warehouse delivery (Codemax)   (live, GRN & Stock Chaser)
 //   complaints — open review alerts + negative-review spike         (live, Review Watcher)
 //
 // Health: red = needs attention, amber = warning, green = fine, grey = no data.
@@ -162,47 +162,52 @@ async function complaintSignals(env, outletIds, now) {
   }
 }
 
-// Stock signal per outlet, from the GRN & Stock Chaser (schema grn_chaser), read with the user's token.
-// Looks at the newest due day of each check (GRN, daily stock count) and shows the worst:
-//   red   = missing and the outlet is a repeat offender for that check
-//   amber = missing (past the cut-off)
-//   green = keyed in (on time, late or excused)
-//   grey  = no Codemax data for this outlet yet
+// GRN signal per outlet, from the GRN & Stock Chaser (schema grn_chaser), read with the user's token.
+// (Stock counts are paused; only the GRN check — warehouse delivery orders vs the GRNs outlets keyed — is live.)
+//   red   = repeat offender (outlet_compliance: 3+ missing GRNs, or 50%+ of its deliveries, in the repeat window)
+//   amber = a GRN missing in the last 7 days (still not keyed after the chaser's upload limit)
+//   green = done / keyed late / "not keyed yet" (still inside the upload limit: the outlet is being reminded)
+//   grey  = no Codemax data for this outlet (not checked)
 async function stockSignals(env, auth, now) {
-  const since = new Date(now + TZ_OFFSET_MIN * MIN - 3 * 24 * 60 * MIN).toISOString().slice(0, 10);
+  const since = new Date(now + TZ_OFFSET_MIN * MIN - 7 * 24 * 60 * MIN).toISOString().slice(0, 10);
   const get = (path) =>
     fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
       headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth, 'Accept-Profile': 'grn_chaser' },
     });
   try {
     const [cRes, bRes] = await Promise.all([
-      get(`compliance_checks?select=outlet_id,submission_type,business_date,status,missing_refs&business_date=gte.${since}&status=neq.pending&order=business_date.desc`),
-      get('outlet_compliance?select=outlet_id,submission_type,is_repeat_offender,misses_in_window'),
+      get(`compliance_checks?select=outlet_id,business_date,status,missing_refs,uploads_seen&submission_type=eq.grn&business_date=gte.${since}&order=business_date.desc`),
+      get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window,recent_deliveries,repeat_window_days&submission_type=eq.grn'),
     ]);
     if (!cRes.ok || !bRes.ok) return null; // schema not exposed yet / not deployed: show "Not connected yet"
     const [checks, board] = await Promise.all([cRes.json(), bRes.json()]);
-    const NAME = { grn: 'GRN', stock_count: 'Stock count' };
-    const repeat = Object.fromEntries(board.map((b) => [`${b.outlet_id}:${b.submission_type}`, b]));
-    const seen = new Set();
+    const dm = (ymd) => {
+      const [, m, d] = ymd.split('-').map(Number);
+      return `${d}/${m}`;
+    };
+    const byOutlet = {};
+    for (const c of checks) (byOutlet[c.outlet_id] ||= []).push(c); // newest first
     const out = {};
-    for (const c of checks) {
-      const key = `${c.outlet_id}:${c.submission_type}`;
-      if (seen.has(key)) continue; // newest due day per check only
-      seen.add(key);
-      const [, m, d] = c.business_date.split('-').map(Number);
-      const day = `${d}/${m}`;
-      const what = NAME[c.submission_type] || c.submission_type;
-      const r = repeat[key];
-      const refs = c.missing_refs?.length ? ` · ${c.missing_refs.slice(0, 3).join(', ')}` : '';
-      const sig =
-        c.status === 'missing'
-          ? r?.is_repeat_offender
-            ? { status: 'red', text: `${what} missing (${day})${refs} · repeat offender, ${r.misses_in_window} misses` }
-            : { status: 'amber', text: `${what} missing (${day})${refs}` }
-          : { status: 'green', text: c.status === 'late' ? `${what} keyed late (${day})` : `${what} done (${day})` };
-      const prev = out[c.outlet_id];
-      if (!prev || RANK[sig.status] > RANK[prev.status]) out[c.outlet_id] = sig;
-      else if (sig.status === prev.status && sig.status === 'green') prev.text = `${prev.text}; ${sig.text}`;
+    for (const b of board) {
+      const list = byOutlet[b.outlet_id] || [];
+      const missing = list.find((c) => c.status === 'missing');
+      const refs = missing?.missing_refs?.length ? ` · ${missing.missing_refs.slice(0, 3).join(', ')}` : '';
+      const tally = `${b.misses_in_window} of ${b.recent_deliveries || 0} missed`;
+      if (b.is_repeat_offender) {
+        out[b.outlet_id] = missing
+          ? { status: 'red', text: `GRN missing (${dm(missing.business_date)})${refs} · repeat offender, ${tally}` }
+          : { status: 'red', text: `GRN repeat offender (${tally}, ${b.repeat_window_days || 14} days)` };
+      } else if (missing) {
+        out[b.outlet_id] = { status: 'amber', text: `GRN missing (${dm(missing.business_date)})${refs}` };
+      } else {
+        const waiting = list.find((c) => c.status === 'pending' && c.uploads_seen > 0);
+        const last = list.find((c) => c.status === 'on_time' || c.status === 'late' || c.status === 'excused');
+        out[b.outlet_id] = waiting
+          ? { status: 'green', text: `GRN not keyed yet (${dm(waiting.business_date)})` }
+          : last
+            ? { status: 'green', text: `GRN ${last.status === 'late' ? 'keyed late' : 'done'} (${dm(last.business_date)})` }
+            : { status: 'green', text: 'No deliveries in 7 days' };
+      }
     }
     return out;
   } catch {

@@ -1,6 +1,14 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  "Live: devices, GRN, complaints. Not connected yet: Z report.": "Langsung: peranti, GRN, aduan. Belum disambung: laporan Z.",
+  "{what} not keyed yet ({day})": "{what} belum dimasukkan ({day})",
+  "repeat offender, {n} of {d} missed": "pesalah berulang, {n} daripada {d} tertinggal",
+  "GRN repeat offender ({n} of {d} missed, {days} days)": "GRN pesalah berulang ({n} daripada {d} tertinggal, {days} hari)",
+  "No deliveries in 7 days": "Tiada penghantaran dalam 7 hari",
+  "Opening count": "Kiraan pembukaan",
+  "Close count": "Kiraan penutupan",
+  "{what} outside window ({day})": "{what} di luar masa ({day})",
   'Open in POS Uptime Monitor': 'Buka dalam Pemantau Masa Operasi POS',
   'Open in GRN & Stock Chaser': 'Buka dalam Pengejar GRN & Stok',
   'Open in Review Watcher': 'Buka dalam Pemerhati Ulasan',
@@ -127,6 +135,14 @@ const ms = {
 };
 
 const zh = {
+  "Live: devices, GRN, complaints. Not connected yet: Z report.": "已接入：设备、GRN、投诉。尚未接入：Z 报表。",
+  "{what} not keyed yet ({day})": "{what} 尚未录入（{day}）",
+  "repeat offender, {n} of {d} missed": "屡次违规，{d} 次中 {n} 次缺失",
+  "GRN repeat offender ({n} of {d} missed, {days} days)": "GRN 屡次违规（{days} 天内 {d} 次中 {n} 次缺失）",
+  "No deliveries in 7 days": "7 天内无送货",
+  "Opening count": "开店盘点",
+  "Close count": "闭店盘点",
+  "{what} outside window ({day})": "{what} 不在规定时段（{day}）",
   'Open in POS Uptime Monitor': '在 POS 运行监控中打开',
   'Open in GRN & Stock Chaser': '在 GRN 与库存催办中打开',
   'Open in Review Watcher': '在评论监察中打开',
@@ -248,6 +264,14 @@ const zh = {
 };
 
 const my = {
+  "Live: devices, GRN, complaints. Not connected yet: Z report.": "ချိတ်ဆက်ပြီး- စက်ပစ္စည်းများ၊ GRN၊ တိုင်ကြားချက်များ။ မချိတ်ဆက်ရသေး- Z အစီရင်ခံစာ။",
+  "{what} not keyed yet ({day})": "{what} မထည့်ရသေး ({day})",
+  "repeat offender, {n} of {d} missed": "ထပ်ခါထပ်ခါ ပျက်ကွက်သူ၊ {d} တွင် {n} ကြိမ်",
+  "GRN repeat offender ({n} of {d} missed, {days} days)": "GRN ထပ်ခါထပ်ခါ ပျက်ကွက် ({days} ရက်အတွင်း {d} တွင် {n})",
+  "No deliveries in 7 days": "၇ ရက်အတွင်း ပို့ဆောင်မှု မရှိ",
+  "Opening count": "ဆိုင်ဖွင့် ရေတွက်မှု",
+  "Close count": "ဆိုင်ပိတ် ရေတွက်မှု",
+  "{what} outside window ({day})": "{what} သတ်မှတ်ချိန်ပြင်ပ ({day})",
   'Open in POS Uptime Monitor': 'POS အလုပ်လုပ်မှု စောင့်ကြည့်ရေးတွင် ဖွင့်ရန်',
   'Open in GRN & Stock Chaser': 'GRN နှင့် စတော့ သတိပေးစနစ်တွင် ဖွင့်ရန်',
   'Open in Review Watcher': 'သုံးသပ်ချက် စောင့်ကြည့်ရေးတွင် ဖွင့်ရန်',

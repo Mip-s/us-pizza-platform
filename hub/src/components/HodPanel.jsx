@@ -3,7 +3,7 @@ import { apiGet } from '../api.js';
 import { t } from '../i18n.js';
 
 // Signal texts come from worker/hod.js in English; translate them here (parts joined by '; ').
-const STOCK_RE = /^(GRN|Stock count) (missing|keyed late|done) \((\d+\/\d+)\)(.*)$/;
+const STOCK_RE = /^(GRN|Stock count|Opening count|Close count) (missing|keyed late|done|outside window|not keyed yet) \((\d+\/\d+)\)(.*)$/;
 export function signalText(text) {
   if (!text) return text;
   return String(text)
@@ -11,9 +11,13 @@ export function signalText(text) {
     .map((part) => {
       let m = part.match(STOCK_RE);
       if (m) {
-        const rest = m[4].replace(/repeat offender, (\d+) misses/, (_, n) => t('repeat offender, {n} misses', { n }));
+        const rest = m[4]
+          .replace(/repeat offender, (\d+) of (\d+) missed/, (_, n, d) => t('repeat offender, {n} of {d} missed', { n, d }))
+          .replace(/repeat offender, (\d+) misses/, (_, n) => t('repeat offender, {n} misses', { n }));
         return t(`{what} ${m[2]} ({day})`, { what: t(m[1]), day: m[3] }) + rest;
       }
+      m = part.match(/^GRN repeat offender \((\d+) of (\d+) missed, (\d+) days\)$/);
+      if (m) return t('GRN repeat offender ({n} of {d} missed, {days} days)', { n: m[1], d: m[2], days: m[3] });
       m = part.match(/^(Food-safety complaint|Low-rating review|Complaint) · (\d+) open$/);
       if (m) return t(`${m[1]} · {n} open`, { n: m[2] });
       m = part.match(/^(\d+) negative reviews in 7 days$/);
@@ -55,7 +59,7 @@ const linkFor = (key, o) => SIGNAL_LINK[key]?.(o) || null;
 const SIGNALS = [
   { key: 'devices', label: 'Devices' },
   { key: 'z_report', label: 'Z report' },
-  { key: 'stock', label: 'GRN / stock count' },
+  { key: 'stock', label: 'GRN' },
   { key: 'complaints', label: 'Complaints' },
 ];
 
@@ -187,7 +191,7 @@ export default function HodPanel({ scoped = false }) {
           <p className="section-sub">
             {data ? t('Updated {time} · refreshes every minute', { time: clock(data.generated_at) }) : t('Loading…')}
             {' · '}
-            {t('Live: devices, stock count, complaints. Not connected yet: Z report.')}
+            {t('Live: devices, GRN, complaints. Not connected yet: Z report.')}
           </p>
         </div>
         <button type="button" className="ghost-button" onClick={load} disabled={loading}>
