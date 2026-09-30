@@ -18,7 +18,7 @@
 
 // Keep in sync with ADMIN_EMAILS in src/auth.jsx
 export const ADMIN_EMAILS = ['admin@uspizza.com'];
-const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service', 'technician'];
+const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service', 'technician', 'central_kitchen'];
 const OUTLET_ROLES = ['area_manager', 'outlet_manager'];
 const MIN_PASSWORD = 8;
 

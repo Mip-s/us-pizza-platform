@@ -11,6 +11,7 @@ const ROLE_HELP = {
   outlet_manager: 'Dashboards for their own outlet(s)',
   customer_service: 'Review Watcher only, all outlets',
   technician: 'Maintenance Tracker only — just the repair jobs assigned to them',
+  central_kitchen: 'Maintenance Tracker only, read-only — oven / fridge / freezer breakdowns (stock at risk), all outlets',
 };
 const OUTLET_ROLES = ['area_manager', 'outlet_manager'];
 const MIN_PASSWORD = 8;

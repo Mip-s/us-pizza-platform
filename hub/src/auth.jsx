@@ -5,7 +5,7 @@ import { setLang, syncLangFromProfile } from './i18n.js';
 // Roles that can sign in to the hub. What each role SEES is decided per section:
 //   - dashboard cards: `allowedRoles` in modules.jsx
 //   - HOD outlet health: HOD_ROLES below (and HOD_ROLES in worker/hod.js)
-export const HUB_ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service', 'technician'];
+export const HUB_ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service', 'technician', 'central_kitchen'];
 // HOD outlet health (the main hub view) is for the HOD / operations team only.
 export const HOD_ROLES = ['operations_team'];
 
@@ -23,6 +23,7 @@ export const ROLE_LABELS = {
   outlet_manager: 'Outlet Manager',
   customer_service: 'Customer Service',
   technician: 'Technician',
+  central_kitchen: 'Central Kitchen',
   admin: 'Administrator',
 };
 

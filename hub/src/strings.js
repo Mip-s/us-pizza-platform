@@ -1,6 +1,8 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  "Central Kitchen": "Dapur Pusat",
+  "Maintenance Tracker only, read-only — oven / fridge / freezer breakdowns (stock at risk), all outlets": "Penjejak Penyelenggaraan sahaja, baca sahaja — kerosakan ketuhar / peti sejuk / peti beku (stok berisiko), semua outlet",
   "GRN OK ({n} of {d} missed, {days} days)": "GRN OK ({n} daripada {d} tertinggal, {days} hari)",
   "Live: devices, GRN, complaints. Not connected yet: Z report.": "Langsung: peranti, GRN, aduan. Belum disambung: laporan Z.",
   "{what} not keyed yet ({day})": "{what} belum dimasukkan ({day})",
@@ -136,6 +138,8 @@ const ms = {
 };
 
 const zh = {
+  "Central Kitchen": "中央厨房",
+  "Maintenance Tracker only, read-only — oven / fridge / freezer breakdowns (stock at risk), all outlets": "仅维修跟踪（只读）— 所有门店的烤炉 / 冷藏柜 / 冷冻柜故障（库存有风险）",
   "GRN OK ({n} of {d} missed, {days} days)": "GRN 正常（{days} 天内 {d} 次中 {n} 次缺失）",
   "Live: devices, GRN, complaints. Not connected yet: Z report.": "已接入：设备、GRN、投诉。尚未接入：Z 报表。",
   "{what} not keyed yet ({day})": "{what} 尚未录入（{day}）",
@@ -266,6 +270,8 @@ const zh = {
 };
 
 const my = {
+  "Central Kitchen": "ဗဟိုမီးဖိုချောင်",
+  "Maintenance Tracker only, read-only — oven / fridge / freezer breakdowns (stock at risk), all outlets": "ပြုပြင်ထိန်းသိမ်းမှု ခြေရာခံ သီးသန့်၊ ဖတ်ရုံသာ — ဆိုင်အားလုံးရှိ မီးဖို / ရေခဲသေတ္တာ / အေးခဲသေတ္တာ ပျက်မှု (စတော့ အန္တရာယ်)",
   "GRN OK ({n} of {d} missed, {days} days)": "GRN OK ({days} ရက်အတွင်း {d} တွင် {n})",
   "Live: devices, GRN, complaints. Not connected yet: Z report.": "ချိတ်ဆက်ပြီး- စက်ပစ္စည်းများ၊ GRN၊ တိုင်ကြားချက်များ။ မချိတ်ဆက်ရသေး- Z အစီရင်ခံစာ။",
   "{what} not keyed yet ({day})": "{what} မထည့်ရသေး ({day})",
