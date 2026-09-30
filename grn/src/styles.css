@@ -352,3 +352,6 @@ html, body { overscroll-behavior-y: contain; }
 .danger-confirm { display: grid; gap: 8px; border: 1px solid #f3c1bc; background: #fdf6f5; border-radius: 10px; padding: 12px; }
 .danger-confirm .field { max-width: 260px; }
 .danger-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.strip-dates { margin-top: 4px; }
+.cell-date { width: 18px; flex: 0 0 18px; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0; text-transform: none; line-height: 1.1; }
+.cell-date small { display: block; font-size: 8px; font-weight: 600; }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, compose, pickLanguage, fill, MAX_CHASES } from '../worker/rules.js';
+import { decide, compose, pickLanguage, fill, MAX_CHASES, decideGrn } from '../worker/rules.js';
 
 const H = 3600e3;
 const at = (s) => Date.parse(s); // times written in MYT (+08:00)
@@ -71,4 +71,22 @@ test('GRN messages name the delivery orders without a received note', () => {
     check: check({ submission_type: 'grn', missing_refs: ['DO-5', 'DO-9'] }), offender: notRepeat });
   assert.equal(m.title, 'GRN missing — 003');
   assert.equal(m.body, 'The GRN for 27/9 was due 28/9 10:00. [DO: DO-5, DO-9]');
+});
+
+test('GRN: one reminder per upload day, missing after N upload days, repeat offenders escalated then', () => {
+  const grnRule = { frequency: 'per_delivery', missing_after_uploads: 3 };
+  const now = at('2026-09-30T08:00:00+08:00'); // any hour: uploads drive it, not the clock
+  const g = (over) => ({ status: 'pending', business_date: '2026-09-28', uploads_seen: 1, chase_count: 0, escalated_at: null, ...over });
+  const off = { misses_in_window: 1, repeat_threshold: 3 };
+  const rep = { misses_in_window: 4, repeat_threshold: 3 };
+  assert.deepEqual(decide(g({ uploads_seen: 0 }), off, grnRule, now), { chase: false, escalate: false });   // no report yet
+  assert.deepEqual(decide(g(), off, grnRule, now), { chase: true, escalate: false });                        // upload 1 -> reminder 1
+  assert.deepEqual(decide(g({ chase_count: 1 }), off, grnRule, now), { chase: false, escalate: false });     // 2nd upload same day
+  assert.deepEqual(decide(g({ uploads_seen: 2, chase_count: 1 }), rep, grnRule, now), { chase: true, escalate: false }); // not missing yet
+  assert.deepEqual(decide(g({ status: 'missing', uploads_seen: 3, chase_count: 2 }), rep, grnRule, now), { chase: true, escalate: true });
+  assert.deepEqual(decide(g({ status: 'missing', uploads_seen: 3, chase_count: 2 }), off, grnRule, now), { chase: true, escalate: false });
+  assert.deepEqual(decide(g({ status: 'missing', uploads_seen: 5, chase_count: MAX_CHASES, escalated_at: 'x' }), rep, grnRule, now), { chase: false, escalate: false });
+  assert.deepEqual(decide(g({ status: 'on_time' }), rep, grnRule, now), { chase: false, escalate: false });
+  assert.deepEqual(decide(g({ business_date: '2026-09-20', status: 'missing', uploads_seen: 1 }), rep, grnRule, now), { chase: false, escalate: false }); // stale backlog
+  assert.equal(typeof decideGrn, 'function');
 });

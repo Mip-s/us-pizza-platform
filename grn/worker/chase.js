@@ -3,7 +3,7 @@
 
 import { sb, sbPublic } from './supabase.js';
 import { pushToUser } from './push.js';
-import { decide, compose, pickLanguage, localDate, CHASE_DAYS_BACK } from './rules.js';
+import { decide, compose, pickLanguage, localDate, STALE_DAYS, MAX_CHASES } from './rules.js';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -14,15 +14,16 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   // P2: rebuild expected rows for the last week and flip anything past due to 'missing'
   await db.rpc('run_compliance', {});
 
-  const since = localDate(now - CHASE_DAYS_BACK * DAY);
+  // GRN checks that are still open ('pending' = not keyed yet) count too — decide() works out who gets a reminder
+  const since = localDate(now - STALE_DAYS * DAY);
   const [open, rules, offenders, templates, labels] = await Promise.all([
-    db.get(`compliance_checks?select=*&status=eq.missing&business_date=gte.${since}&order=due_at`),
+    db.get(`compliance_checks?select=*&status=in.(pending,missing)&business_date=gte.${since}&order=due_at`),
     db.get('rules?select=*'),
-    db.get('outlet_compliance?select=outlet_id,submission_type,misses_in_window,repeat_threshold,repeat_window_days,is_repeat_offender'),
+    db.get('outlet_compliance?select=outlet_id,submission_type,misses_in_window,repeat_threshold,repeat_window_days,repeat_pct,is_repeat_offender'),
     db.get('message_templates?select=*'),
     db.get('type_labels?select=*'),
   ]);
-  const result = { missing: open.length, chased: 0, escalated: 0, messages: 0, delivered: 0 };
+  const result = { missing: open.filter((c) => c.status === 'missing').length, chased: 0, escalated: 0, messages: 0, delivered: 0 };
   if (!open.length) return result;
 
   const ruleBy = Object.fromEntries(rules.map((r) => [r.submission_type, r]));
@@ -61,7 +62,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
         const p = profileBy[uid];
         const lang = pickLanguage(p?.preferred_language, outletLang[c.outlet_id]);
         const history = key === 'escalation' ? await missHistory(db, c, off) : [];
-        const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: c, offender: off, history });
+        const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, reminder: c.chase_count + 1, max: ruleBy[c.submission_type]?.missing_after_uploads || MAX_CHASES }, offender: off, history });
         let devices = 0;
         let error = null;
         try {
@@ -100,8 +101,16 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   return result;
 }
 
-// Dates this outlet missed (late or missing) inside the repeat window, newest last
+// Dates this outlet missed (late or missing) inside the repeat window, oldest first.
+// GRN: among its last N decided deliveries (pending / excused don't count); other checks: the last N days.
 async function missHistory(db, c, off) {
+  if (off?.repeat_last_deliveries) { // (unused since 30/9: GRN uses the day window too, plus the % rule)
+    const rows = await db.get(
+      `compliance_checks?select=business_date,status&outlet_id=eq.${c.outlet_id}&submission_type=eq.${c.submission_type}` +
+        `&status=in.(on_time,late,missing)&business_date=lte.${c.business_date}&order=business_date.desc&limit=${off.repeat_last_deliveries}`
+    );
+    return rows.filter((r) => r.status !== 'on_time').map((r) => r.business_date).reverse();
+  }
   const days = off?.repeat_window_days || 14;
   const from = localDate(Date.parse(`${c.business_date}T00:00:00+08:00`) - (days - 1) * DAY);
   const rows = await db.get(

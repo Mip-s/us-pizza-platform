@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { readSheet } from 'read-excel-file/browser';
 import { detect, parseDeliveryOrders, parseGrn } from './importers.js';
-import { importReport, clearAllData } from './data.js';
+import { importReport, clearAllData, runNow } from './data.js';
 import { t } from './i18n.js';
 
 // Operations: upload the two Codemax Report Center exports (.xlsx) the GRN check needs, side by side:
@@ -96,8 +96,21 @@ export default function Upload({ onImported }) {
       }
     }
     setFiles(out);
+    if (!any) {
+      setBusy(false);
+      return;
+    }
+    // Chase straight away (not at the next 30-min run) — only now, after ALL files are in: chasing after the DO
+    // file alone would flag every delivery before its GRNs arrive.
+    let msg = t('Upload finished. The board is up to date.');
+    try {
+      const r = await runNow();
+      msg = `${msg} ${t('Chased {chased} outlets, escalated {escalated} · {delivered}/{messages} messages reached a phone.', r)}`;
+    } catch (err) {
+      msg = `${msg} ${t("Chasing didn't run: {error} — it runs again within 30 minutes.", { error: err.message })}`;
+    }
     setBusy(false);
-    if (any) await onImported(t('Upload finished. The board is up to date.'));
+    await onImported(msg);
   };
 
   const ready = SLOTS.some(({ kind }) => files[kind].some((f) => !f.error && !f.done));
@@ -176,7 +189,7 @@ export default function Upload({ onImported }) {
       )}
       {ready && (
         <button type="button" className="btn btn-primary" onClick={upload} disabled={busy}>
-          {busy ? t('Uploading…') : t('Upload')}
+          {busy ? t('Uploading…') : t('Upload and chase')}
         </button>
       )}
 

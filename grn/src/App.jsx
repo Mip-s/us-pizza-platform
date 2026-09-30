@@ -17,7 +17,7 @@ const STATUS = {
   late: { label: 'Late', icon: '!', cls: 'warn' },
   missing: { label: 'Missing', icon: '✕', cls: 'crit' },
   excused: { label: 'Excused', icon: '–', cls: 'off' },
-  pending: { label: 'Not due yet', icon: '·', cls: 'wait' },
+  pending: { label: 'Not keyed yet', icon: '·', cls: 'wait' },
 };
 const shortName = (n = '') => n.replace(/^US Pizza /, '');
 const dm = (ymd) => { const [, m, d] = ymd.split('-').map(Number); return `${d}/${m}`; };
@@ -26,7 +26,7 @@ const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: '2
 const dmhm = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 // The board shows the GRN check only (stock counts are paused; their rules stay in grn_chaser.rules)
 const TYPE = 'grn';
-const GRN_LABEL = { on_time: 'Done', late: 'Late', missing: 'Missing' };
+const GRN_LABEL = { on_time: 'Done', late: 'Late', missing: 'Missing', pending: 'Not keyed yet' };
 const statusLabel = (status) => GRN_LABEL[status] || STATUS[status]?.label || status;
 // GRN report has the GRN date only (no time) -> the MYT day
 const keyedAt = (c) => dm(new Date(Date.parse(c.submitted_at) + 8 * 3600e3).toISOString().slice(0, 10));
@@ -111,9 +111,16 @@ export default function App() {
   const yChecks = checks.filter((c) => c.business_date === yesterday && c.status !== 'excused');
   const yOnTime = yChecks.filter((c) => c.status === 'on_time').length;
   const yDue = yChecks.filter((c) => c.status !== 'pending').length;
-  const missingNow = checks
-    .filter((c) => c.status === 'missing' && c.business_date >= localDate(Date.now() - 2 * DAY))
-    .sort((a, b) => Number(boardBy[b.outlet_id]?.is_repeat_offender || 0) - Number(boardBy[a.outlet_id]?.is_repeat_offender || 0) || a.due_at.localeCompare(b.due_at));
+  // Open GRNs of the last week: missing (reached the upload limit) first, then not keyed yet; repeat offenders first
+  const week = localDate(Date.now() - 7 * DAY);
+  const openNow = checks
+    .filter((c) => (c.status === 'missing' || (c.status === 'pending' && c.uploads_seen > 0)) && c.business_date >= week)
+    .sort((a, b) => Number(b.status === 'missing') - Number(a.status === 'missing')
+      || Number(boardBy[b.outlet_id]?.is_repeat_offender || 0) - Number(boardBy[a.outlet_id]?.is_repeat_offender || 0)
+      || a.business_date.localeCompare(b.business_date));
+  const missingNow = openNow.filter((c) => c.status === 'missing');
+  const notKeyed = openNow.filter((c) => c.status === 'pending');
+  const uploadLimit = data?.rules.find((r) => r.submission_type === TYPE)?.missing_after_uploads || 3;
   const late7 = checks.filter((c) => c.status === 'late' && c.business_date >= localDate(Date.now() - 7 * DAY)).length;
   const offenders = board.filter((b) => b.is_repeat_offender);
 
@@ -245,15 +252,18 @@ export default function App() {
               <span className="tile-value">{yDue ? `${Math.round((100 * yOnTime) / yDue)}%` : '–'}</span>
               <span className="muted small">{yDue ? `${t('{n} of {total} outlets', { n: yOnTime, total: yDue })} · ${dm(yesterday)}` : `${dm(yesterday)} · ${yChecks.length ? t('not due yet') : t('no deliveries')}`}</span>
             </div>
+            <div className="tile">
+              <span className="tile-label">{t('Not keyed yet')}</span><span className="tile-value">{notKeyed.length}</span><span className="muted small">{t('being reminded · missing after {n} upload days', { n: uploadLimit })}</span>
+            </div>
             <div className={`tile ${missingNow.length ? 'tile-alert' : ''}`}>
-              <span className="tile-label">{t('Missing now')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{t('deliveries without a GRN')}</span>
+              <span className="tile-label">{t('Missing · 7 days')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{t('deliveries without a GRN')}</span>
             </div>
             <div className="tile">
               <span className="tile-label">{t('Late · 7 days')}</span><span className="tile-value">{late7}</span><span className="muted small">{t('keyed in after the delivery day')}</span>
             </div>
             <div className={`tile ${offenders.length ? 'tile-alert' : ''}`}>
               <span className="tile-label">{t('Repeat offenders')}</span><span className="tile-value">{offenders.length}</span>
-              <span className="muted small">{rule ? t('{n}+ misses in {days} days', { n: rule.repeat_threshold, days: rule.repeat_window_days }) : ''}</span>
+              <span className="muted small">{rule ? t('{n}+ misses or {pct}% missed · {days} days', { n: rule.repeat_threshold, pct: rule.repeat_pct || 50, days: rule.repeat_window_days }) : ''}</span>
             </div>
           </div>
 
@@ -274,15 +284,15 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>{t('Missing now')}</h2>
-              <span className="muted small">{t('repeat offenders first · chased every 3 h (9am–10pm), up to 3 times')}</span>
+              <h2>{t('Waiting for a GRN')}</h2>
+              <span className="muted small">{t('last 7 days · one reminder per upload day · missing after {n} upload days', { n: uploadLimit })}</span>
             </div>
-            {missingNow.length === 0 ? (
+            {openNow.length === 0 ? (
               <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Every delivery has a GRN.')}</p>
             ) : (
               <ul className="missing">
-                {missingNow.map((c) => (
-                  <MissingRow key={c.id} c={c} outlet={outletBy[c.outlet_id]} b={boardBy[c.outlet_id]} canExcuse={canExcuse}
+                {openNow.map((c) => (
+                  <MissingRow key={c.id} c={c} uploadLimit={uploadLimit} outlet={outletBy[c.outlet_id]} b={boardBy[c.outlet_id]} canExcuse={canExcuse}
                     onExcused={async (msg) => { setFlash(msg); await load(); }} />
                 ))}
               </ul>
@@ -328,8 +338,16 @@ export default function App() {
                   <tr>
                     <th scope="col">{t('Outlet')}</th>
                     <th scope="col">{t('On time · 30 d')}</th>
-                    <th scope="col">{t('Last 14 days')} <span className="muted">({dm(days14[0])}–{dm(days14[13])})</span></th>
-                    <th scope="col">{t('Misses · {n} d', { n: rule?.repeat_window_days || 14 })}</th>
+                    <th scope="col">
+                      {t('Last 14 days')}
+                      <div className="strip strip-dates" aria-hidden="true">
+                        {days14.map((d, i) => {
+                          const [, m, day] = d.split('-').map(Number);
+                          return <span key={d} className="cell-date">{day === 1 || i === 0 ? <>{day}<small>/{m}</small></> : day}</span>;
+                        })}
+                      </div>
+                    </th>
+                    <th scope="col">{t('Missed · {n} d', { n: rule?.repeat_window_days || 14 })}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -351,7 +369,7 @@ export default function App() {
                           })}
                         </div>
                       </td>
-                      <td className="num">{b ? `${b.misses_in_window}` : '–'}</td>
+                      <td className="num">{b ? `${b.misses_in_window}/${b.recent_deliveries || 0}` : '–'}</td>
                     </tr>
                   ))}
                   {outletRows.length === 0 && <tr><td colSpan={4} className="muted">{t('No outlets match.')}</td></tr>}
@@ -400,7 +418,7 @@ function SingleOutlet({ row, days14, byOutletDay, rule }) {
     <div className="single">
       <div className="single-stats">
         <div><span className="tile-label">{t('On time · 30 days')}</span><strong>{b?.expected_30d ? pct(b.compliance_pct_30d) : '–'}</strong></div>
-        <div><span className="tile-label">{t('Misses · {n} days', { n: rule?.repeat_window_days || 14 })}</span><strong>{b ? b.misses_in_window : '–'}</strong>
+        <div><span className="tile-label">{t('Missed · {n} days', { n: rule?.repeat_window_days || 14 })}</span><strong>{b ? `${b.misses_in_window}/${b.recent_deliveries || 0}` : '–'}</strong>
           {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}</div>
       </div>
       <ol className="day-list" aria-label={t('{code} last 14 days', { code: o.code })}>
@@ -430,7 +448,7 @@ function Legend() {
   );
 }
 
-function MissingRow({ c, outlet, b, canExcuse, onExcused }) {
+function MissingRow({ c, outlet, b, canExcuse, onExcused, uploadLimit }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -452,15 +470,18 @@ function MissingRow({ c, outlet, b, canExcuse, onExcused }) {
       <div className="miss-main">
         <div>
           <strong><span className="muted">{outlet?.code}</span> {shortName(outlet?.name)}</strong>
-          {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender · {n} misses', { n: b.misses_in_window })}</span>}
+          {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender · {n} of {d} missed in {days} days', { n: b.misses_in_window, d: b.recent_deliveries || 0, days: b.repeat_window_days || 14 })}</span>}
           <div className="muted small">
-            {t('GRN for deliveries on {day}', { day: dayName(c.business_date) })}
+            {c.status === 'missing'
+              ? <span className="late-text"><strong>{t('Missing')}</strong></span>
+              : <span>{t('Not keyed yet · upload {n} of {max}', { n: c.uploads_seen, max: uploadLimit })}</span>}
+            {' · '}{t('GRN for deliveries on {day}', { day: dayName(c.business_date) })}
             {c.missing_refs?.length ? <> · {t('no GRN for')} <strong>{c.missing_refs.join(', ')}</strong></> : ''}
             {' '}· {regionName(outlet?.region)}
           </div>
         </div>
         <div className="miss-side small">
-          <div>{c.chase_count ? `${t('Chased {n}×', { n: c.chase_count })}${c.last_chased_at ? ` · ${t('last {time}', { time: hm(c.last_chased_at) })}` : ''}` : t('Not chased yet')}</div>
+          <div>{c.chase_count ? `${t('Reminded {n}×', { n: c.chase_count })}${c.last_chased_at ? ` · ${t('last {time}', { time: dmhm(c.last_chased_at) })}` : ''}` : t('Not reminded yet')}</div>
           {c.escalated_at && <div className="late-text">{t('Escalated {time}', { time: hm(c.escalated_at) })}</div>}
           {canExcuse && <button type="button" className="link-btn" onClick={() => setOpen((v) => !v)}>{t('Excuse')}</button>}
         </div>
@@ -484,8 +505,10 @@ function OpsSettings({ rule, onSaved }) {
     grn_supplier: rule.grn_supplier || 'MY US FOOD SDN BHD',
     match_before_days: rule.match_before_days ?? 1,
     match_after_days: rule.match_after_days ?? 3,
+    missing_after_uploads: rule.missing_after_uploads ?? 3,
     repeat_threshold: rule.repeat_threshold,
     repeat_window_days: rule.repeat_window_days,
+    repeat_pct: rule.repeat_pct ?? 50,
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -532,18 +555,24 @@ function OpsSettings({ rule, onSaved }) {
           <label className="field"><span>{t('Counts as late up to (days after the DO)')}</span>
             <input type="number" min="0" max="14" value={v.match_after_days} onChange={set('match_after_days')} required />
           </label>
-          <span className="form-gap" aria-hidden="true" />
+          <label className="field"><span>{t('Missing after (upload days without the GRN)')}</span>
+            <input type="number" min="1" max="10" value={v.missing_after_uploads} onChange={set('missing_after_uploads')} required />
+          </label>
           <label className="field"><span>{t('Repeat offender at (misses)')}</span><input type="number" min="1" max="30" value={v.repeat_threshold} onChange={set('repeat_threshold')} required /></label>
+          <label className="field"><span>{t('…or missed (% of deliveries)')}</span><input type="number" min="1" max="100" value={v.repeat_pct} onChange={set('repeat_pct')} required /></label>
           <label className="field"><span>{t('…within (days)')}</span><input type="number" min="1" max="90" value={v.repeat_window_days} onChange={set('repeat_window_days')} required /></label>
         </div>
         {err && <div className="error small">{err}</div>}
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Saving…') : t('Save rules')}</button>
       </form>
       <p className="muted small rules-note">
-        {t('Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late, none = missing (chased from the next morning).')}
+        {t('Each shipped delivery order needs a GRN from this supplier at the same outlet: on or before the delivery day = on time, within the late window = late.')}
       </p>
       <p className="muted small rules-note">
-        {t('Chases go to the outlet manager every 3 h (9am–10pm), up to 3 times. A repeat offender is also escalated to the area manager and HOD with its first chase.')}
+        {t('No GRN yet = "not keyed yet": each day a GRN report is uploaded, the outlet manager gets one reminder. Still no GRN after that many upload days = missing (last reminder); a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are not chased.')}
+      </p>
+      <p className="muted small rules-note">
+        {t('Repeat offender: late or missing GRNs within the window reach the miss count, or the % of its deliveries (the % rule needs at least 2 misses, so one miss never flags an outlet).')}
       </p>
       <p className="muted small rules-note">{t('Message wording in each language is in Supabase:')} <code>grn_chaser.message_templates</code>.</p>
     </section>
