@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import { loadAll, excuse, saveRule, localDate, ROLES, outletContacts } from './data.js';
@@ -33,8 +33,11 @@ const statusLabel = (status) => GRN_LABEL[status] || STATUS[status]?.label || st
 const keyedAt = (c) => dm(new Date(Date.parse(c.submitted_at) + 8 * 3600e3).toISOString().slice(0, 10));
 const pct = (n) => (n == null ? '–' : `${Math.round(Number(n))}%`);
 const regionName = (r) => (!r || r === 'Unassigned' ? t('Unassigned') : r);
-// The outlet table: one block per outlet, a row per check, the last 7 days (today on the right)
-const MATRIX_DAYS = 7;
+// The outlet table: one block per outlet, a row per check, one column per day of the repeat-offender window
+// (rules "…within (days)", max a month) with today on the right; scrolls sideways, outlet + check stay put
+const DAY_COL = 118; // px per day column
+const OUTLET_COL = 170;
+const KIND_COL = 130;
 const KINDS = [
   { type: 'opening_count', label: 'Opening stock count' },
   { type: 'closing_count', label: 'Close stock count' },
@@ -123,7 +126,14 @@ export default function App() {
   // The strip shows the repeat-offender window (rules "…within (days)"), up to yesterday — same days the count uses
   const stripLen = Math.min(MAX_STRIP_DAYS, Math.max(1, data?.rules.find((r) => r.submission_type === TYPE)?.repeat_window_days || 14));
   const days14 = useMemo(() => Array.from({ length: stripLen }, (_, i) => localDate(Date.now() - (stripLen - i) * DAY)), [data, stripLen]);
-  const days7 = useMemo(() => Array.from({ length: MATRIX_DAYS }, (_, i) => localDate(Date.now() - (MATRIX_DAYS - 1 - i) * DAY)), [data]);
+  const matrixDays = stripLen;
+  const days7 = useMemo(() => Array.from({ length: matrixDays }, (_, i) => localDate(Date.now() - (matrixDays - 1 - i) * DAY)), [data, matrixDays]);
+  // Open the table scrolled to today (right edge) the first time data arrives / the day count changes
+  const matrixRef = useRef(null);
+  useEffect(() => {
+    const el = matrixRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [matrixDays, Boolean(data)]);
   const byKind = useMemo(() => {
     const m = {};
     for (const c of data?.checks || []) m[`${c.outlet_id}:${c.submission_type}:${c.business_date}`] = c;
@@ -362,7 +372,7 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>{single ? t('Your last {n} days', { n: MATRIX_DAYS }) : t('Outlets · last {n} days', { n: MATRIX_DAYS })}</h2>
+              <h2>{single ? t('Your last {n} days', { n: matrixDays }) : t('Outlets · last {n} days', { n: matrixDays })}</h2>
               <MatrixLegend />
             </div>
             {single && outletRows[0] && (
@@ -372,8 +382,9 @@ export default function App() {
                   {outletRows[0].b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}</div>
               </div>
             )}
-            <div className="table-wrap">
-              <table className={`matrix ${single ? 'matrix-single' : ''}`}>
+            <div className="table-wrap matrix-wrap" ref={matrixRef}>
+              <table className={`matrix ${single ? 'matrix-single' : ''}`}
+                style={{ width: (single ? 0 : OUTLET_COL) + KIND_COL + matrixDays * DAY_COL }}>
                 <thead>
                   <tr>
                     {!single && <th scope="col" className="m-outlet">{t('Outlet')}</th>}
@@ -396,13 +407,13 @@ export default function App() {
                       )}
                       <th scope="row" className="m-kind">{t(k.label)}</th>
                       {k.type !== 'grn' && !ruleBy[k.type]?.enabled ? (
-                        <td colSpan={MATRIX_DAYS} className="ck ck-none m-off"><span>{t('Not tracked yet')}</span></td>
+                        <td colSpan={matrixDays} className="ck ck-none m-off"><span>{t('Not tracked yet')}</span></td>
                       ) : days7.map((d) => (
                         <MatrixCell key={d} day={d} kind={k} c={byKind[`${o.outlet_id}:${k.type}:${d}`]} rule={ruleBy[k.type]} uploadLimit={uploadLimit} />
                       ))}
                     </tr>
                   )))}
-                  {outletRows.length === 0 && <tr><td colSpan={MATRIX_DAYS + 2} className="muted">{t('No outlets match.')}</td></tr>}
+                  {outletRows.length === 0 && <tr><td colSpan={matrixDays + 2} className="muted">{t('No outlets match.')}</td></tr>}
                 </tbody>
               </table>
             </div>

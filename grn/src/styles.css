@@ -365,8 +365,7 @@ html, body { overscroll-behavior-y: contain; }
 
 /* Outlet table: a block per outlet, a row per check (opening count, close count, GRN), last 7 days */
 .wrap { max-width: 1240px; }
-.matrix { width: 100%; min-width: 1000px; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
-.matrix-single { min-width: 860px; }
+.matrix { border-collapse: separate; border-spacing: 0; font-size: 12px; table-layout: fixed; }
 .matrix thead th { text-align: left; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 0 8px 8px; border-top: none; }
 .matrix thead th.m-today { color: var(--blue); }
 .matrix th, .matrix td { text-align: left; padding: 8px; vertical-align: top; border-top: 1px solid #eef1f6; }
@@ -389,3 +388,12 @@ html, body { overscroll-behavior-y: contain; }
 .m-dot-wait { background: var(--blue); } .m-dot-none { background: #dfe3ec; }
 .matrix .m-off { vertical-align: middle; }
 .matrix .m-off span { margin: 0; font-style: italic; }
+/* scroll box: sideways through the days, down through the outlets; header row + outlet/check columns stay put */
+.matrix-wrap { max-height: 78vh; overflow: auto; border-radius: 10px; }
+.matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); padding-top: 4px; box-shadow: inset 0 -1px 0 var(--line); }
+.matrix .m-outlet { position: sticky; left: 0; z-index: 1; background: var(--surface); width: 170px; min-width: 170px; }
+.matrix .m-kind { position: sticky; left: 170px; z-index: 1; background: var(--surface); width: 130px; min-width: 130px; box-shadow: inset -1px 0 0 var(--line); }
+.matrix-single .m-kind { left: 0; }
+.matrix thead th.m-outlet, .matrix thead th.m-kind { z-index: 3; }
+.matrix .m-off span { position: sticky; left: 310px; display: inline-block; }
+.matrix-single .m-off span { left: 140px; }
