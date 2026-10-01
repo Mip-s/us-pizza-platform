@@ -1,6 +1,7 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "No count": "Tiada kiraan",
   "Check": "Semakan",
   "Failed": "Gagal",
   "Not keyed": "Belum dimasukkan",
@@ -301,6 +302,7 @@ const ms = {
 };
 
 const zh = {
+  "No count": "无盘点",
   "Check": "检查项",
   "Failed": "未通过",
   "Not keyed": "未录入",
@@ -597,6 +599,7 @@ const zh = {
 };
 
 const my = {
+  "No count": "ရေတွက်မှုမရှိ",
   "Check": "စစ်ဆေးချက်",
   "Failed": "မအောင်မြင်",
   "Not keyed": "မထည့်ရသေး",

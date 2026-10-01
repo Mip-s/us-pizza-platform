@@ -35,9 +35,9 @@ const pct = (n) => (n == null ? '–' : `${Math.round(Number(n))}%`);
 const regionName = (r) => (!r || r === 'Unassigned' ? t('Unassigned') : r);
 // The outlet table: one block per outlet, a row per check, one column per day of the repeat-offender window
 // (rules "…within (days)", max a month) with today on the right; scrolls sideways, outlet + check stay put
-const DAY_COL = 118; // px per day column
-const OUTLET_COL = 170;
-const KIND_COL = 130;
+const DAY_COL = 24; // px per day column (one coloured box per day — 31 days fit without scrolling on a laptop)
+const OUTLET_COL = 190;
+const KIND_COL = 140;
 const KINDS = [
   { type: 'opening_count', label: 'Opening stock count' },
   { type: 'closing_count', label: 'Close stock count' },
@@ -373,7 +373,7 @@ export default function App() {
           <section className="card">
             <div className="card-head">
               <h2>{single ? t('Your last {n} days', { n: matrixDays }) : t('Outlets · last {n} days', { n: matrixDays })}</h2>
-              <MatrixLegend />
+              <Legend />
             </div>
             {single && outletRows[0] && (
               <div className="single-stats m-single-stats">
@@ -384,12 +384,19 @@ export default function App() {
             )}
             <div className="table-wrap matrix-wrap" ref={matrixRef}>
               <table className={`matrix ${single ? 'matrix-single' : ''}`}
-                style={{ width: (single ? 0 : OUTLET_COL) + KIND_COL + matrixDays * DAY_COL }}>
+                style={{ minWidth: (single ? 0 : OUTLET_COL) + KIND_COL + matrixDays * DAY_COL }}>
                 <thead>
                   <tr>
                     {!single && <th scope="col" className="m-outlet">{t('Outlet')}</th>}
                     <th scope="col" className="m-kind">{t('Check')}</th>
-                    {days7.map((d) => <th scope="col" key={d} className={d === today ? 'm-today' : ''}>{dayName(d)}</th>)}
+                    {days7.map((d, i) => {
+                      const [, m, day] = d.split('-').map(Number);
+                      return (
+                        <th scope="col" key={d} className={`m-day ${d === today ? 'm-today' : ''}`} title={dayName(d)}>
+                          {day}{(day === 1 || i === 0) && <small>/{m}</small>}
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
@@ -407,9 +414,9 @@ export default function App() {
                       )}
                       <th scope="row" className="m-kind">{t(k.label)}</th>
                       {k.type !== 'grn' && !ruleBy[k.type]?.enabled ? (
-                        <td colSpan={matrixDays} className="ck ck-none m-off"><span>{t('Not tracked yet')}</span></td>
+                        <td colSpan={matrixDays} className="m-off"><span className="muted small">{t('Not tracked yet')}</span></td>
                       ) : days7.map((d) => (
-                        <MatrixCell key={d} day={d} kind={k} c={byKind[`${o.outlet_id}:${k.type}:${d}`]} rule={ruleBy[k.type]} uploadLimit={uploadLimit} />
+                        <MatrixCell key={d} day={d} kind={k} c={byKind[`${o.outlet_id}:${k.type}:${d}`]} />
                       ))}
                     </tr>
                   )))}
@@ -504,49 +511,40 @@ function RepeatOffenders({ offenders, outletBy, contacts, rule, missDates }) {
   );
 }
 
-// What one day of one check looks like: a status word + a short detail line
-function cellView(type, c, rule, uploadLimit) {
+// One day of one check = a coloured box (icon too, never colour alone); the details are in the tooltip
+function cellView(type, c) {
+  if (!c) return { cls: 'none', icon: '', text: type === 'grn' ? t('No delivery') : t('No count') };
+  const st = STATUS[c.status] || STATUS.pending;
+  const word = type === 'grn' ? t(statusLabel(c.status)) : t(COUNT_LABEL[c.status] || statusLabel(c.status));
+  const bits = [word];
   if (type === 'grn') {
-    if (!c) return { cls: 'none', word: '—', sub: t('No delivery') };
-    const keyed = c.submitted_at ? t('keyed {time}', { time: keyedAt(c) }) : '';
-    const refs = (c.missing_refs || []).join(', ');
-    switch (c.status) {
-      case 'on_time': return { cls: 'good', word: t('Done'), sub: keyed };
-      case 'late': return { cls: 'warn', word: t('Late'), sub: keyed };
-      case 'missing': return { cls: 'crit', word: t('Missing'), sub: refs };
-      case 'excused': return { cls: 'off', word: t('Excused'), sub: c.excuse_reason || '' };
-      default: return { cls: 'wait', word: t('Not keyed'), sub: [refs, t('{n}/{max} uploads', { n: c.uploads_seen || 0, max: uploadLimit })].filter(Boolean).join(' · ') };
-    }
+    if (c.expected_docs) bits.push(t('{n}/{total} received', { n: c.received_docs, total: c.expected_docs }));
+    if (c.missing_refs?.length) bits.push(c.missing_refs.join(', '));
+    if (c.submitted_at) bits.push(t('keyed {time}', { time: keyedAt(c) }));
+  } else if (c.submitted_at) {
+    bits.push(hm(c.submitted_at));
   }
-  // Stock counts: shown once their rule is switched on (Supabase grn_chaser.rules.enabled)
-  if (!rule?.enabled) return { cls: 'none', word: '—', sub: t('Not tracked yet') };
-  if (!c) return { cls: 'none', word: '—', sub: '' };
-  const at = c.submitted_at ? hm(c.submitted_at) : '';
-  switch (c.status) {
-    case 'on_time': return { cls: 'good', word: t('Pass'), sub: at };
-    case 'late': return { cls: 'warn', word: t('Late'), sub: at };
-    case 'missing': return { cls: 'crit', word: t('Failed'), sub: at ? t('{time} · outside window', { time: at }) : t('not counted') };
-    case 'excused': return { cls: 'off', word: t('Excused'), sub: c.excuse_reason || '' };
-    default: return { cls: 'wait', word: t('Not counted yet'), sub: '' };
-  }
+  if (c.excuse_reason) bits.push(c.excuse_reason);
+  return { cls: st.cls, icon: st.cls !== 'good' ? st.icon : '', text: bits.join(' · ') };
 }
+const COUNT_LABEL = { on_time: 'Pass', late: 'Late', missing: 'Failed', pending: 'Not counted yet' };
 
-function MatrixCell({ day, kind, c, rule, uploadLimit }) {
-  const v = cellView(kind.type, c, rule, uploadLimit);
-  const tip = `${dayName(day)} · ${t(kind.label)}: ${v.word === '—' ? '' : v.word}${v.sub ? ` ${v.sub}` : ''}`;
+function MatrixCell({ day, kind, c }) {
+  const v = cellView(kind.type, c);
+  const tip = `${dayName(day)} · ${t(kind.label)}: ${v.text}`;
   return (
-    <td className={`ck ck-${v.cls}`} title={tip}>
-      <strong>{v.word}</strong>
-      {v.sub && <span>{v.sub}</span>}
+    <td className="m-day">
+      <span className={`cell cell-${v.cls}`} title={tip} aria-label={tip}>{v.icon}</span>
     </td>
   );
 }
 
-function MatrixLegend() {
-  const items = [['good', t('Pass / Done')], ['warn', t('Late')], ['crit', t('Failed / Missing')], ['wait', t('Not keyed yet')], ['none', t('No delivery')]];
+function Legend() {
   return (
     <ul className="legend" aria-label={t('Legend')}>
-      {items.map(([cls, label]) => <li key={cls}><span className={`m-dot m-dot-${cls}`} aria-hidden="true" />{label}</li>)}
+      {[['good', '', t('Pass / Done')], ['warn', '!', t('Late')], ['crit', '✕', t('Failed / Missing')], ['wait', '·', t('Not keyed yet')], ['off', '–', t('Excused')], ['none', '', t('No delivery')]].map(([cls, icon, label]) => (
+        <li key={cls}><span className={`cell cell-${cls}`} aria-hidden="true">{icon}</span>{label}</li>
+      ))}
     </ul>
   );
 }
