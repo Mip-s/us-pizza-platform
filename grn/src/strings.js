@@ -1,6 +1,18 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Check": "Semakan",
+  "Failed": "Gagal",
+  "Not keyed": "Belum dimasukkan",
+  "not counted": "tidak dikira",
+  "Not counted yet": "Belum dikira",
+  "Not tracked yet": "Belum dipantau",
+  "{time} · outside window": "{time} · luar tempoh",
+  "Outlets · last {n} days": "Cawangan · {n} hari terakhir",
+  "{n}/{max} uploads": "{n}/{max} muat naik",
+  "GRN on time {pct} · missed {n}/{d}": "GRN tepat masa {pct} · tertinggal {n}/{d}",
+  "Pass / Done": "Lulus / Selesai",
+  "Failed / Missing": "Gagal / Tiada",
   "Summary": "Ringkasan",
   "All their outlets": "Semua outlet mereka",
   "Summary sent to {n} area managers.": "Ringkasan dihantar kepada {n} pengurus kawasan.",
@@ -289,6 +301,18 @@ const ms = {
 };
 
 const zh = {
+  "Check": "检查项",
+  "Failed": "未通过",
+  "Not keyed": "未录入",
+  "not counted": "未盘点",
+  "Not counted yet": "尚未盘点",
+  "Not tracked yet": "暂未跟踪",
+  "{time} · outside window": "{time} · 不在时段内",
+  "Outlets · last {n} days": "分店 · 最近 {n} 天",
+  "{n}/{max} uploads": "第 {n}/{max} 次上传",
+  "GRN on time {pct} · missed {n}/{d}": "GRN 准时 {pct} · 漏 {n}/{d}",
+  "Pass / Done": "通过 / 已完成",
+  "Failed / Missing": "未通过 / 缺失",
   "Summary": "汇总",
   "All their outlets": "其所有门店",
   "Summary sent to {n} area managers.": "已向 {n} 位区域经理发送汇总。",
@@ -573,6 +597,18 @@ const zh = {
 };
 
 const my = {
+  "Check": "စစ်ဆေးချက်",
+  "Failed": "မအောင်မြင်",
+  "Not keyed": "မထည့်ရသေး",
+  "not counted": "မရေတွက်ရသေး",
+  "Not counted yet": "မရေတွက်ရသေးပါ",
+  "Not tracked yet": "မစောင့်ကြည့်ရသေး",
+  "{time} · outside window": "{time} · သတ်မှတ်ချိန်ပြင်ပ",
+  "Outlets · last {n} days": "ဆိုင်ခွဲများ · နောက်ဆုံး {n} ရက်",
+  "{n}/{max} uploads": "တင်ပို့မှု {n}/{max}",
+  "GRN on time {pct} · missed {n}/{d}": "GRN အချိန်မီ {pct} · လွတ် {n}/{d}",
+  "Pass / Done": "အောင် / ပြီး",
+  "Failed / Missing": "မအောင် / မရှိ",
   "Summary": "အကျဉ်းချုပ်",
   "All their outlets": "၎င်းတို့၏ ဆိုင်အားလုံး",
   "Summary sent to {n} area managers.": "ဒေသမန်နေဂျာ {n} ဦးထံ အကျဉ်းချုပ် ပို့ပြီး။",

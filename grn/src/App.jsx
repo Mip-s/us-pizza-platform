@@ -33,6 +33,13 @@ const statusLabel = (status) => GRN_LABEL[status] || STATUS[status]?.label || st
 const keyedAt = (c) => dm(new Date(Date.parse(c.submitted_at) + 8 * 3600e3).toISOString().slice(0, 10));
 const pct = (n) => (n == null ? '–' : `${Math.round(Number(n))}%`);
 const regionName = (r) => (!r || r === 'Unassigned' ? t('Unassigned') : r);
+// The outlet table: one block per outlet, a row per check, the last 7 days (today on the right)
+const MATRIX_DAYS = 7;
+const KINDS = [
+  { type: 'opening_count', label: 'Opening stock count' },
+  { type: 'closing_count', label: 'Close stock count' },
+  { type: 'grn', label: 'Goods receive (GRN)' },
+];
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -116,12 +123,14 @@ export default function App() {
   // The strip shows the repeat-offender window (rules "…within (days)"), up to yesterday — same days the count uses
   const stripLen = Math.min(MAX_STRIP_DAYS, Math.max(1, data?.rules.find((r) => r.submission_type === TYPE)?.repeat_window_days || 14));
   const days14 = useMemo(() => Array.from({ length: stripLen }, (_, i) => localDate(Date.now() - (stripLen - i) * DAY)), [data, stripLen]);
-  const checks = (data?.checks || []).filter((c) => c.submission_type === type && inScope(c.outlet_id));
-  const byOutletDay = useMemo(() => {
+  const days7 = useMemo(() => Array.from({ length: MATRIX_DAYS }, (_, i) => localDate(Date.now() - (MATRIX_DAYS - 1 - i) * DAY)), [data]);
+  const byKind = useMemo(() => {
     const m = {};
-    for (const c of data?.checks || []) if (c.submission_type === type) m[`${c.outlet_id}:${c.business_date}`] = c;
+    for (const c of data?.checks || []) m[`${c.outlet_id}:${c.submission_type}:${c.business_date}`] = c;
     return m;
-  }, [data, type]);
+  }, [data]);
+  const ruleBy = useMemo(() => Object.fromEntries((data?.rules || []).map((r) => [r.submission_type, r])), [data]);
+  const checks = (data?.checks || []).filter((c) => c.submission_type === type && inScope(c.outlet_id));
   const board = (data?.board || []).filter((b) => b.submission_type === type && inScope(b.outlet_id));
   const boardBy = Object.fromEntries(board.map((b) => [b.outlet_id, b]));
 
@@ -156,11 +165,15 @@ export default function App() {
       .sort((a, b) => (a.pct ?? 101) - (b.pct ?? 101));
   }, [data, type]);
 
+  // How much needs attention for an outlet in the visible week (missing / failed > not keyed > late)
+  const WEIGHT = { missing: 3, pending: 2, late: 1 };
+  const weekWeight = (outletId) => KINDS.reduce((sum, k) => sum + days7.reduce((n, d) => n + (WEIGHT[byKind[`${outletId}:${k.type}:${d}`]?.status] || 0), 0), 0);
   const outletRows = (data?.outlets || [])
     .filter((o) => inScope(o.outlet_id))
     .map((o) => ({ o, b: boardBy[o.outlet_id] }))
     .filter((r) => !f.offendersOnly || r.b?.is_repeat_offender)
-    .sort((x, y) => (x.b?.compliance_pct_30d ?? 101) - (y.b?.compliance_pct_30d ?? 101) || x.o.code.localeCompare(y.o.code));
+    .map((r) => ({ ...r, weight: weekWeight(r.o.outlet_id) }))
+    .sort((x, y) => y.weight - x.weight || (x.b?.compliance_pct_30d ?? 101) - (y.b?.compliance_pct_30d ?? 101) || x.o.code.localeCompare(y.o.code));
 
   const chases = (data?.chases || []).filter((c) => inScope(c.outlet_id));
 
@@ -349,57 +362,50 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>{single ? t('Your last {n} days', { n: stripLen }) : t('Outlets')}</h2>
-              <Legend />
+              <h2>{single ? t('Your last {n} days', { n: MATRIX_DAYS }) : t('Outlets · last {n} days', { n: MATRIX_DAYS })}</h2>
+              <MatrixLegend />
             </div>
-            {single ? (
-              <SingleOutlet row={outletRows[0]} days14={days14} byOutletDay={byOutletDay} rule={rule} />
-            ) : (
+            {single && outletRows[0] && (
+              <div className="single-stats m-single-stats">
+                <div><span className="tile-label">{t('On time · 30 days')}</span><strong>{outletRows[0].b?.expected_30d ? pct(outletRows[0].b.compliance_pct_30d) : '–'}</strong></div>
+                <div><span className="tile-label">{t('Missed · {n} days', { n: rule?.repeat_window_days || 14 })}</span><strong>{outletRows[0].b ? `${outletRows[0].b.misses_in_window}/${outletRows[0].b.recent_deliveries || 0}` : '–'}</strong>
+                  {outletRows[0].b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}</div>
+              </div>
+            )}
             <div className="table-wrap">
-              <table className="grid-table outlets-table">
+              <table className={`matrix ${single ? 'matrix-single' : ''}`}>
                 <thead>
                   <tr>
-                    <th scope="col">{t('Outlet')}</th>
-                    <th scope="col">{t('On time · 30 d')}</th>
-                    <th scope="col">
-                      {t('Last {n} days', { n: stripLen })}
-                      <div className="strip strip-dates" aria-hidden="true">
-                        {days14.map((d, i) => {
-                          const [, m, day] = d.split('-').map(Number);
-                          return <span key={d} className="cell-date">{day === 1 || i === 0 ? <>{day}<small>/{m}</small></> : day}</span>;
-                        })}
-                      </div>
-                    </th>
-                    <th scope="col">{t('Missed · {n} d', { n: rule?.repeat_window_days || 14 })}</th>
+                    {!single && <th scope="col" className="m-outlet">{t('Outlet')}</th>}
+                    <th scope="col" className="m-kind">{t('Check')}</th>
+                    {days7.map((d) => <th scope="col" key={d} className={d === today ? 'm-today' : ''}>{dayName(d)}</th>)}
                   </tr>
                 </thead>
                 <tbody>
-                  {outletRows.map(({ o, b }) => (
-                    <tr key={o.outlet_id}>
-                      <th scope="row">
-                        <span className="muted">{o.code}</span> {shortName(o.name)}
-                        {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}
-                        <div className="muted small">{regionName(o.region)}</div>
-                      </th>
-                      <td className="num">{b?.expected_30d ? pct(b.compliance_pct_30d) : <span className="muted">{t('no data')}</span>}</td>
-                      <td>
-                        <div className="strip" role="list" aria-label={t('{code} last {n} days', { code: o.code, n: days14.length })}>
-                          {days14.map((d) => {
-                            const c = byOutletDay[`${o.outlet_id}:${d}`];
-                            const s = STATUS[c?.status];
-                            const tip = `${dayName(d)}: ${s ? t(statusLabel(c.status)) : t('No delivery')}${c?.expected_docs ? ` · ${t('{n}/{total} received', { n: c.received_docs, total: c.expected_docs })}` : ''}${c?.submitted_at ? ` · ${t('keyed {time}', { time: keyedAt(c) })}` : ''}${c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}`;
-                            return <span key={d} role="listitem" className={`cell cell-${s?.cls || 'none'}`} title={tip} aria-label={tip}>{s && s.cls !== 'good' ? s.icon : ''}</span>;
-                          })}
-                        </div>
-                      </td>
-                      <td className="num">{b ? `${b.misses_in_window}/${b.recent_deliveries || 0}` : '–'}</td>
+                  {outletRows.map(({ o, b }) => KINDS.map((k, i) => (
+                    <tr key={`${o.outlet_id}:${k.type}`} className={i === 0 ? 'm-first' : ''}>
+                      {!single && i === 0 && (
+                        <th scope="rowgroup" rowSpan={KINDS.length} className="m-outlet">
+                          <span className="muted">{o.code}</span> {shortName(o.name)}
+                          {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}
+                          <div className="muted small">{regionName(o.region)}</div>
+                          <div className="muted small m-stats">
+                            {b?.expected_30d ? t('GRN on time {pct} · missed {n}/{d}', { pct: pct(b.compliance_pct_30d), n: b.misses_in_window, d: b.recent_deliveries || 0 }) : t('no data')}
+                          </div>
+                        </th>
+                      )}
+                      <th scope="row" className="m-kind">{t(k.label)}</th>
+                      {k.type !== 'grn' && !ruleBy[k.type]?.enabled ? (
+                        <td colSpan={MATRIX_DAYS} className="ck ck-none m-off"><span>{t('Not tracked yet')}</span></td>
+                      ) : days7.map((d) => (
+                        <MatrixCell key={d} day={d} kind={k} c={byKind[`${o.outlet_id}:${k.type}:${d}`]} rule={ruleBy[k.type]} uploadLimit={uploadLimit} />
+                      ))}
                     </tr>
-                  ))}
-                  {outletRows.length === 0 && <tr><td colSpan={4} className="muted">{t('No outlets match.')}</td></tr>}
+                  )))}
+                  {outletRows.length === 0 && <tr><td colSpan={MATRIX_DAYS + 2} className="muted">{t('No outlets match.')}</td></tr>}
                 </tbody>
               </table>
             </div>
-            )}
           </section>
 
           <section className="card">
@@ -487,39 +493,49 @@ function RepeatOffenders({ offenders, outletBy, contacts, rule, missDates }) {
   );
 }
 
-function SingleOutlet({ row, days14, byOutletDay, rule }) {
-  if (!row) return null;
-  const { o, b } = row;
+// What one day of one check looks like: a status word + a short detail line
+function cellView(type, c, rule, uploadLimit) {
+  if (type === 'grn') {
+    if (!c) return { cls: 'none', word: '—', sub: t('No delivery') };
+    const keyed = c.submitted_at ? t('keyed {time}', { time: keyedAt(c) }) : '';
+    const refs = (c.missing_refs || []).join(', ');
+    switch (c.status) {
+      case 'on_time': return { cls: 'good', word: t('Done'), sub: keyed };
+      case 'late': return { cls: 'warn', word: t('Late'), sub: keyed };
+      case 'missing': return { cls: 'crit', word: t('Missing'), sub: refs };
+      case 'excused': return { cls: 'off', word: t('Excused'), sub: c.excuse_reason || '' };
+      default: return { cls: 'wait', word: t('Not keyed'), sub: [refs, t('{n}/{max} uploads', { n: c.uploads_seen || 0, max: uploadLimit })].filter(Boolean).join(' · ') };
+    }
+  }
+  // Stock counts: shown once their rule is switched on (Supabase grn_chaser.rules.enabled)
+  if (!rule?.enabled) return { cls: 'none', word: '—', sub: t('Not tracked yet') };
+  if (!c) return { cls: 'none', word: '—', sub: '' };
+  const at = c.submitted_at ? hm(c.submitted_at) : '';
+  switch (c.status) {
+    case 'on_time': return { cls: 'good', word: t('Pass'), sub: at };
+    case 'late': return { cls: 'warn', word: t('Late'), sub: at };
+    case 'missing': return { cls: 'crit', word: t('Failed'), sub: at ? t('{time} · outside window', { time: at }) : t('not counted') };
+    case 'excused': return { cls: 'off', word: t('Excused'), sub: c.excuse_reason || '' };
+    default: return { cls: 'wait', word: t('Not counted yet'), sub: '' };
+  }
+}
+
+function MatrixCell({ day, kind, c, rule, uploadLimit }) {
+  const v = cellView(kind.type, c, rule, uploadLimit);
+  const tip = `${dayName(day)} · ${t(kind.label)}: ${v.word === '—' ? '' : v.word}${v.sub ? ` ${v.sub}` : ''}`;
   return (
-    <div className="single">
-      <div className="single-stats">
-        <div><span className="tile-label">{t('On time · 30 days')}</span><strong>{b?.expected_30d ? pct(b.compliance_pct_30d) : '–'}</strong></div>
-        <div><span className="tile-label">{t('Missed · {n} days', { n: rule?.repeat_window_days || 14 })}</span><strong>{b ? `${b.misses_in_window}/${b.recent_deliveries || 0}` : '–'}</strong>
-          {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}</div>
-      </div>
-      <ol className="day-list" aria-label={t('{code} last {n} days', { code: o.code, n: days14.length })}>
-        {[...days14].reverse().map((d) => {
-          const c = byOutletDay[`${o.outlet_id}:${d}`];
-          const st = STATUS[c?.status];
-          return (
-            <li key={d}>
-              <span className={`cell cell-${st?.cls || 'none'}`} aria-hidden="true">{st && st.cls !== 'good' ? st.icon : ''}</span>
-              <span className="day-name">{dayName(d)}</span>
-              <span className="muted small">{st ? t(statusLabel(c.status)) : t('No delivery')}{c?.expected_docs ? ` · ${t('{n} of {total} deliveries received', { n: c.received_docs, total: c.expected_docs })}` : ''}{c?.submitted_at ? ` · ${t('keyed {time}', { time: keyedAt(c) })}` : ''}{c?.excuse_reason ? ` · ${c.excuse_reason}` : ''}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+    <td className={`ck ck-${v.cls}`} title={tip}>
+      <strong>{v.word}</strong>
+      {v.sub && <span>{v.sub}</span>}
+    </td>
   );
 }
 
-function Legend() {
+function MatrixLegend() {
+  const items = [['good', t('Pass / Done')], ['warn', t('Late')], ['crit', t('Failed / Missing')], ['wait', t('Not keyed yet')], ['none', t('No delivery')]];
   return (
     <ul className="legend" aria-label={t('Legend')}>
-      {['on_time', 'late', 'missing', 'excused', 'pending'].map((k) => (
-        <li key={k}><span className={`cell cell-${STATUS[k].cls}`} aria-hidden="true">{STATUS[k].cls !== 'good' ? STATUS[k].icon : ''}</span>{t(statusLabel(k))}</li>
-      ))}
+      {items.map(([cls, label]) => <li key={cls}><span className={`m-dot m-dot-${cls}`} aria-hidden="true" />{label}</li>)}
     </ul>
   );
 }
