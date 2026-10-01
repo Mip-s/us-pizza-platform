@@ -4,7 +4,6 @@
 //   Delivery Order Listing (By Delivery Date) -> one delivery per DO to an outlet (what the outlet must GRN)
 //   GRN Report Summary                      -> one GRN per GRN No (matched to a DO by DO number or PO number)
 //   Stock Movement Details (FG / SFG / RM)  -> stock count sessions -> opening / close count per outlet per day
-//   Stock Balance (Stock Value By Date)     -> only which branch each storage belongs to (links outlets)
 //
 // Outlets: Codemax "Branch Code" MY-070 = outlet code 070. Storages ("Bangi Shoplot [FG]") are linked through the
 // branch name, or through the branch code printed in POS ADJUSTMENT remarks.
@@ -87,7 +86,6 @@ export function detect(rows) {
   if (table(rows, ['Delivery Order No.', 'Delivery Order Date', 'Debtor Branch Code'])) return 'do';
   if (table(rows, ['GRN No', 'Source Document No', 'Branch Code'])) return 'grn';
   if (table(rows, ['Movement Date', 'Storage Location', 'Remarks'])) return 'movement';
-  if (table(rows, ['Branch Code', 'Storage Name', 'Quantity'])) return 'balance';
   return null;
 }
 
@@ -295,29 +293,6 @@ export function parseMovement(rows, countTypes) {
     deliveries: [],
     submissions,
     stats: { rows: t.body.length, dupes: t.dupes, count_rows: counted, counts: submissions.length },
-  };
-}
-
-// ---------------------------------------------------------------- Stock Balance (links storages to branches)
-export function parseBalance(rows) {
-  const t = table(rows, ['Branch Code', 'Storage Name', 'Quantity']);
-  const asAt = (t.title.match(/as at (\d{1,2}\/\d{1,2}\/\d{4})/i) || [])[1];
-  const pairs = new Map();
-  for (const r of t.body) {
-    const code = clean(r['Branch Code']);
-    const storage = clean(r['Storage Name']);
-    if (code && storage) pairs.set(storage, { storage, branch_code: code, branch_name: clean(r['Branch Name']) });
-  }
-  return {
-    kind: 'balance',
-    title: t.title,
-    from: asAt ? ymd(asAt) : null,
-    to: asAt ? ymd(asAt) : null,
-    branches: uniqueBranches(t.body.map((r) => [clean(r['Branch Code']), clean(r['Branch Name'])])),
-    storages: [...pairs.values()],
-    deliveries: [],
-    submissions: [],
-    stats: { rows: t.body.length, dupes: t.dupes },
   };
 }
 

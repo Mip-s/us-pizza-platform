@@ -2,13 +2,13 @@
 // The page parses the Excel file (src/importers.js) and sends the rows here; this links them to outlets and
 // writes them with the service key. Inserting fires the after_import triggers, which re-check compliance.
 //
-// body: { file_name, kind: 'do' | 'grn' | 'movement' | 'balance', from, to,
+// body: { file_name, kind: 'do' | 'grn' | 'movement', from, to,
 //         branches: [{ code, name }], storages: [{ storage, branch_code, branch_name }],
 //         deliveries: [...], submissions: [...] }   (shapes: src/importers.js)
 
 import { sb, sbPublic } from './supabase.js';
 
-const KINDS = ['do', 'grn', 'movement', 'balance'];
+const KINDS = ['do', 'grn', 'movement'];
 const TYPES = ['grn', 'opening_count', 'closing_count'];
 const MAX_ROWS = 20000;
 const lower = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -34,8 +34,8 @@ export async function handleImport(body, user, env) {
   const byName = {}; // Codemax branch name (lower case) -> outlet
   for (const s of settings) if (s.codemax_branch) byName[lower(s.codemax_branch)] = s.outlet_id;
 
-  // Learn branch names from this file (GRN report and stock balance print code + name). Only the GRN report /
-  // stock balance mark an outlet as "keys GRNs in Codemax" (= gets checked): the DO listing also covers franchises
+  // Learn branch names from this file (the GRN report prints code + name). Only the GRN report marks an outlet as
+  // "keys GRNs in Codemax" (= gets checked): the DO listing also covers franchises
   // and Singapore, which receive deliveries but never GRN in Codemax.
   const learnt = {};
   for (const b of branches) {

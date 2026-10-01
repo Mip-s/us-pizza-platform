@@ -1,7 +1,7 @@
 // node --test test/  — Codemax export parsing (src/importers.js), with rows shaped like the real exports.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detect, parseGrn, parseDeliveryOrders, parseMovement, parseBalance, movementTypes, defaultCountTypes, stamp } from '../src/importers.js';
+import { detect, parseGrn, parseDeliveryOrders, parseMovement, movementTypes, defaultCountTypes, stamp } from '../src/importers.js';
 
 const GRN_HEAD = ['GRN Date', 'GRN No', 'Source Document No', 'Is GRN Cancelled', 'PO Delivery Date', 'Supplier Code', 'Supplier Name',
   'Supplier DO/Invoice No', 'Branch Code', 'Branch Name', 'Remarks', 'Category', 'Sub Category', 'Item Code', 'Item Description', 'PO Unit Price', 'Quantity'];
@@ -86,16 +86,6 @@ test('Stock movement: count rows -> sessions -> opening / close count of the rig
   // storage linked through the branch name (the RM storage has no POS rows) — the Worker resolves it by name
   assert.equal(r.storages.find((s) => s.storage === S).branch_name, 'Bangi Shoplot');
   assert.equal(r.storages.find((s) => s.storage === 'Bangi Shoplot [FG]').branch_code, 'MY-070');
-});
-
-test('Stock balance: storage -> branch', () => {
-  const rows = [['Stock Balance (Stock Value By Date) (Finished Goods) (Closing Balance as at 28/09/2026)'],
-    ['Item Code', 'Item Description', 'Branch Code', 'Branch Name', 'Storage Code', 'Storage Name', 'Quantity', 'UOM (Inv)'],
-    ['A', 'x', 'MY-083', 'LSH 33 Sentul', 'LSH 33 SENTUL [FG]', 'LSH 33 SENTUL [FG]', 1, 'KG']];
-  assert.equal(detect(rows), 'balance');
-  const r = parseBalance(rows);
-  assert.equal(r.from, '2026-09-28');
-  assert.deepEqual(r.storages, [{ storage: 'LSH 33 SENTUL [FG]', branch_code: 'MY-083', branch_name: 'LSH 33 Sentul' }]);
 });
 
 test('timestamps: 12 AM / 12 PM', () => {

@@ -1,52 +1,61 @@
 # GRN & Stock Chaser (Cloudflare Worker + compliance board)
 
-Chases outlets that haven't keyed their **GRN** (store received note for each central-kitchen delivery) or their
-**daily stock count** into Codemax. Mounted in the Operations hub at **`/grn`** (the hub forwards `/grn/*` here),
-so it shares the hub login and push alerts.
+Checks that outlets key a **GRN** into Codemax for every delivery they receive, chases the ones that don't, and flags
+repeat offenders. Opening / close **stock counts** are built in but switched off until a Codemax report with count
+times is found. Mounted in the Operations hub at **`/grn`** (the hub forwards `/grn/*` here), so it shares the hub
+login, language setting and push alerts.
 
 ```
-Codemax Report Center ──(ops upload both files on the board — see INGESTION.md)──▶ Supabase schema grn_chaser
+Codemax Report Center ──(ops upload both files on the board every day — see INGESTION.md)──▶ Supabase schema grn_chaser
    Delivery Order Listing (By Delivery Date) → deliveries          (shipped DOs to outlets = the GRNs we expect)
-   GRN Report Summary                        → stock_submissions   (type grn; matched to DOs by outlet + day)
-   (outlet stock count: no report yet)       → stock_submissions   (type stock_count — check stays off until data)
-      │  trigger: re-check the last 7 days right away (grn_chaser.run_compliance)
+   GRN Report Summary                        → stock_submissions   (type grn, dated by the GRN date)
+      │  each upload re-checks right away (grn_chaser.run_compliance)
       ▼
-compliance_checks: one row per outlet / day / type → on_time · late · missing · excused · pending
-   GRN: an outlet with a shipped DO on day D needs a MY US FOOD GRN that day (up to +3 days = late; missing DOs named)
+compliance_checks: one row per outlet / delivery day / type
+   GRN, matched per outlet + delivery source supplier + day (each GRN day used once):
+     on / before the delivery day = on_time · up to rules.match_after_days later = late
+     none yet = pending ("not keyed yet")
+     late window over AND a GRN report uploaded after it still has none = missing   (older than 7 days: missing)
+     keyed later still (up to 14 days, to the nearest earlier delivery) = keyed_after_missing (still a miss)
       │
-      ├─ every 30 min (this Worker): missing after the cut-off →
-      │     chase the outlet manager(s) in THEIR language (hub setting → outlet default → English),
-      │     every 3 h between 9am and 10pm, max 3 times
-      ├─ repeat offender (3+ misses in 14 days) still missing 4 h after the cut-off →
-      │     escalate once to the area manager + HOD (operations team), with the miss dates
-      └─ every message → grn_chaser.chase_log (who, language, reached a phone or not)
+      ├─ outlet managers: one reminder per upload day while pending / missing (max 3, deliveries ≤ 7 days old),
+      │     in their hub language; the message says when it turns missing
+      ├─ repeat offender (rules: N+ misses, or X% of deliveries with at least 2 misses, within the window;
+      │     missing + keyed-after-missing count) with a missing GRN → once to the area manager + HOD, with the dates
+      ├─ area managers: one summary push a day after an upload
+      ├─ operations: "upload today's Codemax reports" at 11:00 and 16:00 MYT if a file hasn't been uploaded today
+      └─ every message → grn_chaser.chase_log (who, language, reached a phone or not) — "Messages sent" on the board
 
-Board (/grn): GRN | Daily stock count tabs · yesterday's on-time %, missing now (+ Excuse), compliance by region,
-14-day strip per outlet, messages sent, rules (operations).
+Board (/grn): tiles · repeat offenders (+ contacts) · upload (ops) · waiting for a GRN (+ Excuse) · compliance by
+region · outlets table (opening count / close count / GRN × the repeat window + today) · messages sent · rules (ops).
 ```
 
 | File | What |
 |---|---|
-| `worker/index.js` | Entry: strips `/grn`, cron, `POST /api/run` (ops: run now), serves the board |
-| `worker/chase.js` | The chaser: re-check → decide → compose → push → log |
-| `worker/rules.js` | **The rules** (when to chase / escalate, language choice, message filling) — pure functions |
+| `worker/index.js` | Entry: strips `/grn`, 30-min cron (chaser + upload reminder), `POST /api/run`, `POST /api/import`, serves the board |
+| `worker/chase.js` | The chaser (re-check → decide → compose → push → log), area manager summaries, ops upload reminder |
+| `worker/rules.js` | **The rules** (who gets what, when, in which language, message filling) — pure functions |
+| `worker/import.js` | Writes an uploaded report (parsed in the browser) and links Codemax branches to outlets |
 | `worker/push.js` | Web Push (same keys + subscriptions as the uptime monitor / Review Watcher) |
-| `src/` | The board (React + Vite, built under `/grn/`) |
-| `test/` | `npm test` — rules + a full chaser run against a fake Supabase |
-| `supabase/` | Database migration (schema `grn_chaser`) |
-| `INGESTION.md` | What the Codemax ingestion writes (hand this to whoever builds it) |
+| `src/` | The board (React + Vite, built under `/grn/`); `src/importers.js` parses the Codemax exports |
+| `test/` | `npm test` — rules, importers, and a full chaser run against a fake Supabase |
+| `supabase/` | Database migrations (schema `grn_chaser`), in order |
+| `INGESTION.md` | The Codemax reports, columns and matching rules |
 
 ## Who sees what (Supabase row-level security)
 | Role | Sees | Can |
 |---|---|---|
-| operations_team | all outlets | everything below + edit rules, "Run check + chase now"; receives escalations (HOD) |
-| area_manager | their outlets | excuse a miss; receives escalations for their outlets |
-| outlet_manager | own outlet(s) | sees their own record; receives the chases |
-| customer_service, technician | — | no access |
+| operations_team | all outlets | upload reports, edit rules (saving re-checks the last 35 days), excuse; receives escalations (HOD) + upload reminders |
+| area_manager | their outlets | excuse a miss; receives escalations + the daily summary for their outlets |
+| outlet_manager | own outlet(s) | sees their own record; receives the reminders (they key the GRN) |
+| customer_service, technician, central_kitchen | — | no access |
 
 ## Setup
 1. Supabase → Integrations → Data API → Settings → **Exposed schemas**: add `grn_chaser`.
 2. Worker secrets (Settings → Variables and Secrets, type **Secret**): `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`
    (same values as the Review Watcher Worker).
 3. Deploy this Worker (Cloudflare Workers Builds from GitHub, project name **`grn-chaser`**), then the hub.
-4. Message wording per language: `grn_chaser.message_templates` (have native speakers check Chinese + Burmese).
+4. Message wording per language: `grn_chaser.message_templates` (`{note}` in the chase message is filled by
+   `worker/rules.js`). Have native speakers check Chinese + Burmese.
+5. A new delivery source (another Codemax branch sending DOs): add it to `grn_chaser.delivery_sources` with the
+   supplier name its GRNs carry — the upload warns when it sees an unknown one.

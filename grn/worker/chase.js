@@ -114,21 +114,14 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   return result;
 }
 
-// Dates this outlet MISSED (no GRN at all — late ones don't count) inside the repeat window, oldest first.
-// GRN: among its last N decided deliveries (pending / excused don't count); other checks: the last N days.
+// Dates this outlet MISSED inside the repeat window (oldest first) — the same misses the repeat-offender count uses:
+// missing, and keyed after missing (late doesn't count).
 async function missHistory(db, c, off) {
-  if (off?.repeat_last_deliveries) { // (unused since 30/9: GRN uses the day window too, plus the % rule)
-    const rows = await db.get(
-      `compliance_checks?select=business_date,status&outlet_id=eq.${c.outlet_id}&submission_type=eq.${c.submission_type}` +
-        `&status=in.(on_time,late,missing)&business_date=lte.${c.business_date}&order=business_date.desc&limit=${off.repeat_last_deliveries}`
-    );
-    return rows.filter((r) => r.status !== 'on_time').map((r) => r.business_date).reverse();
-  }
   const days = off?.repeat_window_days || 14;
   const from = localDate(Date.parse(`${c.business_date}T00:00:00+08:00`) - (days - 1) * DAY);
   const rows = await db.get(
     `compliance_checks?select=business_date&outlet_id=eq.${c.outlet_id}&submission_type=eq.${c.submission_type}` +
-      `&status=eq.missing&business_date=gte.${from}&business_date=lte.${c.business_date}&order=business_date`
+      `&status=in.(missing,keyed_after_missing)&business_date=gte.${from}&business_date=lte.${c.business_date}&order=business_date`
   );
   return rows.map((r) => r.business_date);
 }

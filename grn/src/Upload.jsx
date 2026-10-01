@@ -14,7 +14,7 @@ const SLOTS = [
   { kind: 'grn', title: 'GRN Report Summary', hint: 'Report Center → GRN → GRN Report Summary (one file per company is fine)' },
 ];
 const PARSE = { do: parseDeliveryOrders, grn: parseGrn };
-const KIND_NAME = { do: 'Delivery Order Listing', grn: 'GRN Report Summary', movement: 'Stock Movement Details', balance: 'Stock Balance' };
+const KIND_NAME = { do: 'Delivery Order Listing', grn: 'GRN Report Summary', movement: 'Stock Movement Details' };
 
 export default function Upload({ onImported }) {
   const [files, setFiles] = useState({ do: [], grn: [] }); // per slot: { name, key, result, error, skipped, done }

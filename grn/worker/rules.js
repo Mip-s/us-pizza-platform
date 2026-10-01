@@ -1,4 +1,6 @@
 // GRN & Stock Chaser — the rules, as pure functions (tested in test/rules.test.mjs).
+// GRN: decideGrn() (reminders per upload day) · ops: decideUploadReminder(). The block below is for the (paused)
+// opening / close stock counts:
 //
 //   chase      : count missing after its due time -> the outlet's manager(s), in their language.
 //                Repeated every CHASE_EVERY_H hours, at most MAX_CHASES times, only during SEND_HOURS.
