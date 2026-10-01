@@ -384,3 +384,4 @@ html, body { overscroll-behavior-y: contain; }
 .matrix-single .m-off span { left: 150px; }
 .m-stats { margin-top: 4px; }
 .m-single-stats { margin-bottom: 12px; }
+.cell-recov { background: #fff; border: 2px solid var(--st-crit); color: var(--st-crit); }

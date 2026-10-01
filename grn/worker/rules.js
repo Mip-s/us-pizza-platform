@@ -92,11 +92,11 @@ export function compose({ templates, typeLabels, key, lang, outlet, check, offen
 }
 
 /**
- * GRN: chasing follows the UPLOADS, not the clock (the board only learns about a GRN when ops upload a report).
+ * GRN: reminders follow the UPLOADS (the board only learns about a GRN when ops upload a report).
  * check.uploads_seen = days with a GRN report upload after the delivery day. Each of those days = one reminder
- * (so a second upload the same day, or the 30-min run, never repeats it). While uploads_seen < missing_after_uploads
- * the check is 'pending' ("not keyed yet"); on the upload that reaches it, it turns 'missing' -> last reminder, and a
- * repeat offender is escalated to the area manager + HOD. Older than STALE_DAYS: never chased.
+ * (so a second upload the same day, or the 30-min run, never repeats it), at most MAX_CHASES. The status itself is
+ * by calendar days (run_compliance): 'pending' ("not keyed yet") until the late window is over, then 'missing' ->
+ * a repeat offender is escalated to the area manager + HOD. Older than STALE_DAYS: never chased.
  */
 export function decideGrn(check, offender, rule, now = Date.now()) {
   const none = { chase: false, escalate: false };
@@ -104,7 +104,7 @@ export function decideGrn(check, offender, rule, now = Date.now()) {
   if (check.business_date < localDate(now - STALE_DAYS * 24 * HOUR)) return none;
   const uploads = check.uploads_seen || 0;
   if (!uploads) return none; // no report since the delivery yet
-  const chase = check.chase_count < Math.min(uploads, rule.missing_after_uploads || MAX_CHASES); // one per upload day
+  const chase = check.chase_count < Math.min(uploads, MAX_CHASES); // one per upload day
   const repeat = offender?.is_repeat_offender ?? (offender?.misses_in_window ?? 0) >= (offender?.repeat_threshold ?? Infinity);
   const escalate = check.status === 'missing' && !check.escalated_at && repeat;
   return { chase, escalate };

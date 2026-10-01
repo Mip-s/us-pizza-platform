@@ -62,7 +62,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
         const p = profileBy[uid];
         const lang = pickLanguage(p?.preferred_language, outletLang[c.outlet_id]);
         const history = key === 'escalation' ? await missHistory(db, c, off) : [];
-        const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, reminder: c.chase_count + 1, max: ruleBy[c.submission_type]?.missing_after_uploads || MAX_CHASES }, offender: off, history });
+        const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, reminder: c.chase_count + 1, max: MAX_CHASES }, offender: off, history });
         let devices = 0;
         let error = null;
         try {
@@ -90,7 +90,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
         await deliver('chase', toOutlet, 'chase');
       } else {
         const lang = pickLanguage(null, outletLang[c.outlet_id]);
-        const msg = compose({ templates: tpl, typeLabels: lbl, key: 'chase', lang, outlet, check: { ...c, reminder: c.chase_count + 1, max: ruleBy[c.submission_type]?.missing_after_uploads || MAX_CHASES }, offender: off });
+        const msg = compose({ templates: tpl, typeLabels: lbl, key: 'chase', lang, outlet, check: { ...c, reminder: c.chase_count + 1, max: MAX_CHASES }, offender: off });
         logRows.push({
           check_id: c.id, outlet_id: c.outlet_id, level: 'chase', channel: 'push', recipient_user_id: null,
           recipient_role: 'outlet_manager', language: lang, title: msg.title, body: msg.body,

@@ -73,8 +73,8 @@ test('GRN messages name the delivery orders without a received note', () => {
   assert.equal(m.body, 'The GRN for 27/9 was due 28/9 10:00. [DO: DO-5, DO-9]');
 });
 
-test('GRN: one reminder per upload day, missing after N upload days, repeat offenders escalated then', () => {
-  const grnRule = { frequency: 'per_delivery', missing_after_uploads: 3 };
+test('GRN: one reminder per upload day (max 3), repeat offenders escalated once missing', () => {
+  const grnRule = { frequency: 'per_delivery', match_after_days: 2 };
   const now = at('2026-09-30T08:00:00+08:00'); // any hour: uploads drive it, not the clock
   const g = (over) => ({ status: 'pending', business_date: '2026-09-28', uploads_seen: 1, chase_count: 0, escalated_at: null, ...over });
   const off = { misses_in_window: 1, repeat_threshold: 3 };

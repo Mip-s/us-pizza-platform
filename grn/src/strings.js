@@ -1,6 +1,12 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Keyed after missing": "Dimasukkan selepas tiada",
+  "{n} days late · still counts as a miss": "lewat {n} hari · masih dikira tertinggal",
+  "being reminded · missing after the late window ({n} days)": "sedang diperingatkan · tiada selepas tempoh lewat ({n} hari)",
+  "last 7 days · one reminder per upload day · missing after the late window ({n} days)": "7 hari lepas · satu peringatan setiap hari muat naik · tiada selepas tempoh lewat ({n} hari)",
+  "Not keyed yet · missing after {day}": "Belum dimasukkan · tiada selepas {day}",
+  "No GRN yet = \"not keyed yet\": the outlet manager gets one reminder each day a GRN report is uploaded (max 3). Still no GRN once the late window is over (and a report uploaded after it confirms it) = missing; a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are missing and not chased.": "Tiada GRN lagi = \"belum dimasukkan\": pengurus outlet menerima satu peringatan setiap hari laporan GRN dimuat naik (maksimum 3). Masih tiada GRN selepas tempoh lewat tamat (dan laporan yang dimuat naik selepasnya mengesahkannya) = tiada; pesalah berulang kemudian dimaklumkan kepada pengurus kawasan dan HOD. Penghantaran lebih 7 hari dikira tiada dan tidak dikejar.",
   "No count": "Tiada kiraan",
   "Check": "Semakan",
   "Failed": "Gagal",
@@ -302,6 +308,12 @@ const ms = {
 };
 
 const zh = {
+  "Keyed after missing": "缺失后补录",
+  "{n} days late · still counts as a miss": "迟 {n} 天 · 仍计为漏录",
+  "being reminded · missing after the late window ({n} days)": "正在提醒 · 超过迟交期限（{n} 天）即为缺失",
+  "last 7 days · one reminder per upload day · missing after the late window ({n} days)": "最近 7 天 · 每个上传日提醒一次 · 超过迟交期限（{n} 天）即为缺失",
+  "Not keyed yet · missing after {day}": "未录入 · {day} 后为缺失",
+  "No GRN yet = \"not keyed yet\": the outlet manager gets one reminder each day a GRN report is uploaded (max 3). Still no GRN once the late window is over (and a report uploaded after it confirms it) = missing; a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are missing and not chased.": "尚无 GRN = \"未录入\"：每个上传 GRN 报告的日子，门店经理会收到一次提醒（最多 3 次）。迟交期限结束后仍无 GRN（且之后上传的报告确认如此）= 缺失；屡次违规的门店会上报给区域经理和 HOD。超过 7 天的送货视为缺失，不再催办。",
   "No count": "无盘点",
   "Check": "检查项",
   "Failed": "未通过",
@@ -599,6 +611,12 @@ const zh = {
 };
 
 const my = {
+  "Keyed after missing": "မရှိဟုသတ်မှတ်ပြီးမှ ထည့်",
+  "{n} days late · still counts as a miss": "{n} ရက် နောက်ကျ · လွတ်သည်ဟု ဆက်တွက်",
+  "being reminded · missing after the late window ({n} days)": "သတိပေးနေဆဲ · နောက်ကျခွင့်ကာလ ({n} ရက်) ကျော်လျှင် မရှိ",
+  "last 7 days · one reminder per upload day · missing after the late window ({n} days)": "နောက်ဆုံး ၇ ရက် · တင်ပို့သည့်နေ့တိုင်း သတိပေးချက်တစ်ခု · နောက်ကျခွင့်ကာလ ({n} ရက်) ကျော်လျှင် မရှိ",
+  "Not keyed yet · missing after {day}": "မထည့်ရသေး · {day} နောက်ပိုင်း မရှိ",
+  "No GRN yet = \"not keyed yet\": the outlet manager gets one reminder each day a GRN report is uploaded (max 3). Still no GRN once the late window is over (and a report uploaded after it confirms it) = missing; a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are missing and not chased.": "GRN မရှိသေး = \"မထည့်ရသေး\"- GRN အစီရင်ခံစာ တင်ပို့သည့်နေ့တိုင်း ဆိုင်မန်နေဂျာထံ သတိပေးချက်တစ်ခု (အများဆုံး ၃ ကြိမ်)။ နောက်ကျခွင့်ကာလ ပြီးဆုံးပြီးနောက် GRN မရှိသေးလျှင် (ထို့နောက် တင်ပို့သော အစီရင်ခံစာက အတည်ပြုလျှင်) = မရှိ၊ ထပ်ခါထပ်ခါ ပျက်ကွက်သူကို ဒေသမန်နေဂျာနှင့် HOD ထံ တင်ပြမည်။ ၇ ရက်ကျော် ပို့ဆောင်မှုများကို မရှိဟု သတ်မှတ်ပြီး မလိုက်တော့ပါ။",
   "No count": "ရေတွက်မှုမရှိ",
   "Check": "စစ်ဆေးချက်",
   "Failed": "မအောင်မြင်",

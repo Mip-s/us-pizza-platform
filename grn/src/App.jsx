@@ -18,6 +18,8 @@ const STATUS = {
   missing: { label: 'Missing', icon: '✕', cls: 'crit' },
   excused: { label: 'Excused', icon: '–', cls: 'off' },
   pending: { label: 'Not keyed yet', icon: '·', cls: 'wait' },
+  // GRN keyed after the delivery was already missing: no longer chased, still counts as a miss
+  keyed_after_missing: { label: 'Keyed after missing', icon: '✓', cls: 'recov' },
 };
 const shortName = (n = '') => n.replace(/^US Pizza /, '');
 const dm = (ymd) => { const [, m, d] = ymd.split('-').map(Number); return `${d}/${m}`; };
@@ -156,7 +158,7 @@ export default function App() {
       || a.business_date.localeCompare(b.business_date));
   const missingNow = openNow.filter((c) => c.status === 'missing');
   const notKeyed = openNow.filter((c) => c.status === 'pending');
-  const uploadLimit = data?.rules.find((r) => r.submission_type === TYPE)?.missing_after_uploads || 3;
+  const lateDays = data?.rules.find((r) => r.submission_type === TYPE)?.match_after_days ?? 2; // missing after this
   const late7 = checks.filter((c) => c.status === 'late' && c.business_date >= localDate(Date.now() - 7 * DAY)).length;
   const offenders = board.filter((b) => b.is_repeat_offender)
     .sort((a, b) => b.misses_in_window - a.misses_in_window || a.code.localeCompare(b.code));
@@ -294,7 +296,7 @@ export default function App() {
               <span className="muted small">{yDue ? `${t('{n} of {total} outlets', { n: yOnTime, total: yDue })} · ${dm(yesterday)}` : `${dm(yesterday)} · ${yChecks.length ? t('not due yet') : t('no deliveries')}`}</span>
             </div>
             <div className="tile">
-              <span className="tile-label">{t('Not keyed yet')}</span><span className="tile-value">{notKeyed.length}</span><span className="muted small">{t('being reminded · missing after {n} upload days', { n: uploadLimit })}</span>
+              <span className="tile-label">{t('Not keyed yet')}</span><span className="tile-value">{notKeyed.length}</span><span className="muted small">{t('being reminded · missing after the late window ({n} days)', { n: lateDays })}</span>
             </div>
             <div className={`tile ${missingNow.length ? 'tile-alert' : ''}`}>
               <span className="tile-label">{t('Missing · 7 days')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{t('deliveries without a GRN')}</span>
@@ -310,7 +312,7 @@ export default function App() {
 
           {(isOps || role === 'area_manager') && offenders.length > 0 && (
             <RepeatOffenders offenders={offenders} outletBy={outletBy} contacts={contacts} rule={rule}
-              missDates={(id) => checks.filter((c) => c.outlet_id === id && c.status === 'missing' && c.business_date >= days14[0] && c.business_date <= days14[days14.length - 1]).map((c) => c.business_date)} />
+              missDates={(id) => checks.filter((c) => c.outlet_id === id && (c.status === 'missing' || c.status === 'keyed_after_missing') && c.business_date >= days14[0] && c.business_date <= days14[days14.length - 1]).map((c) => c.business_date)} />
           )}
 
           {isOps && <Upload onImported={async (msg) => { setFlash(msg); await load(); }} />}
@@ -331,14 +333,14 @@ export default function App() {
           <section className="card">
             <div className="card-head">
               <h2>{t('Waiting for a GRN')}</h2>
-              <span className="muted small">{t('last 7 days · one reminder per upload day · missing after {n} upload days', { n: uploadLimit })}</span>
+              <span className="muted small">{t('last 7 days · one reminder per upload day · missing after the late window ({n} days)', { n: lateDays })}</span>
             </div>
             {openNow.length === 0 ? (
               <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Every delivery has a GRN.')}</p>
             ) : (
               <ul className="missing">
                 {openNow.map((c) => (
-                  <MissingRow key={c.id} c={c} uploadLimit={uploadLimit} outlet={outletBy[c.outlet_id]} b={boardBy[c.outlet_id]} canExcuse={canExcuse}
+                  <MissingRow key={c.id} c={c} lateDays={lateDays} outlet={outletBy[c.outlet_id]} b={boardBy[c.outlet_id]} canExcuse={canExcuse}
                     onExcused={async (msg) => { setFlash(msg); await load(); }} />
                 ))}
               </ul>
@@ -521,6 +523,10 @@ function cellView(type, c) {
     if (c.expected_docs) bits.push(t('{n}/{total} received', { n: c.received_docs, total: c.expected_docs }));
     if (c.missing_refs?.length) bits.push(c.missing_refs.join(', '));
     if (c.submitted_at) bits.push(t('keyed {time}', { time: keyedAt(c) }));
+    if (c.status === 'keyed_after_missing' && c.submitted_at) {
+      const days = Math.round((Date.parse(c.submitted_at) + 8 * 3600e3 - Date.parse(`${c.business_date}T00:00:00Z`)) / DAY);
+      bits.push(t('{n} days late · still counts as a miss', { n: days }));
+    }
   } else if (c.submitted_at) {
     bits.push(hm(c.submitted_at));
   }
@@ -542,14 +548,14 @@ function MatrixCell({ day, kind, c }) {
 function Legend() {
   return (
     <ul className="legend" aria-label={t('Legend')}>
-      {[['good', '', t('Pass / Done')], ['warn', '!', t('Late')], ['crit', '✕', t('Failed / Missing')], ['wait', '·', t('Not keyed yet')], ['off', '–', t('Excused')], ['none', '', t('No delivery')]].map(([cls, icon, label]) => (
+      {[['good', '', t('Pass / Done')], ['warn', '!', t('Late')], ['crit', '✕', t('Failed / Missing')], ['recov', '✓', t('Keyed after missing')], ['wait', '·', t('Not keyed yet')], ['off', '–', t('Excused')], ['none', '', t('No delivery')]].map(([cls, icon, label]) => (
         <li key={cls}><span className={`cell cell-${cls}`} aria-hidden="true">{icon}</span>{label}</li>
       ))}
     </ul>
   );
 }
 
-function MissingRow({ c, outlet, b, canExcuse, onExcused, uploadLimit }) {
+function MissingRow({ c, outlet, b, canExcuse, onExcused, lateDays }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -575,7 +581,7 @@ function MissingRow({ c, outlet, b, canExcuse, onExcused, uploadLimit }) {
           <div className="muted small">
             {c.status === 'missing'
               ? <span className="late-text"><strong>{t('Missing')}</strong></span>
-              : <span>{t('Not keyed yet · upload {n} of {max}', { n: c.uploads_seen, max: uploadLimit })}</span>}
+              : <span>{t('Not keyed yet · missing after {day}', { day: dm(localDate(Date.parse(`${c.business_date}T12:00:00+08:00`) + lateDays * DAY)) })}</span>}
             {' · '}{t('GRN for deliveries on {day}', { day: dayName(c.business_date) })}
             {c.missing_refs?.length ? <> · {t('no GRN for')} <strong>{c.missing_refs.join(', ')}</strong></> : ''}
             {' '}· {regionName(outlet?.region)}
@@ -605,7 +611,6 @@ function OpsSettings({ rule, onSaved }) {
   const [v, setV] = useState({
     match_before_days: rule.match_before_days ?? 1,
     match_after_days: rule.match_after_days ?? 3,
-    missing_after_uploads: rule.missing_after_uploads ?? 3,
     repeat_threshold: rule.repeat_threshold,
     repeat_window_days: rule.repeat_window_days,
     repeat_pct: rule.repeat_pct ?? 50,
@@ -639,9 +644,7 @@ function OpsSettings({ rule, onSaved }) {
           <label className="field"><span>{t('Counts as late up to (days after the DO)')}</span>
             <input type="number" min="0" max="14" value={v.match_after_days} onChange={set('match_after_days')} required />
           </label>
-          <label className="field"><span>{t('Missing after (upload days without the GRN)')}</span>
-            <input type="number" min="1" max="10" value={v.missing_after_uploads} onChange={set('missing_after_uploads')} required />
-          </label>
+          <div className="form-gap" aria-hidden="true" />
           <label className="field"><span>{t('Repeat offender at (misses)')}</span><input type="number" min="1" max="30" value={v.repeat_threshold} onChange={set('repeat_threshold')} required /></label>
           <label className="field"><span>{t('…or missed (% of deliveries)')}</span><input type="number" min="1" max="100" value={v.repeat_pct} onChange={set('repeat_pct')} required /></label>
           <label className="field"><span>{t('…within (days)')}</span><input type="number" min="1" max={MAX_STRIP_DAYS} value={v.repeat_window_days} onChange={set('repeat_window_days')} required /></label>
@@ -653,7 +656,7 @@ function OpsSettings({ rule, onSaved }) {
         {t('Each shipped delivery order needs a GRN from its supplier at the same outlet: on or before the delivery day = on time, within the late window = late. The supplier for each delivery source (warehouse, central kitchen…) is set in Supabase: grn_chaser.delivery_sources.')}
       </p>
       <p className="muted small rules-note">
-        {t('No GRN yet = "not keyed yet": each day a GRN report is uploaded, the outlet manager gets one reminder. Still no GRN after that many upload days = missing (last reminder); a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are not chased.')}
+        {t('No GRN yet = "not keyed yet": the outlet manager gets one reminder each day a GRN report is uploaded (max 3). Still no GRN once the late window is over (and a report uploaded after it confirms it) = missing; a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are missing and not chased.')}
       </p>
       <p className="muted small rules-note">
         {t('Repeat offender: missing GRNs (late ones don\'t count) within the window reach the miss count, or the % of its deliveries (the % rule needs at least 2 misses, so one miss never flags an outlet).')}
