@@ -68,6 +68,16 @@ export function decide(check, offender, rule, now = Date.now()) {
   return { chase, escalate };
 }
 
+// The bracket in a chase message. GRN: when it turns missing (calendar days: delivery day + late window), or that
+// it already is. Stock counts (no late window): the old "reminder n of max".
+const NOTE = {
+  en: { pending: 'counted as missing after {deadline} if not keyed', missing: 'now marked missing', count: 'reminder {reminder} of {max}' },
+  ms: { pending: 'dikira tiada selepas {deadline} jika belum dimasukkan', missing: 'kini ditanda tiada', count: 'peringatan {reminder} daripada {max}' },
+  zh: { pending: '若未录入，{deadline} 后计为缺失', missing: '现已计为缺失', count: '第 {reminder}/{max} 次提醒' },
+  my: { pending: 'မထည့်ပါက {deadline} နောက်ပိုင်း မရှိဟု သတ်မှတ်မည်', missing: 'ယခု မရှိဟု သတ်မှတ်ပြီး', count: 'သတိပေးချက် {reminder}/{max}' },
+};
+const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 24 * HOUR).toISOString().slice(0, 10);
+
 // Build one message. history = ['2026-09-21', …] miss dates (escalations list them)
 export function compose({ templates, typeLabels, key, lang, outlet, check, offender, history = [] }) {
   const t = templates[`${key}:${lang}`] || templates[`${key}:en`];
@@ -83,6 +93,11 @@ export function compose({ templates, typeLabels, key, lang, outlet, check, offen
     reminder: check.reminder ?? '',
     max: check.max ?? '',
   };
+  const n = NOTE[lang] || NOTE.en;
+  vars.note = fill(
+    check.late_days == null ? n.count : check.status === 'missing' ? n.missing : n.pending,
+    { ...vars, deadline: check.late_days == null ? '' : shortDate(addDays(check.business_date, Number(check.late_days))) }
+  );
   const title = fill(t.title, vars);
   let body = fill(t.body, vars);
   if (key === 'escalation' && history.length) body += ` (${history.map(shortDate).join(', ')})`;

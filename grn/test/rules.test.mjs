@@ -117,3 +117,14 @@ test('upload reminder for ops: 11:00, again 16:00, only while a report is missin
   assert.match(uploadReminderText({ do: true, grn: false }, 'en').body, /GRN Report Summary/);
   assert.doesNotMatch(uploadReminderText({ do: true, grn: false }, 'en').body, /Delivery Order/);
 });
+
+test('GRN chase says when it turns missing (no more "reminder n of 3")', () => {
+  const templates = { 'chase:en': { title: '{type} not keyed', body: 'Delivery on {date} ({note}).' } };
+  const base = { submission_type: 'grn', business_date: '2026-09-28', status: 'pending', reminder: 2, max: 3, late_days: 2 };
+  assert.equal(compose({ templates, typeLabels: {}, key: 'chase', lang: 'en', outlet: { code: '007', name: 'Dang Wangi' }, check: base }).body,
+    'Delivery on 28/9 (counted as missing after 30/9 if not keyed).');
+  assert.equal(compose({ templates, typeLabels: {}, key: 'chase', lang: 'en', outlet: {}, check: { ...base, status: 'missing' } }).body,
+    'Delivery on 28/9 (now marked missing).');
+  assert.equal(compose({ templates, typeLabels: {}, key: 'chase', lang: 'en', outlet: {}, check: { ...base, submission_type: 'closing_count', late_days: null } }).body,
+    'Delivery on 28/9 (reminder 2 of 3).');
+});

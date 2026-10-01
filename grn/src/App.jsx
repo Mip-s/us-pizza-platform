@@ -128,7 +128,8 @@ export default function App() {
   // The strip shows the repeat-offender window (rules "…within (days)"), up to yesterday — same days the count uses
   const stripLen = Math.min(MAX_STRIP_DAYS, Math.max(1, data?.rules.find((r) => r.submission_type === TYPE)?.repeat_window_days || 14));
   const days14 = useMemo(() => Array.from({ length: stripLen }, (_, i) => localDate(Date.now() - (stripLen - i) * DAY)), [data, stripLen]);
-  const matrixDays = stripLen;
+  // The table = the repeat-offender window (same days the "missed n/d" count uses: today − window … yesterday) + today
+  const matrixDays = stripLen + 1;
   const days7 = useMemo(() => Array.from({ length: matrixDays }, (_, i) => localDate(Date.now() - (matrixDays - 1 - i) * DAY)), [data, matrixDays]);
   // Open the table scrolled to today (right edge) the first time data arrives / the day count changes
   const matrixRef = useRef(null);
@@ -374,7 +375,7 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>{single ? t('Your last {n} days', { n: matrixDays }) : t('Outlets · last {n} days', { n: matrixDays })}</h2>
+              <h2>{single ? t('Your last {n} days', { n: stripLen }) : t('Outlets · last {n} days', { n: stripLen })}</h2>
               <Legend />
             </div>
             {single && outletRows[0] && (
