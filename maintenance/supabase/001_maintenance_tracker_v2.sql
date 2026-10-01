@@ -315,6 +315,6 @@ select o.outlet_id, k.asset_type, k.label
 -- IT: every monitored station (POS / KDS / kiosk / ODS) from outlet_stations
 insert into maintenance_tracker.assets (outlet_id, asset_type, label, station)
 select s.outlet_id, s.channel, s.station, s.station
-  from public.outlet_stations s
+  from uptime.outlet_stations s
  where s.channel in ('pos', 'kds', 'kiosk', 'ods')
 on conflict (outlet_id, label) do nothing;
