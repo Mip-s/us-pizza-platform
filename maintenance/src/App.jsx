@@ -32,7 +32,8 @@ function priorityFor(role, techId) {
   return (a, b) =>
     Number(needsMe(b)) - Number(needsMe(a)) ||
     (a.urgency === 'urgent' ? 0 : 1) - (b.urgency === 'urgent' ? 0 : 1) ||
-    Date.parse(a.sla_due_at) - Date.parse(b.sla_due_at);
+    (Date.parse(a.sla_due_at) - Date.parse(b.sla_due_at) || 0) || // urgent: nearest fix-by first (normal faults have none)
+    Date.parse(a.reported_at) - Date.parse(b.reported_at);
 }
 
 export default function App() {

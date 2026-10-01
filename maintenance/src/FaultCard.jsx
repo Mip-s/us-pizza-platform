@@ -45,7 +45,7 @@ export default function FaultCard({ fault: f, type, outlet, technicians, viewer,
             <div><dt>{t('Equipment')}</dt><dd>{f.asset_label ? `${f.asset_label} (${f.asset_type_label})` : f.asset_type_label}</dd></div>
             <div><dt>{t('Outlet')}</dt><dd>{where}{f.region ? ` · ${f.region}` : ''}</dd></div>
             <div><dt>{t('Reported')}</dt><dd>{when(f.reported_at)}{f.reporter_name ? ` ${t('by {name}', { name: f.reporter_name })}` : ''} · {t('via {source}', { source: SOURCE[f.source] ? t(SOURCE[f.source]) : f.source })}</dd></div>
-            <div><dt>{t('Fix by')}</dt><dd>{when(f.sla_due_at)}{type ? ` (${t('{n} h target', { n: type.sla_hours })})` : ''}</dd></div>
+            {f.sla_due_at && <div><dt>{t('Fix by')}</dt><dd>{when(f.sla_due_at)}{type?.sla_hours ? ` (${t('{n} h target', { n: type.sla_hours })})` : ''}</dd></div>}
             {f.technician_name && (
               <div><dt>{t('Technician')}</dt><dd>{f.technician_name}{f.technician_phone && <> · <a href={`tel:${f.technician_phone}`}>{f.technician_phone}</a></>}</dd></div>
             )}

@@ -78,7 +78,7 @@ const ms = {
   'Something else (not listed)…': 'Lain-lain (tiada dalam senarai)…', 'What kind of equipment?': 'Jenis peralatan apa?', 'Choose type…': 'Pilih jenis…', "What's wrong?": 'Apa masalahnya?',
   'e.g. Fridge 1 not cooling since this morning, temperature 12°C': 'cth. Peti sejuk 1 tidak sejuk sejak pagi, suhu 12°C',
   '{type} faults stop sales. Target: fixed within {n} h.': 'Kerosakan {type} menghentikan jualan. Sasaran: dibaiki dalam {n} jam.',
-  'Normal priority. Target: fixed within {n} h.': 'Keutamaan biasa. Sasaran: dibaiki dalam {n} jam.', 'Sending…': 'Menghantar…', 'Report fault': 'Laporkan kerosakan', Cancel: 'Batal',
+  'Normal priority — no fix-by time; operations will schedule the repair.': 'Keutamaan biasa — tiada masa sasaran; operasi akan menjadualkan pembaikan.', 'Sending…': 'Menghantar…', 'Report fault': 'Laporkan kerosakan', Cancel: 'Batal',
   Technicians: 'Juruteknik', '+ Add technician': '+ Tambah juruteknik',
   "To give a technician a login: add them here with their email, then create a Technician user with the same email in the hub's User admin. They'll only see the jobs assigned to them.":
     'Untuk memberi juruteknik log masuk: tambah mereka di sini dengan e-mel mereka, kemudian cipta pengguna Juruteknik dengan e-mel yang sama dalam pentadbiran pengguna hab. Mereka hanya akan melihat tugasan yang ditetapkan kepada mereka.',
@@ -172,7 +172,7 @@ const zh = {
   'Something else (not listed)…': '其他（未列出）…', 'What kind of equipment?': '哪类设备？', 'Choose type…': '选择类型…', "What's wrong?": '出了什么问题？',
   'e.g. Fridge 1 not cooling since this morning, temperature 12°C': '例如：1 号冰箱从早上起不制冷，温度 12°C',
   '{type} faults stop sales. Target: fixed within {n} h.': '{type} 故障会影响销售。目标：{n} 小时内修好。',
-  'Normal priority. Target: fixed within {n} h.': '普通优先级。目标：{n} 小时内修好。', 'Sending…': '正在发送…', 'Report fault': '报告故障', Cancel: '取消',
+  'Normal priority — no fix-by time; operations will schedule the repair.': '普通优先级 — 无修复期限；运营部会安排维修。', 'Sending…': '正在发送…', 'Report fault': '报告故障', Cancel: '取消',
   Technicians: '技术员', '+ Add technician': '+ 添加技术员',
   "To give a technician a login: add them here with their email, then create a Technician user with the same email in the hub's User admin. They'll only see the jobs assigned to them.":
     '为技术员开通登录：先在这里用其邮箱添加，然后在运营中心的用户管理中用相同邮箱创建“技术员”用户。他们只会看到指派给自己的任务。',
@@ -268,7 +268,7 @@ const my = {
   'Something else (not listed)…': 'အခြား (စာရင်းတွင် မပါ)…', 'What kind of equipment?': 'မည်သည့် စက်ပစ္စည်းအမျိုးအစားလဲ။', 'Choose type…': 'အမျိုးအစား ရွေးပါ…', "What's wrong?": 'ဘာပြဿနာလဲ။',
   'e.g. Fridge 1 not cooling since this morning, temperature 12°C': 'ဥပမာ ရေခဲသေတ္တာ 1 မနက်ကတည်းက မအေး၊ အပူချိန် 12°C',
   '{type} faults stop sales. Target: fixed within {n} h.': '{type} ချို့ယွင်းလျှင် အရောင်းရပ်သည်။ ပစ်မှတ်- {n} နာရီအတွင်း ပြုပြင်ရန်။',
-  'Normal priority. Target: fixed within {n} h.': 'ပုံမှန်ဦးစားပေး။ ပစ်မှတ်- {n} နာရီအတွင်း ပြုပြင်ရန်။', 'Sending…': 'ပို့နေသည်…', 'Report fault': 'ချို့ယွင်းချက် တိုင်ကြားရန်', Cancel: 'မလုပ်တော့ပါ',
+  'Normal priority — no fix-by time; operations will schedule the repair.': 'ပုံမှန်ဦးစားပေး — ပြုပြင်ရမည့်အချိန် မသတ်မှတ်ပါ၊ လုပ်ငန်းဌာနက ပြုပြင်ရန် စီစဉ်ပေးမည်။', 'Sending…': 'ပို့နေသည်…', 'Report fault': 'ချို့ယွင်းချက် တိုင်ကြားရန်', Cancel: 'မလုပ်တော့ပါ',
   Technicians: 'နည်းပညာရှင်များ', '+ Add technician': '+ နည်းပညာရှင် ထည့်ရန်',
   "To give a technician a login: add them here with their email, then create a Technician user with the same email in the hub's User admin. They'll only see the jobs assigned to them.":
     'နည်းပညာရှင်အား ဝင်ရောက်ခွင့်ပေးရန်- ၎င်းတို့၏ အီးမေးလ်ဖြင့် ဤနေရာတွင် ထည့်ပါ၊ ထို့နောက် ဗဟို၏ User admin တွင် တူညီသောအီးမေးလ်ဖြင့် Technician အသုံးပြုသူ ဖန်တီးပါ။ ၎င်းတို့သည် သူတို့ထံ တာဝန်ပေးထားသော အလုပ်များကိုသာ မြင်ရမည်။',

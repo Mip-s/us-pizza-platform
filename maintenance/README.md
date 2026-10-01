@@ -44,9 +44,10 @@ Stages: reported → approved → assigned → in progress (→ on hold) → **f
 user with the same email in the hub's User admin (it links them, or adds them to the list if missing).
 
 ## Rules (edit in Supabase: `maintenance_tracker.asset_types`)
-- **Urgent** only for equipment that stops sales / spoils stock: **oven, fridge, freezer** (fix within 2 h).
-  Everything else is normal (IT 8 h, kitchen + building 24 h). Operations can change a fault's urgency by hand.
-- Fix-by time = reported time + the type's `sla_hours`, fixed when the fault is reported.
+- **Urgent** only for equipment that stops sales / spoils stock: **oven, fridge, freezer** — fix-by time = reported
+  + 2 h (`sla_hours`), and the chaser runs. Everything else is **normal**: no fix-by time, never overdue, no pushes.
+- Operations can change a fault's urgency by hand: raising it to urgent starts a 2 h clock from then; lowering it
+  to normal clears the fix-by time (`supabase/006_fix_by_urgent_only.sql`).
 
 ## Setup
 1. Supabase → Integrations → Data API → Settings → **Exposed schemas**: `maintenance_tracker` (done).

@@ -119,7 +119,7 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
           {chosenType.is_urgent ? (
             <><strong>{t('Urgent')}</strong> — {t('{type} faults stop sales. Target: fixed within {n} h.', { type: chosenType.label, n: chosenType.sla_hours })}</>
           ) : (
-            <>{t('Normal priority. Target: fixed within {n} h.', { n: chosenType.sla_hours })}</>
+            <>{t('Normal priority — no fix-by time; operations will schedule the repair.')}</>
           )}
         </p>
       )}
