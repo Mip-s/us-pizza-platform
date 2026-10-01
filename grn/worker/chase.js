@@ -3,7 +3,7 @@
 
 import { sb, sbPublic } from './supabase.js';
 import { pushToUser } from './push.js';
-import { decide, compose, pickLanguage, localDate, STALE_DAYS, MAX_CHASES, buildSummary, fill, shortDate } from './rules.js';
+import { decide, compose, pickLanguage, localDate, STALE_DAYS, MAX_CHASES, buildSummary, fill, shortDate, decideUploadReminder, uploadReminderText } from './rules.js';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -183,6 +183,46 @@ export async function sendSummaries(env, now = Date.now(), { send = pushToUser }
     });
     result.summaries += 1;
     if (devices) result.summaries_delivered += 1;
+  }
+  if (logRows.length) await db.insert('chase_log', logRows);
+  return result;
+}
+
+// Upload reminder: the operations team gets a push when no Codemax report has been uploaded today (11:00, again 16:00).
+export async function remindUploads(env, now = Date.now(), { send = pushToUser } = {}) {
+  const db = sb(env);
+  const pub = sbPublic(env);
+  const dayStart = new Date(Date.parse(`${localDate(now)}T00:00:00+08:00`)).toISOString();
+  const [batches, sent] = await Promise.all([
+    db.get(`import_batches?select=source&imported_at=gte.${encodeURIComponent(dayStart)}`),
+    db.get(`chase_log?select=sent_at&level=eq.upload_reminder&sent_at=gte.${encodeURIComponent(dayStart)}`),
+  ]);
+  const uploaded = { do: batches.some((b) => b.source === 'codemax:do'), grn: batches.some((b) => b.source === 'codemax:grn') };
+  const result = { upload_reminders: 0, upload_reminders_delivered: 0 };
+  // one log row per slot -> count distinct send times (several ops people get the same slot)
+  const slotsSent = new Set(sent.map((r) => r.sent_at.slice(0, 13))).size;
+  if (!decideUploadReminder(uploaded, slotsSent, now)) return result;
+
+  const ops = await pub.get('profiles?select=user_id,role,preferred_language&role=eq.operations_team');
+  const stamp = new Date(now).toISOString();
+  const logRows = [];
+  for (const p of ops) {
+    const lang = pickLanguage(p.preferred_language, null);
+    const msg = uploadReminderText(uploaded, lang);
+    let devices = 0;
+    let error = null;
+    try {
+      devices = await send(env, p.user_id, { ...msg, tag: `grn-upload-${localDate(now)}`, urgency: 'normal' });
+    } catch (err) {
+      error = err.message;
+    }
+    logRows.push({
+      check_id: null, outlet_id: null, level: 'upload_reminder', channel: 'push', recipient_user_id: p.user_id,
+      recipient_role: p.role, language: lang, title: msg.title, body: msg.body, sent_at: stamp,
+      delivered: devices > 0, error: error || (devices ? null : 'no device with alerts enabled'),
+    });
+    result.upload_reminders += 1;
+    if (devices) result.upload_reminders_delivered += 1;
   }
   if (logRows.length) await db.insert('chase_log', logRows);
   return result;

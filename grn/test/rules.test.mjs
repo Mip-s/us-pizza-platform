@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, compose, pickLanguage, fill, MAX_CHASES, decideGrn, buildSummary } from '../worker/rules.js';
+import { decide, compose, pickLanguage, fill, MAX_CHASES, decideGrn, buildSummary, decideUploadReminder, uploadReminderText } from '../worker/rules.js';
 
 const H = 3600e3;
 const at = (s) => Date.parse(s); // times written in MYT (+08:00)
@@ -103,4 +103,17 @@ test('Area manager summary: their outlets only, missing listed with dates, nothi
   assert.deepEqual(buildSummary(outlets, checks, new Set(['c'])), { missing: '008 (28/9), 041 (29/9)', pending: '1', offenders: '007' });
   assert.equal(buildSummary(outlets, [], new Set()), null);
   assert.deepEqual(buildSummary(outlets, [], new Set(['a'])), { missing: '–', pending: '–', offenders: '041' });
+});
+
+test('upload reminder for ops: 11:00, again 16:00, only while a report is missing today', () => {
+  const none = { do: false, grn: false };
+  assert.equal(decideUploadReminder(none, 0, at('2026-10-01T10:30:00+08:00')), null);      // too early
+  assert.equal(decideUploadReminder(none, 0, at('2026-10-01T11:00:00+08:00')), 'remind');  // first
+  assert.equal(decideUploadReminder(none, 1, at('2026-10-01T13:00:00+08:00')), null);      // already sent
+  assert.equal(decideUploadReminder(none, 1, at('2026-10-01T16:30:00+08:00')), 'remind');  // second
+  assert.equal(decideUploadReminder(none, 2, at('2026-10-01T20:00:00+08:00')), null);      // max 2
+  assert.equal(decideUploadReminder({ do: true, grn: false }, 0, at('2026-10-01T12:00:00+08:00')), 'remind');
+  assert.equal(decideUploadReminder({ do: true, grn: true }, 0, at('2026-10-01T12:00:00+08:00')), null);
+  assert.match(uploadReminderText({ do: true, grn: false }, 'en').body, /GRN Report Summary/);
+  assert.doesNotMatch(uploadReminderText({ do: true, grn: false }, 'en').body, /Delivery Order/);
 });

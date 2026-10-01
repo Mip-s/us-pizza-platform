@@ -187,7 +187,7 @@ export default function App() {
     .map((r) => ({ ...r, weight: weekWeight(r.o.outlet_id) }))
     .sort((x, y) => y.weight - x.weight || (x.b?.compliance_pct_30d ?? 101) - (y.b?.compliance_pct_30d ?? 101) || x.o.code.localeCompare(y.o.code));
 
-  const chases = (data?.chases || []).filter((c) => inScope(c.outlet_id));
+  const chases = (data?.chases || []).filter((c) => !c.outlet_id || inScope(c.outlet_id)); // no outlet = summaries / upload reminders
 
   // ---------- gate ----------
   if (session === undefined) return <div className="boot" />;
@@ -441,7 +441,7 @@ export default function App() {
                       <tr key={m.id}>
                         <td className="nowrap">{dmhm(m.sent_at)}</td>
                         <td className="nowrap">{m.outlet_id ? outletBy[m.outlet_id]?.code : t('All their outlets')}</td>
-                        <td>{m.level === 'escalation' ? <span className="tag-offender">{t('Escalation')}</span> : m.level === 'summary' ? t('Summary') : t('Chase')}</td>
+                        <td>{m.level === 'escalation' ? <span className="tag-offender">{t('Escalation')}</span> : m.level === 'summary' ? t('Summary') : m.level === 'upload_reminder' ? t('Upload reminder') : t('Chase')}</td>
                         <td className="nowrap">{ROLE[m.recipient_role] ? t(ROLE[m.recipient_role]) : m.recipient_role || '–'} · {LANGUAGE_NAMES[m.language]}</td>
                         <td className="msg"><strong>{m.title}</strong><div className="muted small">{m.body}</div></td>
                         <td>{m.delivered ? <span className="ok-text">{t('Yes')}</span> : <span className="late-text" title={m.error || ''}>{t('No')}{m.error ? ` — ${m.error}` : ''}</span>}</td>

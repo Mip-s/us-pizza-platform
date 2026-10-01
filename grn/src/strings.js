@@ -1,6 +1,7 @@
 // GRN & Stock Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Upload reminder": "Peringatan muat naik",
   "Keyed after missing": "Dimasukkan selepas tiada",
   "{n} days late · still counts as a miss": "lewat {n} hari · masih dikira tertinggal",
   "being reminded · missing after the late window ({n} days)": "sedang diperingatkan · tiada selepas tempoh lewat ({n} hari)",
@@ -308,6 +309,7 @@ const ms = {
 };
 
 const zh = {
+  "Upload reminder": "上传提醒",
   "Keyed after missing": "缺失后补录",
   "{n} days late · still counts as a miss": "迟 {n} 天 · 仍计为漏录",
   "being reminded · missing after the late window ({n} days)": "正在提醒 · 超过迟交期限（{n} 天）即为缺失",
@@ -611,6 +613,7 @@ const zh = {
 };
 
 const my = {
+  "Upload reminder": "တင်ပို့ရန် သတိပေးချက်",
   "Keyed after missing": "မရှိဟုသတ်မှတ်ပြီးမှ ထည့်",
   "{n} days late · still counts as a miss": "{n} ရက် နောက်ကျ · လွတ်သည်ဟု ဆက်တွက်",
   "being reminded · missing after the late window ({n} days)": "သတိပေးနေဆဲ · နောက်ကျခွင့်ကာလ ({n} ရက်) ကျော်လျှင် မရှိ",

@@ -12,7 +12,7 @@
 //   POST /api/import   upload a Codemax export (parsed in the page) — operations team only
 //   everything else    the compliance board (./dist) — reads Supabase directly with the user's login (RLS)
 
-import { runChaser, sendSummaries } from './chase.js';
+import { runChaser, remindUploads, sendSummaries } from './chase.js';
 import { handleImport, HttpError } from './import.js';
 
 const json = (obj, status = 200) =>
@@ -83,6 +83,12 @@ export default {
       runChaser(env)
         .then((r) => console.log('chaser:', JSON.stringify(r)))
         .catch((err) => console.error('chaser failed:', err.stack || err.message))
+    );
+    // operations: nothing uploaded today -> reminder (11:00, again 16:00 MYT)
+    ctx.waitUntil(
+      remindUploads(env)
+        .then((r) => r.upload_reminders && console.log('upload reminder:', JSON.stringify(r)))
+        .catch((err) => console.error('upload reminder failed:', err.stack || err.message))
     );
   },
 };
