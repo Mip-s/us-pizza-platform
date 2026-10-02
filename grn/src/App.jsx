@@ -14,11 +14,11 @@ const hubHome = IN_HUB ? '/' : HUB_URL;
 const ROLE = { operations_team: 'Operations Team', area_manager: 'Area Manager', outlet_manager: 'Outlet Manager' };
 const STATUS = {
   on_time: { label: 'On time', icon: '✓', cls: 'good' },
-  late: { label: 'Late', icon: '!', cls: 'warn' },
+  late: { label: 'Late', icon: '!', cls: 'warn' }, // old checks only (before the PO-only check)
   missing: { label: 'Missing', icon: '✕', cls: 'crit' },
   excused: { label: 'Excused', icon: '–', cls: 'off' },
   pending: { label: 'Not keyed yet', icon: '·', cls: 'wait' },
-  // GRN keyed after the delivery was already missing: no longer chased, still counts as a miss
+  // GRN keyed after the PO was already missing: no longer chased, still counts as a miss
   keyed_after_missing: { label: 'Keyed after missing', icon: '✓', cls: 'recov' },
 };
 const shortName = (n = '') => n.replace(/^US Pizza /, '');
@@ -26,25 +26,19 @@ const dm = (ymd) => { const [, m, d] = ymd.split('-').map(Number); return `${d}/
 const dayName = (ymd) => new Date(`${ymd}T00:00:00+08:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '');
 const dmhm = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
-// The board shows the GRN check only (stock counts are paused; their rules stay in grn_chaser.rules)
+// One check: GRN per outlet per PO delivery date
 const TYPE = 'grn';
 const MAX_STRIP_DAYS = 31; // the day strip (and so the repeat-offender window) is capped at a month
 const GRN_LABEL = { on_time: 'Done', late: 'Late', missing: 'Missing', pending: 'Not keyed yet' };
 const statusLabel = (status) => GRN_LABEL[status] || STATUS[status]?.label || status;
-// GRN report has the GRN date only (no time) -> the MYT day
+// The PO report has the GRN date only (no time) -> the MYT day
 const keyedAt = (c) => dm(new Date(Date.parse(c.submitted_at) + 8 * 3600e3).toISOString().slice(0, 10));
 const pct = (n) => (n == null ? '–' : `${Math.round(Number(n))}%`);
 const regionName = (r) => (!r || r === 'Unassigned' ? t('Unassigned') : r);
-// The outlet table: one block per outlet, a row per check, one column per day of the repeat-offender window
-// (rules "…within (days)", max a month) with today on the right; scrolls sideways, outlet + check stay put
+// The outlet table: a row per outlet, one column per day of the repeat-offender window (rules "…within (days)", max a
+// month) with today on the right; scrolls sideways, the outlet stays put
 const DAY_COL = 24; // px per day column (one coloured box per day — 31 days fit without scrolling on a laptop)
 const OUTLET_COL = 190;
-const KIND_COL = 140;
-const KINDS = [
-  { type: 'opening_count', label: 'Opening stock count' },
-  { type: 'closing_count', label: 'Close stock count' },
-  { type: 'grn', label: 'Goods receive (GRN)' },
-];
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -124,7 +118,6 @@ export default function App() {
   const type = TYPE;
 
   const today = localDate();
-  const yesterday = localDate(Date.now() - DAY);
   // The strip shows the repeat-offender window (rules "…within (days)"), up to yesterday — same days the count uses
   const stripLen = Math.min(MAX_STRIP_DAYS, Math.max(1, data?.rules.find((r) => r.submission_type === TYPE)?.repeat_window_days || 14));
   const days14 = useMemo(() => Array.from({ length: stripLen }, (_, i) => localDate(Date.now() - (stripLen - i) * DAY)), [data, stripLen]);
@@ -137,17 +130,19 @@ export default function App() {
     const el = matrixRef.current;
     if (el) el.scrollLeft = el.scrollWidth;
   }, [matrixDays, Boolean(data)]);
-  const byKind = useMemo(() => {
+  const byDay = useMemo(() => {
     const m = {};
-    for (const c of data?.checks || []) m[`${c.outlet_id}:${c.submission_type}:${c.business_date}`] = c;
+    for (const c of data?.checks || []) if (c.submission_type === TYPE) m[`${c.outlet_id}:${c.business_date}`] = c;
     return m;
   }, [data]);
-  const ruleBy = useMemo(() => Object.fromEntries((data?.rules || []).map((r) => [r.submission_type, r])), [data]);
   const checks = (data?.checks || []).filter((c) => c.submission_type === type && inScope(c.outlet_id));
   const board = (data?.board || []).filter((b) => b.submission_type === type && inScope(b.outlet_id));
   const boardBy = Object.fromEntries(board.map((b) => [b.outlet_id, b]));
 
-  const yChecks = checks.filter((c) => c.business_date === yesterday && c.status !== 'excused');
+  // The last fully decided day: POs due then are past the grace days (rules.match_after_days), so missing = missing
+  const graceDays = data?.rules.find((r) => r.submission_type === TYPE)?.match_after_days ?? 2;
+  const decidedDay = localDate(Date.now() - (graceDays + 1) * DAY);
+  const yChecks = checks.filter((c) => c.business_date === decidedDay && c.status !== 'excused');
   const yOnTime = yChecks.filter((c) => c.status === 'on_time').length;
   const yDue = yChecks.filter((c) => c.status !== 'pending').length;
   // Open GRNs of the last week: missing (reached the upload limit) first, then not keyed yet; repeat offenders first
@@ -160,7 +155,7 @@ export default function App() {
   const missingNow = openNow.filter((c) => c.status === 'missing');
   const notKeyed = openNow.filter((c) => c.status === 'pending');
   const lateDays = data?.rules.find((r) => r.submission_type === TYPE)?.match_after_days ?? 2; // missing after this
-  const late7 = checks.filter((c) => c.status === 'late' && c.business_date >= localDate(Date.now() - 7 * DAY)).length;
+  const recovered7 = checks.filter((c) => c.status === 'keyed_after_missing' && c.business_date >= localDate(Date.now() - 7 * DAY)).length;
   const offenders = board.filter((b) => b.is_repeat_offender)
     .sort((a, b) => b.misses_in_window - a.misses_in_window || a.code.localeCompare(b.code));
 
@@ -178,9 +173,9 @@ export default function App() {
       .sort((a, b) => (a.pct ?? 101) - (b.pct ?? 101));
   }, [data, type]);
 
-  // How much needs attention for an outlet in the visible week (missing / failed > not keyed > late)
-  const WEIGHT = { missing: 3, pending: 2, late: 1 };
-  const weekWeight = (outletId) => KINDS.reduce((sum, k) => sum + days7.reduce((n, d) => n + (WEIGHT[byKind[`${outletId}:${k.type}:${d}`]?.status] || 0), 0), 0);
+  // How much needs attention for an outlet in the visible days (missing > not keyed)
+  const WEIGHT = { missing: 3, pending: 2 };
+  const weekWeight = (outletId) => days7.reduce((n, d) => n + (WEIGHT[byDay[`${outletId}:${d}`]?.status] || 0), 0);
   const outletRows = (data?.outlets || [])
     .filter((o) => inScope(o.outlet_id))
     .map((o) => ({ o, b: boardBy[o.outlet_id] }))
@@ -198,10 +193,10 @@ export default function App() {
       <div className="gate">
         <div className="card gate-card">
           <img src={`${import.meta.env.BASE_URL}logo.jpeg`} alt="US Pizza" className="gate-logo" />
-          <div className="eyebrow">{t('GRN & Stock Chaser')}</div>
+          <div className="eyebrow">{t('GRN Chaser')}</div>
           <h1>{noAccess ? t('No access') : t('Please sign in')}</h1>
           <p className="muted">
-            {noAccess ? t("Your account doesn't have access to the GRN & Stock Chaser.") : t('Sign in to the Operations Hub first, then open the GRN & Stock Chaser from there.')}
+            {noAccess ? t("Your account doesn't have access to the GRN Chaser.") : t('Sign in to the Operations Hub first, then open the GRN Chaser from there.')}
           </p>
           <a className="btn btn-primary block" href={hubHome}>{t('Go to Operations Hub')}</a>
         </div>
@@ -228,10 +223,10 @@ export default function App() {
       <header className="top">
         <div>
           <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
-          <div className="eyebrow">{t('GRN & Stock Chaser')}</div>
+          <div className="eyebrow">{t('GRN Chaser')}</div>
           <h1>{t('GRN compliance')}</h1>
           <p className="muted">
-            {t("Warehouse deliveries (Codemax delivery orders) checked against the GRNs outlets keyed in. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.")}
+            {t("Every outlet purchase order (Codemax Purchases Analysis, all suppliers) checked for a GRN. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.")}
           </p>
         </div>
         <div className="toolbar">
@@ -263,14 +258,14 @@ export default function App() {
       {push.error && <div className="error">{push.error}</div>}
       {updateReady && (
         <div className="update-banner">
-          <span>{t('A new version of the GRN & Stock Chaser is available.')}</span>
+          <span>{t('A new version of the GRN Chaser is available.')}</span>
           <button type="button" onClick={() => window.location.reload()}>{t('Update now')}</button>
         </div>
       )}
       {data && (
         <p className="updated muted small">
           {t('Updated {time} · refreshes every minute', { time: hm(new Date(data.loadedAt).toISOString()) })}
-          {' · '}{t('GRNs are keyed in on the day of delivery')}
+          {' · '}{t('Each PO needs a GRN once its delivery date has passed')}
         </p>
       )}
       {error && error !== 'signed_out' && <div className="error">{t("Couldn't load compliance: {error}", { error })}</div>}
@@ -285,25 +280,25 @@ export default function App() {
           {!rule?.active_from && (
             <div className="waiting">
               <strong>{t('Waiting for data.')}</strong>{' '}
-              {t('Nothing is checked or chased for GRNs until a Delivery Order Listing and a Purchases Analysis General are uploaded.')}
-              {isOps ? ` ${t('Use "Upload Codemax reports" below.')}` : ` ${t('Operations uploads the Codemax reports.')}`}
+              {t('Nothing is checked or chased for GRNs until a Purchases Analysis General is uploaded.')}
+              {isOps ? ` ${t('Use "Upload Purchases Analysis" below.')}` : ` ${t('Operations uploads the Purchases Analysis.')}`}
             </div>
           )}
 
           <div className="tiles">
             <div className={`tile ${yDue && yOnTime < yDue ? '' : ''}`}>
-              <span className="tile-label">{t('Yesterday on time')}</span>
+              <span className="tile-label">{t('GRN keyed in time')}</span>
               <span className="tile-value">{yDue ? `${Math.round((100 * yOnTime) / yDue)}%` : '–'}</span>
-              <span className="muted small">{yDue ? `${t('{n} of {total} outlets', { n: yOnTime, total: yDue })} · ${dm(yesterday)}` : `${dm(yesterday)} · ${yChecks.length ? t('not due yet') : t('no deliveries')}`}</span>
+              <span className="muted small">{yDue ? `${t('{n} of {total} outlets', { n: yOnTime, total: yDue })} · ${t('POs due {day}', { day: dm(decidedDay) })}` : `${t('POs due {day}', { day: dm(decidedDay) })} · ${yChecks.length ? t('not due yet') : t('no POs due')}`}</span>
             </div>
             <div className="tile">
               <span className="tile-label">{t('Not keyed yet')}</span><span className="tile-value">{notKeyed.length}</span><span className="muted small">{t('being reminded · missing after the late window ({n} days)', { n: lateDays })}</span>
             </div>
             <div className={`tile ${missingNow.length ? 'tile-alert' : ''}`}>
-              <span className="tile-label">{t('Missing · 7 days')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{t('deliveries without a GRN')}</span>
+              <span className="tile-label">{t('Missing · 7 days')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{t('outlet-days with a PO without a GRN')}</span>
             </div>
             <div className="tile">
-              <span className="tile-label">{t('Late · 7 days')}</span><span className="tile-value">{late7}</span><span className="muted small">{t('keyed in after the delivery day')}</span>
+              <span className="tile-label">{t('Keyed after missing · 7 days')}</span><span className="tile-value">{recovered7}</span><span className="muted small">{t('keyed only after being chased · still a miss')}</span>
             </div>
             <div className={`tile ${offenders.length ? 'tile-alert' : ''}`}>
               <span className="tile-label">{t('Repeat offenders')}</span><span className="tile-value">{offenders.length}</span>
@@ -337,7 +332,7 @@ export default function App() {
               <span className="muted small">{t('last 7 days · one reminder per upload day · missing after the late window ({n} days)', { n: lateDays })}</span>
             </div>
             {openNow.length === 0 ? (
-              <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Every delivery has a GRN.')}</p>
+              <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Every PO due has a GRN.')}</p>
             ) : (
               <ul className="missing">
                 {openNow.map((c) => (
@@ -387,11 +382,10 @@ export default function App() {
             )}
             <div className="table-wrap matrix-wrap" ref={matrixRef}>
               <table className={`matrix ${single ? 'matrix-single' : ''}`}
-                style={{ minWidth: (single ? 0 : OUTLET_COL) + KIND_COL + matrixDays * DAY_COL }}>
+                style={{ minWidth: OUTLET_COL + matrixDays * DAY_COL }}>
                 <thead>
                   <tr>
-                    {!single && <th scope="col" className="m-outlet">{t('Outlet')}</th>}
-                    <th scope="col" className="m-kind">{t('Check')}</th>
+                    <th scope="col" className="m-outlet">{single ? t('GRN') : t('Outlet')}</th>
                     {days7.map((d, i) => {
                       const [, m, day] = d.split('-').map(Number);
                       return (
@@ -403,27 +397,22 @@ export default function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {outletRows.map(({ o, b }) => KINDS.map((k, i) => (
-                    <tr key={`${o.outlet_id}:${k.type}`} className={i === 0 ? 'm-first' : ''}>
-                      {!single && i === 0 && (
-                        <th scope="rowgroup" rowSpan={KINDS.length} className="m-outlet">
-                          <span className="muted">{o.code}</span> {shortName(o.name)}
-                          {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}
-                          <div className="muted small">{regionName(o.region)}</div>
+                  {outletRows.map(({ o, b }) => (
+                    <tr key={o.outlet_id} className="m-first">
+                      <th scope="row" className="m-outlet">
+                        {single ? t('Goods receive (GRN)') : <><span className="muted">{o.code}</span> {shortName(o.name)}</>}
+                        {!single && b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender')}</span>}
+                        {!single && <div className="muted small">{regionName(o.region)}</div>}
+                        {!single && (
                           <div className="muted small m-stats">
                             {b?.expected_30d ? t('GRN on time {pct} · missed {n}/{d}', { pct: pct(b.compliance_pct_30d), n: b.misses_in_window, d: b.recent_deliveries || 0 }) : t('no data')}
                           </div>
-                        </th>
-                      )}
-                      <th scope="row" className="m-kind">{t(k.label)}</th>
-                      {k.type !== 'grn' && !ruleBy[k.type]?.enabled ? (
-                        <td colSpan={matrixDays} className="m-off"><span className="muted small">{t('Not tracked yet')}</span></td>
-                      ) : days7.map((d) => (
-                        <MatrixCell key={d} day={d} kind={k} c={byKind[`${o.outlet_id}:${k.type}:${d}`]} />
-                      ))}
+                        )}
+                      </th>
+                      {days7.map((d) => <MatrixCell key={d} day={d} c={byDay[`${o.outlet_id}:${d}`]} />)}
                     </tr>
-                  )))}
-                  {outletRows.length === 0 && <tr><td colSpan={matrixDays + 2} className="muted">{t('No outlets match.')}</td></tr>}
+                  ))}
+                  {outletRows.length === 0 && <tr><td colSpan={matrixDays + 1} className="muted">{t('No outlets match.')}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -515,30 +504,24 @@ function RepeatOffenders({ offenders, outletBy, contacts, rule, missDates }) {
 }
 
 // One day of one check = a coloured box (icon too, never colour alone); the details are in the tooltip
-function cellView(type, c) {
-  if (!c) return { cls: 'none', icon: '', text: type === 'grn' ? t('No delivery') : t('No count') };
+function cellView(c) {
+  if (!c) return { cls: 'none', icon: '', text: t('No PO due') };
   const st = STATUS[c.status] || STATUS.pending;
-  const word = type === 'grn' ? t(statusLabel(c.status)) : t(COUNT_LABEL[c.status] || statusLabel(c.status));
-  const bits = [word];
-  if (type === 'grn') {
-    if (c.expected_docs) bits.push(t('{n}/{total} received', { n: c.received_docs, total: c.expected_docs }));
-    if (c.missing_refs?.length) bits.push(c.missing_refs.join(', '));
-    if (c.submitted_at) bits.push(t('keyed {time}', { time: keyedAt(c) }));
-    if (c.status === 'keyed_after_missing' && c.submitted_at) {
-      const days = Math.round((Date.parse(c.submitted_at) + 8 * 3600e3 - Date.parse(`${c.business_date}T00:00:00Z`)) / DAY);
-      bits.push(t('{n} days late · still counts as a miss', { n: days }));
-    }
-  } else if (c.submitted_at) {
-    bits.push(hm(c.submitted_at));
+  const bits = [t(statusLabel(c.status))];
+  if (c.expected_docs) bits.push(t('{n}/{total} received', { n: c.received_docs, total: c.expected_docs }));
+  if (c.missing_refs?.length) bits.push(c.missing_refs.join(', '));
+  if (c.submitted_at) bits.push(t('keyed {time}', { time: keyedAt(c) }));
+  if (c.status === 'keyed_after_missing' && c.submitted_at) {
+    const days = Math.round((Date.parse(c.submitted_at) + 8 * 3600e3 - Date.parse(`${c.business_date}T00:00:00Z`)) / DAY);
+    bits.push(t('{n} days late · still counts as a miss', { n: days }));
   }
   if (c.excuse_reason) bits.push(c.excuse_reason);
   return { cls: st.cls, icon: st.cls !== 'good' ? st.icon : '', text: bits.join(' · ') };
 }
-const COUNT_LABEL = { on_time: 'Pass', late: 'Late', missing: 'Failed', pending: 'Not counted yet' };
 
-function MatrixCell({ day, kind, c }) {
-  const v = cellView(kind.type, c);
-  const tip = `${dayName(day)} · ${t(kind.label)}: ${v.text}`;
+function MatrixCell({ day, c }) {
+  const v = cellView(c);
+  const tip = `${dayName(day)} · GRN: ${v.text}`;
   return (
     <td className="m-day">
       <span className={`cell cell-${v.cls}`} title={tip} aria-label={tip}>{v.icon}</span>
@@ -549,7 +532,7 @@ function MatrixCell({ day, kind, c }) {
 function Legend() {
   return (
     <ul className="legend" aria-label={t('Legend')}>
-      {[['good', '', t('Pass / Done')], ['warn', '!', t('Late')], ['crit', '✕', t('Failed / Missing')], ['recov', '✓', t('Keyed after missing')], ['wait', '·', t('Not keyed yet')], ['off', '–', t('Excused')], ['none', '', t('No delivery')]].map(([cls, icon, label]) => (
+      {[['good', '', t('Pass / Done')], ['crit', '✕', t('Failed / Missing')], ['recov', '✓', t('Keyed after missing')], ['wait', '·', t('Not keyed yet')], ['off', '–', t('Excused')], ['none', '', t('No PO due')]].map(([cls, icon, label]) => (
         <li key={cls}><span className={`cell cell-${cls}`} aria-hidden="true">{icon}</span>{label}</li>
       ))}
     </ul>
@@ -583,7 +566,7 @@ function MissingRow({ c, outlet, b, canExcuse, onExcused, lateDays }) {
             {c.status === 'missing'
               ? <span className="late-text"><strong>{t('Missing')}</strong></span>
               : <span>{t('Not keyed yet · missing after {day}', { day: dm(localDate(Date.parse(`${c.business_date}T12:00:00+08:00`) + lateDays * DAY)) })}</span>}
-            {' · '}{t('GRN for deliveries on {day}', { day: dayName(c.business_date) })}
+            {' · '}{t('GRN for POs due {day}', { day: dayName(c.business_date) })}
             {c.missing_refs?.length ? <> · {t('no GRN for')} <strong>{c.missing_refs.join(', ')}</strong></> : ''}
             {' '}· {regionName(outlet?.region)}
           </div>
@@ -608,9 +591,8 @@ function MissingRow({ c, outlet, b, canExcuse, onExcused, lateDays }) {
 }
 
 function OpsSettings({ rule, onSaved }) {
-  // GRN: each shipped DO is matched to a warehouse GRN at the same outlet by day (the GRN report has dates only)
+  // Every PO (Purchases Analysis) needs a GRN; missing once its delivery date + match_after_days has passed
   const [v, setV] = useState({
-    match_before_days: rule.match_before_days ?? 1,
     match_after_days: rule.match_after_days ?? 3,
     repeat_threshold: rule.repeat_threshold,
     repeat_window_days: rule.repeat_window_days,
@@ -639,28 +621,24 @@ function OpsSettings({ rule, onSaved }) {
       </div>
       <form onSubmit={save}>
         <div className="form-grid form-grid-3">
-          <label className="field"><span>{t('GRN may be dated up to (days before the DO)')}</span>
-            <input type="number" min="0" max="7" value={v.match_before_days} onChange={set('match_before_days')} required />
-          </label>
-          <label className="field"><span>{t('Counts as late up to (days after the DO)')}</span>
+          <label className="field"><span>{t('Missing after (days past the PO delivery date)')}</span>
             <input type="number" min="0" max="14" value={v.match_after_days} onChange={set('match_after_days')} required />
           </label>
-          <div className="form-gap" aria-hidden="true" />
           <label className="field"><span>{t('Repeat offender at (misses)')}</span><input type="number" min="1" max="30" value={v.repeat_threshold} onChange={set('repeat_threshold')} required /></label>
-          <label className="field"><span>{t('…or missed (% of deliveries)')}</span><input type="number" min="1" max="100" value={v.repeat_pct} onChange={set('repeat_pct')} required /></label>
+          <label className="field"><span>{t('…or missed (% of PO days)')}</span><input type="number" min="1" max="100" value={v.repeat_pct} onChange={set('repeat_pct')} required /></label>
           <label className="field"><span>{t('…within (days)')}</span><input type="number" min="1" max={MAX_STRIP_DAYS} value={v.repeat_window_days} onChange={set('repeat_window_days')} required /></label>
         </div>
         {err && <div className="error small">{err}</div>}
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Saving…') : t('Save rules')}</button>
       </form>
       <p className="muted small rules-note">
-        {t('Each shipped delivery order needs a GRN from its supplier at the same outlet: on or before the delivery day = on time, within the late window = late. The supplier for each delivery source (warehouse, central kitchen…) is set in Supabase: grn_chaser.delivery_sources.')}
+        {t('Each purchase order in the Purchases Analysis General (any supplier, cancelled POs ignored) needs a GRN. The PO delivery date is only the planned date, so there is no "late": a PO either has a GRN or not. A PO that was never delivered should be cancelled in Codemax.')}
       </p>
       <p className="muted small rules-note">
-        {t('No GRN yet = "not keyed yet": the outlet manager gets one reminder each day a GRN report is uploaded (max 3). Still no GRN once the late window is over (and a report uploaded after it confirms it) = missing; a repeat offender is then escalated to the area manager and HOD. Deliveries older than 7 days are missing and not chased.')}
+        {t('No GRN yet = "not keyed yet": the outlet manager gets one reminder each day a Purchases Analysis is uploaded (max 3). Still no GRN that many days after the delivery date (and a report uploaded after it confirms it) = missing; a repeat offender is then escalated to the area manager and HOD. Keyed only after that = keyed after missing, still a miss. POs older than 7 days are not chased.')}
       </p>
       <p className="muted small rules-note">
-        {t('Repeat offender: missing GRNs (late ones don\'t count) within the window reach the miss count, or the % of its deliveries (the % rule needs at least 2 misses, so one miss never flags an outlet).')}
+        {t('Repeat offender: missing GRNs within the window reach the miss count, or the % of its PO days (the % rule needs at least 2 misses, so one miss never flags an outlet).')}
       </p>
       <p className="muted small rules-note">{t('Message wording in each language is in Supabase:')} <code>grn_chaser.message_templates</code>.</p>
     </section>

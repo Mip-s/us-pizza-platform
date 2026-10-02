@@ -10,14 +10,15 @@ function fakeSupabase() {
   const calls = [];
   const data = {
     compliance_checks: [
-      // 081: first miss -> chase only; 002: repeat offender, 4.5 h past due -> chase + escalate
-      { id: 1, outlet_id: 'o81', business_date: '2026-09-27', submission_type: 'stock_count', due_at: '2026-09-28T10:00:00+08:00', status: 'missing', chase_count: 0, last_chased_at: null, escalated_at: null },
-      { id: 2, outlet_id: 'o02', business_date: '2026-09-27', submission_type: 'stock_count', due_at: '2026-09-28T10:00:00+08:00', status: 'missing', chase_count: 1, last_chased_at: '2026-09-28T10:30:00+08:00', escalated_at: null },
+      // POs due 25/9 still without a GRN after 3 upload days. 081: first miss -> reminder only;
+      // 002: repeat offender -> reminder + escalation
+      { id: 1, outlet_id: 'o81', business_date: '2026-09-25', submission_type: 'grn', due_at: '2026-09-25T23:59:59+08:00', status: 'missing', chase_count: 0, last_chased_at: null, escalated_at: null, uploads_seen: 3, missing_refs: ['PO-1'] },
+      { id: 2, outlet_id: 'o02', business_date: '2026-09-25', submission_type: 'grn', due_at: '2026-09-25T23:59:59+08:00', status: 'missing', chase_count: 1, last_chased_at: '2026-09-27T10:30:00+08:00', escalated_at: null, uploads_seen: 3, missing_refs: ['PO-2'] },
     ],
-    rules: [{ submission_type: 'stock_count', escalate_after_hours: 4 }],
+    rules: [{ submission_type: 'grn', match_after_days: 2 }],
     outlet_compliance: [
-      { outlet_id: 'o81', submission_type: 'stock_count', misses_in_window: 1, repeat_threshold: 3, repeat_window_days: 14 },
-      { outlet_id: 'o02', submission_type: 'stock_count', misses_in_window: 4, repeat_threshold: 3, repeat_window_days: 14 },
+      { outlet_id: 'o81', submission_type: 'grn', misses_in_window: 1, repeat_threshold: 3, repeat_window_days: 14 },
+      { outlet_id: 'o02', submission_type: 'grn', misses_in_window: 4, is_repeat_offender: true, repeat_threshold: 3, repeat_window_days: 14 },
     ],
     message_templates: [
       { template_key: 'chase', language: 'en', title: 'EN chase {code}', body: 'due {due}' },
@@ -25,7 +26,7 @@ function fakeSupabase() {
       { template_key: 'escalation', language: 'en', title: 'EN esc {code}', body: '{misses} in {days}' },
       { template_key: 'escalation', language: 'ms', title: 'MS esc {code}', body: '{misses} dalam {days}' },
     ],
-    type_labels: [{ submission_type: 'stock_count', language: 'en', label: 'Stock count' }],
+    type_labels: [{ submission_type: 'grn', language: 'en', label: 'GRN' }],
     outlets: [
       { outlet_id: 'o81', code: '081', name: 'US Pizza Kota Damansara', area_manager_id: 'am1' },
       { outlet_id: 'o02', code: '002', name: 'US Pizza Ampang', area_manager_id: 'am1' },
@@ -40,7 +41,7 @@ function fakeSupabase() {
       { user_id: 'u-am', role: 'area_manager', preferred_language: 'ms' },
       { user_id: 'u-hod', role: 'operations_team', preferred_language: null },
     ],
-    history: [{ business_date: '2026-09-21' }, { business_date: '2026-09-24' }, { business_date: '2026-09-27' }],
+    history: [{ business_date: '2026-09-21' }, { business_date: '2026-09-24' }, { business_date: '2026-09-25' }],
   };
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
@@ -71,7 +72,8 @@ test('chases first-time missers, escalates repeat offenders, in each person\'s l
   assert.equal(to('u-om81')[0].title, 'MY chase 081', 'Burmese for the 081 manager');
   assert.equal(to('u-om02')[0].title, 'EN chase 002', 'no setting -> outlet default English');
   assert.equal(to('u-am')[0].title, 'MS esc 002', 'area manager escalation in Malay');
-  assert.equal(to('u-am')[0].body, '4 dalam 14 (21/9, 24/9, 27/9)');
+  assert.equal(to('u-am')[0].body, '4 dalam 14 (21/9, 24/9, 25/9) [PO: PO-2]');
+  assert.equal(to('u-om81')[0].body, 'due 25/9 23:59 [PO: PO-1]', 'names the PO without a GRN');
   assert.equal(to('u-hod').length, 1, 'HOD gets the escalation');
   assert.equal(sent.filter((s) => s.title.includes('081') && s.title.includes('esc')).length, 0, '081 is not escalated');
 

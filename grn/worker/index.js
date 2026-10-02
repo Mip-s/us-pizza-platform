@@ -1,15 +1,15 @@
-// GRN & Stock Chaser — Cloudflare Worker
+// GRN Chaser — Cloudflare Worker
 //
-// Codemax submissions are inserted into Supabase (grn_chaser.stock_submissions) by the ingestion;
-// a Supabase trigger re-checks compliance right away. This Worker does the chasing:
+// Operations upload the Codemax Purchases Analysis General on the board (POST /api/import); every PO due needs a GRN
+// (Supabase grn_chaser.run_compliance). This Worker does the chasing:
 //
-//   cron */30 * * * *   re-check, chase missing counts (outlet, their language), escalate repeat offenders
-//                       (area manager + HOD), log every message in grn_chaser.chase_log
+//   cron */30 * * * *   re-check, remind outlet managers (their language), escalate repeat offenders
+//                       (area manager + HOD), remind ops to upload; every message logged in grn_chaser.chase_log
 //
 // Web (mounted in the Operations hub at /grn, which forwards /grn/* here):
 //   GET  /api/health
 //   POST /api/run      run the check + chaser now (operations team only)
-//   POST /api/import   upload a Codemax export (parsed in the page) — operations team only
+//   POST /api/import   upload a Purchases Analysis (parsed in the page) — operations team only
 //   everything else    the compliance board (./dist) — reads Supabase directly with the user's login (RLS)
 
 import { runChaser, remindUploads, sendSummaries } from './chase.js';
@@ -66,7 +66,7 @@ export default {
           return json({ error: 'body must be JSON' }, 400);
         }
         const r = await handleImport(body, user, env);
-        console.log('import:', body.kind, body.file_name, JSON.stringify(r));
+        console.log('import:', body.file_name, JSON.stringify(r));
         return json({ ok: true, ...r });
       }
     } catch (err) {

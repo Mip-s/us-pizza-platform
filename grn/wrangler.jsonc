@@ -1,5 +1,5 @@
-// GRN & Stock Chaser — Cloudflare Worker: chaser cron (P3/P4) + compliance board (mounted in the hub at /grn).
-// Data lives in Supabase schema grn_chaser (Codemax submissions are loaded there by the ingestion).
+// GRN Chaser — Cloudflare Worker: chaser cron + compliance board (mounted in the hub at /grn).
+// Data lives in Supabase schema grn_chaser (POs uploaded through the board).
 //
 // Secrets (Worker → Settings → Variables and Secrets, type Secret):
 //   SUPABASE_SERVICE_ROLE_KEY  – run the compliance check, read managers, write the chase log

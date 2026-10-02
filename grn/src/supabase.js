@@ -6,7 +6,7 @@ export const supabase = createClient(
   'sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq'
 );
 
-// GRN & Stock Chaser tables (schema must be listed under Data API → Exposed schemas)
+// GRN Chaser tables (schema must be listed under Data API → Exposed schemas)
 export const gc = () => supabase.schema('grn_chaser');
 
 export const HUB_URL = 'https://us-pizza-operations.fazdagroll.workers.dev/';

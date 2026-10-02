@@ -1,9 +1,9 @@
-// The chaser (P2 re-check -> P3 compose -> P4 send + log). Runs every 30 minutes, and on demand
-// from the board ("Run check now", operations only).
+// The chaser (re-check -> decide -> compose -> send + log). Runs every 30 minutes, and right after an upload.
+// Only GRN checks exist: one per outlet per PO delivery date (SQL run_compliance).
 
 import { sb, sbPublic } from './supabase.js';
 import { pushToUser } from './push.js';
-import { decide, compose, pickLanguage, localDate, STALE_DAYS, MAX_CHASES, buildSummary, fill, shortDate, decideUploadReminder, uploadReminderText } from './rules.js';
+import { decide, compose, pickLanguage, localDate, STALE_DAYS, buildSummary, fill, shortDate, decideUploadReminder, uploadReminderText } from './rules.js';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -11,10 +11,10 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const db = sb(env);
   const pub = sbPublic(env);
 
-  // P2: rebuild expected rows for the last week and flip anything past due to 'missing'
+  // Re-check the last week (a PO turns missing by calendar days)
   await db.rpc('run_compliance', {});
 
-  // GRN checks that are still open ('pending' = not keyed yet) count too — decide() works out who gets a reminder
+  // Open checks: 'pending' = not keyed yet, 'missing' — decide() works out who gets a reminder
   const since = localDate(now - STALE_DAYS * DAY);
   const [open, rules, offenders, templates, labels] = await Promise.all([
     db.get(`compliance_checks?select=*&status=in.(pending,missing)&business_date=gte.${since}&order=due_at`),
@@ -32,7 +32,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const lbl = Object.fromEntries(labels.map((t) => [`${t.submission_type}:${t.language}`, t.label]));
 
   const todo = open
-    .map((c) => ({ c, off: offBy[`${c.outlet_id}:${c.submission_type}`], act: decide(c, offBy[`${c.outlet_id}:${c.submission_type}`], ruleBy[c.submission_type], now) }))
+    .map((c) => ({ c, off: offBy[`${c.outlet_id}:${c.submission_type}`], act: decide(c, offBy[`${c.outlet_id}:${c.submission_type}`], now) }))
     .filter((x) => x.act.chase || x.act.escalate);
   if (!todo.length) return result;
 
@@ -62,7 +62,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
         const p = profileBy[uid];
         const lang = pickLanguage(p?.preferred_language, outletLang[c.outlet_id]);
         const history = key === 'escalation' ? await missHistory(db, c, off) : [];
-        const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, reminder: c.chase_count + 1, max: MAX_CHASES, late_days: c.submission_type === 'grn' ? ruleBy.grn?.match_after_days ?? 2 : null }, offender: off, history });
+        const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, late_days: ruleBy.grn?.match_after_days ?? 2 }, offender: off, history });
         let devices = 0;
         let error = null;
         try {
@@ -90,7 +90,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
         await deliver('chase', toOutlet, 'chase');
       } else {
         const lang = pickLanguage(null, outletLang[c.outlet_id]);
-        const msg = compose({ templates: tpl, typeLabels: lbl, key: 'chase', lang, outlet, check: { ...c, reminder: c.chase_count + 1, max: MAX_CHASES, late_days: c.submission_type === 'grn' ? ruleBy.grn?.match_after_days ?? 2 : null }, offender: off });
+        const msg = compose({ templates: tpl, typeLabels: lbl, key: 'chase', lang, outlet, check: { ...c, late_days: ruleBy.grn?.match_after_days ?? 2 }, offender: off });
         logRows.push({
           check_id: c.id, outlet_id: c.outlet_id, level: 'chase', channel: 'push', recipient_user_id: null,
           recipient_role: 'outlet_manager', language: lang, title: msg.title, body: msg.body,
@@ -115,7 +115,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
 }
 
 // Dates this outlet MISSED inside the repeat window (oldest first) — the same misses the repeat-offender count uses:
-// missing, and keyed after missing (late doesn't count).
+// missing, and keyed after missing.
 async function missHistory(db, c, off) {
   const days = off?.repeat_window_days || 14;
   const from = localDate(Date.parse(`${c.business_date}T00:00:00+08:00`) - (days - 1) * DAY);
@@ -190,7 +190,7 @@ export async function remindUploads(env, now = Date.now(), { send = pushToUser }
     db.get(`import_batches?select=source&imported_at=gte.${encodeURIComponent(dayStart)}`),
     db.get(`chase_log?select=sent_at&level=eq.upload_reminder&sent_at=gte.${encodeURIComponent(dayStart)}`),
   ]);
-  const uploaded = { do: batches.some((b) => b.source === 'codemax:do'), po: batches.some((b) => b.source === 'codemax:po') };
+  const uploaded = { po: batches.some((b) => b.source === 'codemax:po') };
   const result = { upload_reminders: 0, upload_reminders_delivered: 0 };
   // one log row per slot -> count distinct send times (several ops people get the same slot)
   const slotsSent = new Set(sent.map((r) => r.sent_at.slice(0, 13))).size;

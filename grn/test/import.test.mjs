@@ -1,5 +1,5 @@
 // Worker import (worker/import.js) against a fake Supabase: the Purchases Analysis upload links each PO to its outlet
-// by branch name, stores its items and every GRN on it, then re-checks; the DO listing keeps item lines.
+// by branch name, stores it with every GRN on it, then re-checks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleImport, branchResolver, nameKey } from '../worker/import.js';
@@ -24,7 +24,6 @@ function fakeSupabase() {
     if (init.method === 'GET' && path === 'outlet_settings') {
       return reply([{ outlet_id: 'o78', codemax_branch: 'Lucernce Square' }, { outlet_id: 'o30', codemax_branch: null }]);
     }
-    if (init.method === 'GET' && path === 'delivery_sources') return reply([{ source: 'PKT-KL' }]);
     if (init.method === 'POST' && path === 'import_batches') return reply([{ id: 7 }], 201);
     writes.push({ method: init.method, path, query: u.search, body });
     return reply(null, 201);
@@ -32,9 +31,8 @@ function fakeSupabase() {
   return writes;
 }
 
-const po = (po_no, branch_name, grns = [], items = { USRW1: 2 }) => ({
-  po_no, branch_name, po_date: '2026-09-11', delivery_date: '2026-09-16', supplier: 'MY US FOOD SDN BHD', status: 'APPROVED',
-  grns, items, line_count: Object.keys(items).length, ordered_value: 100,
+const po = (po_no, branch_name, grns = []) => ({
+  po_no, branch_name, po_date: '2026-09-11', delivery_date: '2026-09-16', supplier: 'BGS TRADING SDN. BHD.', status: 'APPROVED', grns,
 });
 
 test('branch names: learnt Codemax name first, then the outlet name (spacing, case, "US Pizza" ignored)', () => {
@@ -51,11 +49,11 @@ test('branch names: learnt Codemax name first, then the outlet name (spacing, ca
 test('Purchases Analysis upload: POs + every GRN on them, outlets linked by name, then a re-check', async () => {
   const writes = fakeSupabase();
   const r = await handleImport({
-    kind: 'po', file_name: 'REPORT_Purchases_Analysis_General.xlsx', from: '2026-09-01', to: '2026-10-02',
-    branches: [{ code: null, name: 'Dpulze Shopping Centre' }],
+    file_name: 'REPORT_Purchases_Analysis_General.xlsx', from: '2026-09-01', to: '2026-10-02',
     purchase_orders: [
       po('PO-16216', 'Dpulze Shopping Centre', [{ grn_no: 'GRN/26/0007991', grn_date: '2026-09-18' }, { grn_no: 'GRN/26/0007992', grn_date: '2026-09-18' }]),
       po('PO-16340', 'Dpulze Shopping Centre'),
+      po('PO-16340', 'Dpulze Shopping Centre'), // same PO twice (two files) -> one row
       po('PO-1', 'Lucernce Square'),
       po('PO-2', 'Main Office'),
     ],
@@ -70,8 +68,8 @@ test('Purchases Analysis upload: POs + every GRN on them, outlets linked by name
   const pos = writes.find((w) => w.path === 'purchase_orders');
   assert.match(pos.query, /on_conflict=outlet_id,po_no/);
   assert.deepEqual(pos.body.map((p) => [p.outlet_id, p.po_no]), [['o30', 'PO-16216'], ['o30', 'PO-16340'], ['o78', 'PO-1']]);
-  assert.deepEqual(pos.body[0].items, { USRW1: 2 });
   assert.equal(pos.body[0].batch_id, 7);
+  assert.equal(pos.body[0].supplier, 'BGS TRADING SDN. BHD.');
   const grns = writes.find((w) => w.path === 'po_grns');
   assert.deepEqual(grns.body.map((g) => [g.po_no, g.grn_no, g.grn_date, g.source]),
     [['PO-16216', 'GRN/26/0007991', '2026-09-18', 'po'], ['PO-16216', 'GRN/26/0007992', '2026-09-18', 'po']]);
@@ -79,29 +77,7 @@ test('Purchases Analysis upload: POs + every GRN on them, outlets linked by name
   assert.ok(rpc && rpc.body.p_from, 're-checks after the upload');
 });
 
-test('DO listing upload keeps item lines and the sales order', async () => {
-  const writes = fakeSupabase();
-  await handleImport({
-    kind: 'do', file_name: 'do.xlsx', from: '2026-09-16', to: '2026-09-16',
-    branches: [{ code: 'MY-030', name: 'DPULZE' }],
-    deliveries: [{ do_no: 'DO-05490', branch_code: 'MY-030', delivery_date: '2026-09-16', status: 'SHIPPED', source: 'PKT-KL',
-      item_count: 2, total_cost: 10, so_no: 'SO-05046', items: { USRW1: 1, USRW2: 3 }, raw: { customer_po: 'PO/26/0008217' } }],
-  }, user, env);
-  const d = writes.find((w) => w.path === 'deliveries');
-  assert.equal(d.body[0].outlet_id, 'o30');
-  assert.deepEqual(d.body[0].items, { USRW1: 1, USRW2: 3 });
-  assert.equal(d.body[0].so_no, 'SO-05046');
-});
-
-test('GRN report (optional) also adds each GRN to its PO', async () => {
-  const writes = fakeSupabase();
-  await handleImport({
-    kind: 'grn', file_name: 'grn.xlsx', from: '2026-09-18', to: '2026-09-18',
-    branches: [{ code: 'MY-030', name: 'Dpulze Shopping Centre' }],
-    submissions: [{ submission_type: 'grn', branch_code: 'MY-030', codemax_ref: 'GRN/26/0007991', business_date: '2026-09-18',
-      raw: { po_no: 'PO-16216' } }],
-  }, user, env);
-  const g = writes.find((w) => w.path === 'po_grns');
-  assert.deepEqual(g.body, [{ outlet_id: 'o30', po_no: 'PO-16216', grn_no: 'GRN/26/0007991', grn_date: '2026-09-18', source: 'grn' }]);
-  assert.match(g.query, /on_conflict=outlet_id,po_no,grn_no/);
+test('a file with no purchase orders is refused', async () => {
+  fakeSupabase();
+  await assert.rejects(handleImport({ file_name: 'x.xlsx', purchase_orders: [] }, user, env), /no purchase orders/);
 });

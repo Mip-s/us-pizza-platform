@@ -232,14 +232,9 @@ html, body { overscroll-behavior-y: contain; }
 .matrix thead th.m-today { color: var(--blue); }
 .matrix tr.m-first > * { border-top: 2px solid var(--line); }
 .matrix .m-outlet { position: sticky; left: 0; z-index: 1; background: var(--surface); width: 190px; padding: 8px; font-size: 13px; vertical-align: top; }
-.matrix .m-kind { position: sticky; left: 190px; z-index: 1; background: var(--surface); width: 140px; padding: 6px 8px; color: var(--muted); font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; line-height: 1.25; }
-.matrix-single .m-kind { left: 0; }
-.matrix thead th.m-outlet, .matrix thead th.m-kind { z-index: 2; }
+.matrix thead th.m-outlet { z-index: 2; }
 .matrix td.m-day { padding: 5px 0; text-align: center; }
 .matrix td.m-day .cell { cursor: default; }
-.matrix .m-off { padding: 6px 8px; }
-.matrix .m-off span { position: sticky; left: 340px; font-style: italic; }
-.matrix-single .m-off span { left: 150px; }
 .m-stats { margin-top: 4px; }
 .m-single-stats { margin-bottom: 12px; }
 .cell-recov { background: #fff; border: 2px solid var(--st-crit); color: var(--st-crit); }
@@ -250,4 +245,3 @@ html, body { overscroll-behavior-y: contain; }
   border: 2px dashed #c9d3f0; border-radius: 14px; background: #f8f9fd; cursor: pointer; transition: .15s ease; }
 .dropzone:hover, .dropzone.is-dragging { border-color: var(--blue); background: var(--blue-light); }
 .dropzone.is-busy { opacity: .6; cursor: default; }
-.kind-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--blue); background: var(--blue-light); border-radius: 6px; padding: 2px 7px; margin-right: 6px; }
