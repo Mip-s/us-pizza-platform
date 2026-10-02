@@ -2,12 +2,15 @@
 // Only GRN checks exist: one per outlet per PO delivery date (SQL run_compliance).
 
 import { sb, sbPublic } from './supabase.js';
-import { pushToUser } from './push.js';
+import { pushSender } from './push.js';
 import { decide, compose, pickLanguage, localDate, STALE_DAYS, buildSummary, fill, shortDate, decideUploadReminder, uploadReminderText } from './rules.js';
 
 const DAY = 24 * 3600 * 1000;
 
-export async function runChaser(env, now = Date.now(), { send = pushToUser } = {}) {
+// Cloudflare caps the requests one Worker run may make (50 on the free plan): everything is read up front, the
+// chase log is written in one insert and the checks in a few grouped updates — the only per-message requests are
+// the pushes themselves.
+export async function runChaser(env, now = Date.now(), { send = pushSender() } = {}) {
   const db = sb(env);
   const pub = sbPublic(env);
 
@@ -53,16 +56,17 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const outletLang = Object.fromEntries(settings.map((s) => [s.outlet_id, s.default_language]));
   const profileBy = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
   const amUserBy = Object.fromEntries(ams.map((a) => [a.id, a.user_id]));
+  const history = await missHistories(db, todo.filter((x) => x.act.escalate));
 
+  const logRows = [];
+  const patches = new Map(); // same change -> one PATCH for all those checks
   for (const { c, off, act } of todo) {
     const outlet = outletBy[c.outlet_id] || { name: 'Unknown outlet', code: '' };
-    const logRows = [];
     const deliver = async (key, userIds, level) => {
       for (const uid of [...new Set(userIds)]) {
         const p = profileBy[uid];
         const lang = pickLanguage(p?.preferred_language, outletLang[c.outlet_id]);
-        const history = key === 'escalation' ? await missHistory(db, c, off) : [];
-        const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, late_days: ruleBy.grn?.match_after_days ?? 2 }, offender: off, history });
+        const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, late_days: ruleBy.grn?.match_after_days ?? 2 }, offender: off, history: key === 'escalation' ? history(c, off) : [] });
         let devices = 0;
         let error = null;
         try {
@@ -105,30 +109,37 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       result.escalated += 1;
     }
 
-    if (logRows.length) await db.insert('chase_log', logRows);
     const patch = {};
     if (act.chase) Object.assign(patch, { chase_count: c.chase_count + 1, last_chased_at: new Date(now).toISOString() });
     if (act.escalate) patch.escalated_at = new Date(now).toISOString();
-    await db.patch(`compliance_checks?id=eq.${c.id}`, patch);
+    const k = JSON.stringify(patch);
+    patches.set(k, [...(patches.get(k) || []), c.id]);
   }
+  if (logRows.length) await db.insert('chase_log', logRows);
+  for (const [k, ids] of patches) await db.patch(`compliance_checks?id=in.(${ids.join(',')})`, JSON.parse(k));
   return result;
 }
 
-// Dates this outlet MISSED inside the repeat window (oldest first) — the same misses the repeat-offender count uses:
-// missing, and keyed after missing.
-async function missHistory(db, c, off) {
-  const days = off?.repeat_window_days || 14;
-  const from = localDate(Date.parse(`${c.business_date}T00:00:00+08:00`) - (days - 1) * DAY);
+// Dates each escalated outlet MISSED inside its repeat window (oldest first) — the same misses the repeat-offender
+// count uses: missing, and keyed after missing. One request for all of them -> (check, offender) => dates
+async function missHistories(db, escalations) {
+  if (!escalations.length) return () => [];
+  const from = localDate(Math.min(...escalations.map(({ c, off }) =>
+    Date.parse(`${c.business_date}T00:00:00+08:00`) - ((off?.repeat_window_days || 14) - 1) * DAY)));
+  const ids = [...new Set(escalations.map(({ c }) => c.outlet_id))];
   const rows = await db.get(
-    `compliance_checks?select=business_date&outlet_id=eq.${c.outlet_id}&submission_type=eq.${c.submission_type}` +
-      `&status=in.(missing,keyed_after_missing)&business_date=gte.${from}&business_date=lte.${c.business_date}&order=business_date`
+    `compliance_checks?select=outlet_id,business_date&outlet_id=in.(${ids.join(',')})&submission_type=eq.grn` +
+      `&status=in.(missing,keyed_after_missing)&business_date=gte.${from}&order=business_date`
   );
-  return rows.map((r) => r.business_date);
+  return (c, off) => {
+    const start = localDate(Date.parse(`${c.business_date}T00:00:00+08:00`) - ((off?.repeat_window_days || 14) - 1) * DAY);
+    return rows.filter((r) => r.outlet_id === c.outlet_id && r.business_date >= start && r.business_date <= c.business_date).map((r) => r.business_date);
+  };
 }
 
 // Area manager summary: after an upload (not the 30-min timer), each area manager gets ONE push a day about their
 // outlets — missing GRNs, how many are not keyed yet, repeat offenders. Nothing to report -> nothing sent.
-export async function sendSummaries(env, now = Date.now(), { send = pushToUser } = {}) {
+export async function sendSummaries(env, now = Date.now(), { send = pushSender() } = {}) {
   const db = sb(env);
   const pub = sbPublic(env);
   const today = localDate(now);
@@ -182,7 +193,7 @@ export async function sendSummaries(env, now = Date.now(), { send = pushToUser }
 }
 
 // Upload reminder: the operations team gets a push when no Codemax report has been uploaded today (11:00, again 16:00).
-export async function remindUploads(env, now = Date.now(), { send = pushToUser } = {}) {
+export async function remindUploads(env, now = Date.now(), { send = pushSender() } = {}) {
   const db = sb(env);
   const pub = sbPublic(env);
   const dayStart = new Date(Date.parse(`${localDate(now)}T00:00:00+08:00`)).toISOString();

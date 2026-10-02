@@ -41,7 +41,7 @@ function fakeSupabase() {
       { user_id: 'u-am', role: 'area_manager', preferred_language: 'ms' },
       { user_id: 'u-hod', role: 'operations_team', preferred_language: null },
     ],
-    history: [{ business_date: '2026-09-21' }, { business_date: '2026-09-24' }, { business_date: '2026-09-25' }],
+    history: [{ outlet_id: 'o02', business_date: '2026-09-21' }, { outlet_id: 'o02', business_date: '2026-09-24' }, { outlet_id: 'o81', business_date: '2026-09-24' }, { outlet_id: 'o02', business_date: '2026-09-25' }],
   };
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
@@ -50,7 +50,7 @@ function fakeSupabase() {
     const ok = (b) => new Response(b === undefined ? '' : JSON.stringify(b), { status: 200 });
     if (u.includes('/rpc/run_compliance')) return ok([]);
     if (method !== 'GET') return ok();
-    if (u.includes('compliance_checks?select=business_date')) return ok(data.history);
+    if (u.includes('compliance_checks?select=outlet_id,business_date')) return ok(data.history);
     if (u.includes('compliance_checks?')) return ok(data.compliance_checks);
     if (u.includes('role=eq.operations_team')) return ok(data.profiles_ops);
     for (const k of ['rules', 'outlet_compliance', 'message_templates', 'type_labels', 'outlet_managers', 'outlet_settings', 'area_managers', 'profiles', 'outlets']) {
@@ -82,8 +82,24 @@ test('chases first-time missers, escalates repeat offenders, in each person\'s l
   const hodLog = logs.find((l) => l.recipient_user_id === 'u-hod');
   assert.equal(hodLog.delivered, false);
   assert.equal(hodLog.error, 'no device with alerts enabled');
-  const patches = calls.filter((c) => c.method === 'PATCH').map((c) => ({ u: c.u, ...c.body }));
-  assert.equal(patches.find((p) => p.u.includes('id=eq.1')).chase_count, 1);
-  assert.ok(patches.find((p) => p.u.includes('id=eq.2')).escalated_at);
-  assert.equal(patches.find((p) => p.u.includes('id=eq.2')).chase_count, 2);
+  const patches = calls.filter((c) => c.method === 'PATCH').map((c) => ({ u: decodeURIComponent(c.u), ...c.body }));
+  assert.equal(patches.find((p) => p.u.includes('id=in.(1)')).chase_count, 1);
+  assert.ok(patches.find((p) => p.u.includes('id=in.(2)')).escalated_at);
+  assert.equal(patches.find((p) => p.u.includes('id=in.(2)')).chase_count, 2);
+  // one log insert for the whole run, not one per check (Cloudflare caps requests per run)
+  assert.equal(calls.filter((c) => c.method === 'POST' && c.u.includes('/chase_log')).length, 1);
+  assert.ok(calls.length <= 25, `requests per run: ${calls.length}`); // fixed: ~13 reads + 1 insert + one PATCH per distinct change
+});
+
+test('a big upload day (60 outlets to remind) stays far below the request cap', async () => {
+  const calls = fakeSupabase();
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: 100 + i, outlet_id: i % 2 ? 'o81' : 'o02', business_date: '2026-09-25', submission_type: 'grn',
+    due_at: '2026-09-25T23:59:59+08:00', status: 'missing', chase_count: i % 3, last_chased_at: null, escalated_at: null, uploads_seen: 3, missing_refs: [`PO-${i}`] }));
+  const realGet = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => (String(url).includes('compliance_checks?select=*')
+    ? (calls.push({ method: 'GET', u: String(url) }), new Response(JSON.stringify(many)))
+    : realGet(url, init));
+  const r = await runChaser(env, NOW, { send: async () => 0 });
+  assert.equal(r.chased, 60);
+  assert.ok(calls.length <= 25, `requests per run: ${calls.length}`); // fixed: ~13 reads + 1 insert + one PATCH per distinct change
 });
