@@ -136,7 +136,7 @@ export async function handleClassifyWebhook(request, env) {
   }
   try {
     const r = await classifyPending(env);
-    console.log(`webhook: classified ${r.classified}, alerts ${r.alerts}, pushed ${r.pushed}`);
+    console.log(`webhook: classified ${r.classified}, alerts ${r.alerts}, pushed ${r.pushed}${r.more ? ' (more left: next insert continues)' : ''}`);
     return json({ ok: true, ...r });
   } catch (err) {
     // Shown in Supabase (net._http_response) so failures are visible; the next insert retries.

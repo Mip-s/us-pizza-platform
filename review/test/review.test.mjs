@@ -128,7 +128,8 @@ function fakeWorld({ reviews, modalFails = false, llm = null }) {
     const table = u.pathname.split('/').pop();
     if (init.method === 'GET' && table === 'reviews' && u.search.includes('review_classifications=is.null')) {
       const done = new Set(state.classifications.map((c) => c.review_id));
-      return reply(reviews.filter((r) => !done.has(r.id)));
+      const limit = Number(u.searchParams.get('limit')) || Infinity;
+      return reply(reviews.filter((r) => !done.has(r.id)).slice(0, limit));
     }
     if (init.method === 'GET' && table === 'reviews') {
       // weekly query: classified reviews in range
@@ -214,9 +215,53 @@ test('keyword matching respects word starts (no strawberry = raw, chocolate = la
   const flags = (comment) => decide({ id: 'x', rating: 5, comment }, { categories: [], sentiment: 'positive' }).row.flagged_items;
   assert.deepEqual(flags('Love the strawberry chocolate lava cake'), []);
   assert.deepEqual(flags('Pizza was RAW in the middle'), ['raw']);
-  assert.deepEqual(flags('had diarrhea after'), ['diarrh']);
+  assert.deepEqual(flags('had diarrhea after'), ['diarrhea']);
   assert.deepEqual(flags('Delivery late, pizza cold.'), ['cold', 'late']);
   assert.deepEqual(flags('(lipas!) kat meja'), ['lipas']);
+});
+
+test('keyword matching is whole-word: outlet names and everyday words are not food-safety alerts', () => {
+  const run = (comment) => decide({ id: 'x', rating: 5, comment }, { categories: [], sentiment: 'positive' });
+  const flags = (comment) => run(comment).row.flagged_items;
+  // used to be false CRITICAL alerts
+  assert.deepEqual(flags('Ordered from the Rawang outlet, great pizza'), []);
+  assert.equal(run('Ordered from the Rawang outlet, great pizza').severity, null);
+  assert.deepEqual(flags('Rider came by basikal, fast'), []);
+  assert.deepEqual(flags('Came in a nice plastic box'), []);
+  assert.deepEqual(flags('Coldplay playing, delivered later than usual'), []);
+  // real problems still caught, including simple endings
+  assert.deepEqual(flags('Chicken was raw inside'), ['raw']);
+  assert.deepEqual(flags('My son was vomiting all night'), ['vomit']);
+  assert.deepEqual(flags('Saw insects near the counter'), ['insect']);
+  assert.deepEqual(flags('Bread was mouldy'), ['mould']);
+  assert.deepEqual(flags('Got diarrhoea after'), ['diarrhoea']);
+  assert.deepEqual(flags('Cirit-birit lepas makan'), ['cirit']);
+  assert.deepEqual(flags('There was plastic in the pizza'), ['plastic in']);
+  assert.deepEqual(flags('Ada plastik dalam pizza').sort(), ['ada plastik', 'plastik dalam']);
+  assert.equal(run('Chicken was raw inside').severity, 'critical');
+});
+
+test('classifyPending: more than 50 new reviews -> all classified in one call (batches of 50)', async () => {
+  const many = Array.from({ length: 123 }, (_, i) => ({
+    id: `m${i}`, outlet_id: 'o1', platform: 'google', rating: 5, comment: `sedap ${i}`, review_created_at: '2026-09-15T05:00:00Z',
+  }));
+  const { env, state } = fakeWorld({ reviews: many });
+  const r = await classifyPending(env);
+  assert.deepEqual(r, { classified: 123, alerts: 0, pushed: 0 });
+  assert.equal(state.classifications.length, 123);
+  assert.deepEqual(state.modalCalls.map((c) => c.length), [50, 50, 23]);
+});
+
+test('classifyPending: stops at the time budget and reports more left', async () => {
+  const many = Array.from({ length: 120 }, (_, i) => ({
+    id: `t${i}`, outlet_id: 'o1', platform: 'google', rating: 5, comment: `sedap ${i}`, review_created_at: '2026-09-15T05:00:00Z',
+  }));
+  const { env, state } = fakeWorld({ reviews: many });
+  const r = await classifyPending(env, { budgetMs: -1 }); // budget already used up after the first batch
+  assert.deepEqual(r, { classified: 50, alerts: 0, pushed: 0, more: true });
+  assert.equal(state.classifications.length, 50);
+  const rest = await classifyPending(env); // next insert finishes the job
+  assert.equal(rest.classified, 70);
 });
 
 test('instant webhook: wrong/missing secret -> 401, right secret -> classifies now, model down -> 502 with reason', async () => {

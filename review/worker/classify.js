@@ -1,5 +1,6 @@
 // On every review insert (Supabase webhook): find reviews without a classification, classify them (Modal: category +
 // sentiment SetFit models), store the result, open alerts for serious ones and push them.
+// Works through ALL unclassified reviews in batches of 50 (not just the first 50).
 // Anything that fails (Modal asleep, network) stays unclassified and is retried on the next insert.
 
 import { sb } from './supabase.js';
@@ -22,14 +23,36 @@ export async function callModel(env, texts) {
   return results.map((r) => ({ categories: r.categories || [], sentiment: r.sentiment || null }));
 }
 
-export async function classifyPending(env) {
+// Keep classifying batches of BATCH until nothing is left, so one big insert (e.g. 300 scraped reviews)
+// is fully classified by a single webhook call. Stops early after TIME_BUDGET_MS so the reply reaches
+// Supabase before pg_net's 90 s timeout; anything left over is picked up on the next insert.
+export const TIME_BUDGET_MS = 70 * 1000;
+const MAX_BATCHES = 40; // safety stop (2,000 reviews per call)
+
+export async function classifyPending(env, { budgetMs = TIME_BUDGET_MS } = {}) {
+  const started = Date.now();
+  const total = { classified: 0, alerts: 0, pushed: 0 };
+  for (let i = 0; i < MAX_BATCHES; i++) {
+    const r = await classifyBatch(env);
+    total.classified += r.classified;
+    total.alerts += r.alerts;
+    total.pushed += r.pushed;
+    if (r.fetched < BATCH) return total; // that was the last (partial) batch
+    if (r.classified === 0) return total; // another run is handling these; don't spin
+    if (Date.now() - started > budgetMs) break;
+  }
+  return { ...total, more: true }; // stopped early: the rest waits for the next insert
+}
+
+// One batch: up to BATCH unclassified reviews, oldest first.
+async function classifyBatch(env) {
   const db = sb(env);
   // Reviews with no row in review_classifications (left join + is.null), oldest first
   const pending = await db.get(
     `reviews?select=id,outlet_id,platform,rating,comment,review_created_at,review_classifications!left(id)` +
       `&review_classifications=is.null&order=ingested_at.asc&limit=${BATCH}`
   );
-  if (!pending.length) return { classified: 0, alerts: 0, pushed: 0 };
+  if (!pending.length) return { classified: 0, alerts: 0, pushed: 0, fetched: 0 };
 
   // Only reviews with text go to the model; rating-only reviews are decided from the rating.
   const withText = pending.filter((r) => String(r.comment || '').trim());
@@ -66,5 +89,5 @@ export async function classifyPending(env) {
       console.error(`push failed for review ${d.review.id}:`, err.message); // alert stays 'pending' for the dashboard
     }
   }
-  return { classified: newIds.size, alerts: toAlert.length, pushed };
+  return { classified: newIds.size, alerts: toAlert.length, pushed, fetched: pending.length };
 }

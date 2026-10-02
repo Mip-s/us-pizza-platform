@@ -1,18 +1,20 @@
 // Review Watcher rules — pure functions, no I/O (easy to test and to change).
 //
 // A review gets an alert when someone should act on it the same day (see decide()):
-//   critical: food-safety words (food poisoning, cockroach, hair, raw, expired …) -> outlet + CS + HOD
+//   critical: food-safety words, whole words only (food poisoning, cockroach, hair in, raw, expired …) -> outlet + CS + HOD
 //   high:     1–2★ WITH a comment -> outlet + CS (CS reaches out to the customer)
 //   warning:  negative review about FOOD_QUALITY / CLEANLINESS -> outlet
 // Everything else is stored (for trends) but not alerted.
 
 export const CATEGORIES = ['FOOD_QUALITY', 'SERVICE', 'DELIVERY', 'PRICE', 'CLEANLINESS', 'OTHER'];
 
-// Lower-case substrings. English + Malay + common Manglish spellings.
+// Lower-case WHOLE words/phrases (see findWords). English + Malay + common Manglish spellings.
+// 'plastic' alone is too common ("plastic box"), so only phrases that mean plastic in the food count.
 export const FOOD_SAFETY_WORDS = [
-  'food poisoning', 'poisoning', 'keracunan', 'sakit perut', 'stomach ache', 'stomachache', 'diarrh', 'cirit',
-  'muntah', 'vomit', 'cockroach', 'lipas', 'insect', 'serangga', 'ulat', 'worm', 'fly in', 'lalat',
-  'hair in', 'rambut', 'plastic', 'plastik', 'raw', 'mentah', 'undercooked', 'tak masak', 'expired', 'basi',
+  'food poisoning', 'poisoning', 'keracunan', 'sakit perut', 'stomach ache', 'stomachache', 'diarrhea', 'diarrhoea',
+  'cirit', 'muntah', 'vomit', 'cockroach', 'lipas', 'insect', 'serangga', 'ulat', 'worm', 'fly in', 'lalat',
+  'hair in', 'rambut', 'plastic in', 'piece of plastic', 'found plastic', 'plastik dalam', 'ada plastik', 'jumpa plastik',
+  'raw', 'mentah', 'undercooked', 'tak masak', 'expired', 'basi',
   'spoiled', 'spoilt', 'rotten', 'busuk', 'mould', 'mold', 'kulat', 'allergy', 'allergic', 'alergi',
 ];
 
@@ -39,12 +41,14 @@ export function sentimentFromRating(rating) {
   return r >= 4 ? 'positive' : r <= 2 ? 'negative' : 'neutral';
 }
 
-// A word counts only where it STARTS a word ("raw" matches "raw pizza" but not "strawberry";
-// "diarrh" still matches "diarrhea"). Letters of any script count as word characters.
+// A word counts only as a WHOLE word: "raw" matches "raw pizza" but not "strawberry" or "Rawang";
+// "basi" doesn't match "basikal". Simple English endings are allowed (insects, vomiting, mouldy, refunded).
+// Letters of any script count as word characters.
 const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const ENDING = '(?:s|es|ed|ing|y)?';
 const findWords = (text, words) => {
   const t = String(text || '').toLowerCase();
-  return words.filter((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(w)}`, 'u').test(t));
+  return words.filter((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(w)}${ENDING}(?=$|[^\\p{L}\\p{N}])`, 'u').test(t));
 };
 
 /**
