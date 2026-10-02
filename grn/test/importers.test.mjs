@@ -37,6 +37,22 @@ test('Purchases Analysis: one PO per number, every GRN on it, any supplier', () 
   assert.equal(r.from, '2026-09-11');
 });
 
+test('a P.O. No. can repeat (other branch, or other requisition at the same branch): each is its own PO', () => {
+  const row = (no, req, branch, supplier, grn) => [no, '22/08/2026', '26/08/2026', req, grn, grn ? '24/08/2026' : '', branch, 'OTHERS', 'S', supplier, 'APPROVED', 1];
+  const r = parsePurchaseOrders([PO_HEAD,
+    row('PO-15479', 'REQ/26/0006915', 'USJ Taipan', 'BGS TRADING SDN. BHD.', 'GRN/1'),
+    row('PO-15479', 'REQ/26/0006915', 'USJ Taipan', 'BGS TRADING SDN. BHD.', 'GRN/2'),
+    row('PO-15479', 'REQ/26/0006869', 'Ayer Keroh', 'ATLAS EDIBLE ICE', ''),
+    row('PO-01548', 'REQ/26/0000524', 'West Coast Plaza', 'EB FOOD', 'GRN/3'),
+    row('PO-01548', 'REQ/26/0000525', 'West Coast Plaza', 'LEONG HUP', '')]);
+  assert.equal(r.stats.pos, 4);
+  const at = (b, req) => r.purchase_orders.find((p) => p.branch_name === b && p.req_no === req);
+  assert.deepEqual(at('USJ Taipan', 'REQ/26/0006915').grns.map((g) => g.grn_no), ['GRN/1', 'GRN/2']);
+  assert.deepEqual(at('Ayer Keroh', 'REQ/26/0006869').grns, []); // not given USJ Taipan's GRNs
+  assert.deepEqual(at('West Coast Plaza', 'REQ/26/0000525').grns, []);
+  assert.equal(at('West Coast Plaza', 'REQ/26/0000525').supplier, 'LEONG HUP');
+});
+
 test('readWorkbook finds the Purchases Analysis on any sheet (Detail optional), refuses anything else', () => {
   const both = readWorkbook([{ sheet: 'Detail', data: [PO_DETAIL] }, { sheet: 'Summary', data: poSummary }]);
   assert.equal(both.result.stats.pos, 3);

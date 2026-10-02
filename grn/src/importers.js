@@ -44,15 +44,22 @@ export function readWorkbook(sheets) {
 }
 
 // One line per PO — or one per GRN when a PO was received in several GRNs — with the GRN No. and GRN Date once keyed.
+// A P.O. No. is NOT unique in Codemax: the same number turns up at two branches (PO-15479 = USJ Taipan and Ayer
+// Keroh), or twice at one branch for two requisitions / suppliers (PO-01548 at West Coast Plaza). One PO = branch +
+// P.O. No. + Requisition No.
 export function parsePurchaseOrders(rows) {
   const t = table(rows, PO_HEAD);
   const pos = new Map();
   for (const r of t?.body || []) {
     const no = docRef(r['P.O. No.']);
     if (!no || !/^PO/i.test(no)) continue; // report furniture (totals)
-    const p = pos.get(no) || {
+    const branch = clean(r.Branch);
+    const req = docRef(r['Requisition No.']) || '';
+    const key = `${branch}|${no}|${req}`;
+    const p = pos.get(key) || {
       po_no: no,
-      branch_name: clean(r.Branch),
+      req_no: req,
+      branch_name: branch,
       po_date: ymd(r['P.O. Date']),
       delivery_date: ymd(r['Delivery Date']),
       supplier: clean(r['Supplier Name']) || null,
@@ -62,7 +69,7 @@ export function parsePurchaseOrders(rows) {
     const grn = docRef(r['GRN No.']);
     const grnDate = ymd(r['GRN Date']);
     if (grn && grnDate && !p.grns.some((g) => g.grn_no === grn)) p.grns.push({ grn_no: grn, grn_date: grnDate });
-    pos.set(no, p);
+    pos.set(key, p);
   }
   const purchase_orders = [...pos.values()].filter((p) => p.branch_name && p.po_date);
   const dates = purchase_orders.map((p) => p.po_date).sort();

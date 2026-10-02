@@ -13,39 +13,6 @@
 -- Removed: delivery orders (deliveries, delivery_sources, match_deliveries), the GRN report / stock count uploads
 -- (stock_submissions, after_import trigger), the stock count rules, the old GRN-date check (run_compliance_legacy).
 
--- ---------------------------------------------------------------- remove everything that isn't PO -> GRN
-drop trigger if exists after_import on grn_chaser.deliveries;
-drop trigger if exists after_import on grn_chaser.stock_submissions;
-drop function if exists grn_chaser.after_import();
-drop function if exists grn_chaser.match_deliveries(date, date);
-drop function if exists grn_chaser.run_compliance_legacy(date, date);
-drop function if exists grn_chaser.is_shipped(text);
-
-alter table grn_chaser.compliance_checks drop constraint if exists compliance_checks_submission_id_fkey;
-alter table grn_chaser.compliance_checks drop column if exists submission_id;
-drop table if exists grn_chaser.deliveries;
-drop table if exists grn_chaser.delivery_sources;
-drop table if exists grn_chaser.stock_submissions;
-
-delete from grn_chaser.compliance_checks where submission_type <> 'grn';   -- chase_log cascades
-delete from grn_chaser.type_labels where submission_type <> 'grn';
-delete from grn_chaser.rules where submission_type <> 'grn';
-alter table grn_chaser.rules
-  drop column if exists grn_supplier,
-  drop column if exists match_before_days,
-  drop column if exists window_start,
-  drop column if exists missing_after_uploads;
-update grn_chaser.rules set label = 'Goods receive (GRN)' where submission_type = 'grn';
-
-alter table grn_chaser.purchase_orders
-  drop column if exists items,
-  drop column if exists line_count,
-  drop column if exists ordered_value;
-alter table grn_chaser.po_grns drop constraint if exists po_grns_source_check;
-update grn_chaser.po_grns set source = 'po' where source <> 'po';
-alter table grn_chaser.po_grns add constraint po_grns_source_check check (source = 'po');
--- (old codemax:do upload rows stay in import_batches as history)
-
 -- The day a PO is due: its delivery date (never before the PO date — a few are keyed with an earlier date)
 create or replace function grn_chaser.po_due(p_po_date date, p_delivery_date date)
 returns date language sql immutable set search_path = '' as $$
@@ -69,10 +36,14 @@ declare
 begin
   -- GRN: one check per outlet per PO delivery date
   -- the board starts from the first PO due in the uploads (set once; "Clear all data" resets it)
-  update grn_chaser.rules r
-     set active_from = x.first_day, updated_at = now()
-    from (select min(grn_chaser.po_due(po.po_date, po.delivery_date)) as first_day from grn_chaser.purchase_orders po) x
-   where r.submission_type = 'grn' and r.active_from is null and x.first_day is not null;
+  -- (only when unset: an UPDATE on rules fires rules_recheck -> run_compliance, even when it changes no row)
+  if exists (select 1 from grn_chaser.rules where submission_type = 'grn' and active_from is null)
+     and exists (select 1 from grn_chaser.purchase_orders) then
+    update grn_chaser.rules
+       set active_from = (select min(grn_chaser.po_due(po.po_date, po.delivery_date)) from grn_chaser.purchase_orders po),
+           updated_at = now()
+     where submission_type = 'grn';
+  end if;
   select * into v_rule from grn_chaser.rules where submission_type = 'grn';
   if found and v_rule.enabled and v_rule.active_from is not null then
     select max((b.imported_at at time zone 'Asia/Kuala_Lumpur')::date) into v_seen
@@ -166,6 +137,50 @@ begin
 end $$;
 revoke execute on function grn_chaser.run_compliance(date, date) from public, anon, authenticated;
 grant execute on function grn_chaser.run_compliance(date, date) to service_role;
+
+-- Rules saved on the board -> re-check the last 35 days. Skipped when the update came from run_compliance itself.
+create or replace function grn_chaser.after_rules_change()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if pg_trigger_depth() = 1 then
+    perform grn_chaser.run_compliance(((now() at time zone 'Asia/Kuala_Lumpur')::date - 35), null);
+  end if;
+  return null;
+end $$;
+
+-- ---------------------------------------------------------------- remove everything that isn't PO -> GRN
+-- (after the new run_compliance exists: changing rules fires a re-check)
+drop trigger if exists after_import on grn_chaser.deliveries;
+drop trigger if exists after_import on grn_chaser.stock_submissions;
+drop function if exists grn_chaser.after_import();
+drop function if exists grn_chaser.match_deliveries(date, date);
+drop function if exists grn_chaser.run_compliance_legacy(date, date);
+drop function if exists grn_chaser.is_shipped(text);
+
+alter table grn_chaser.compliance_checks drop constraint if exists compliance_checks_submission_id_fkey;
+alter table grn_chaser.compliance_checks drop column if exists submission_id;
+drop table if exists grn_chaser.deliveries;
+drop table if exists grn_chaser.delivery_sources;
+drop table if exists grn_chaser.stock_submissions;
+
+delete from grn_chaser.compliance_checks where submission_type <> 'grn';   -- chase_log cascades
+delete from grn_chaser.type_labels where submission_type <> 'grn';
+delete from grn_chaser.rules where submission_type <> 'grn';
+alter table grn_chaser.rules
+  drop column if exists grn_supplier,
+  drop column if exists match_before_days,
+  drop column if exists window_start,
+  drop column if exists missing_after_uploads;
+update grn_chaser.rules set label = 'Goods receive (GRN)' where submission_type = 'grn';
+
+alter table grn_chaser.purchase_orders
+  drop column if exists items,
+  drop column if exists line_count,
+  drop column if exists ordered_value;
+alter table grn_chaser.po_grns drop constraint if exists po_grns_source_check;
+update grn_chaser.po_grns set source = 'po' where source <> 'po';
+alter table grn_chaser.po_grns add constraint po_grns_source_check check (source = 'po');
+-- (old codemax:do upload rows stay in import_batches as history)
 
 create index if not exists purchase_orders_due_idx
   on grn_chaser.purchase_orders (outlet_id, grn_chaser.po_due(po_date, delivery_date));

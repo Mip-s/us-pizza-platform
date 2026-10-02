@@ -2,7 +2,7 @@
 // The page parses the Excel file (src/importers.js) and sends the POs here; this links each to its outlet by branch
 // name and writes them with the service key, then re-checks (SQL run_compliance: every PO due needs a GRN).
 //
-// body: { file_name, from, to, purchase_orders: [{ po_no, branch_name, po_date, delivery_date, supplier, status,
+// body: { file_name, from, to, purchase_orders: [{ po_no, req_no, branch_name, po_date, delivery_date, supplier, status,
 //         grns: [{ grn_no, grn_date }] }] }
 // Re-uploading updates each PO in place (that is how a PO picks up its GRN once the outlet keys it), so ops can upload
 // "last 30 days" daily.
@@ -43,7 +43,7 @@ export async function handleImport(body, user, env) {
   const resolve = branchResolver(outlets, settings);
   const learnt = {};
   const unmatched = new Set();
-  const byKey = new Map(); // one row per outlet + PO (Postgres refuses an upsert that touches a row twice)
+  const byKey = new Map(); // one row per outlet + PO + requisition (Postgres refuses an upsert that touches a row twice)
   for (const p of purchaseOrders) {
     const { id, learnt: isNew } = resolve(p.branch_name);
     if (!id) {
@@ -51,7 +51,7 @@ export async function handleImport(body, user, env) {
       continue;
     }
     if (isNew) learnt[id] = p.branch_name;
-    byKey.set(`${id}|${p.po_no}`, { ...p, outlet_id: id });
+    byKey.set(`${id}|${p.po_no}|${p.req_no || ''}`, { ...p, outlet_id: id });
   }
   const pos = [...byKey.values()];
 
@@ -71,6 +71,7 @@ export async function handleImport(body, user, env) {
   const poRows = pos.map((p) => ({
     outlet_id: p.outlet_id,
     po_no: p.po_no,
+    req_no: p.req_no || '',
     po_date: p.po_date,
     delivery_date: p.delivery_date || null,
     supplier: p.supplier || null,
@@ -79,11 +80,11 @@ export async function handleImport(body, user, env) {
     batch_id: batch.id,
     updated_at: now,
   }));
-  for (let i = 0; i < poRows.length; i += 500) await db.upsert('purchase_orders', poRows.slice(i, i + 500), 'outlet_id,po_no');
+  for (let i = 0; i < poRows.length; i += 500) await db.upsert('purchase_orders', poRows.slice(i, i + 500), 'outlet_id,po_no,req_no');
   const grnRows = pos.flatMap((p) => (p.grns || []).map((g) => ({
-    outlet_id: p.outlet_id, po_no: p.po_no, grn_no: g.grn_no, grn_date: g.grn_date, source: 'po', updated_at: now,
+    outlet_id: p.outlet_id, po_no: p.po_no, req_no: p.req_no || '', grn_no: g.grn_no, grn_date: g.grn_date, source: 'po', updated_at: now,
   })));
-  for (let i = 0; i < grnRows.length; i += 1000) await db.upsert('po_grns', grnRows.slice(i, i + 1000), 'outlet_id,po_no,grn_no');
+  for (let i = 0; i < grnRows.length; i += 1000) await db.upsert('po_grns', grnRows.slice(i, i + 1000), 'outlet_id,po_no,req_no,grn_no');
 
   // Re-check the last 5 weeks
   const from = new Date(Date.now() + 8 * 3600e3 - 35 * 86400e3).toISOString().slice(0, 10);
