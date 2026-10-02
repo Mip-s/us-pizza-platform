@@ -149,13 +149,13 @@ export function buildSummary(outlets, checks, offenders, max = 6) {
 
 /**
  * Upload reminder for the operations team: the board only knows about GRNs from the Codemax reports ops upload, so
- * at least one Delivery Order Listing + one GRN Report Summary are needed every day. Nothing uploaded today (MYT) ->
- * reminder at UPLOAD_REMIND_AT[0], again at [1] if still nothing (max one per slot, never at night).
- * uploaded: { do: bool, grn: bool } (today) · sentToday: reminders already sent today -> 'remind' | null
+ * a Delivery Order Listing + a Purchases Analysis General (the POs, which carry the GRNs) are needed every day.
+ * Not both uploaded today (MYT) -> reminder at UPLOAD_REMIND_AT[0], again at [1] (max one per slot, never at night).
+ * uploaded: { do: bool, po: bool } (today) · sentToday: reminders already sent today -> 'remind' | null
  */
 export const UPLOAD_REMIND_AT = [11, 16]; // MYT hours
 export function decideUploadReminder(uploaded, sentToday, now = Date.now()) {
-  if (uploaded.do && uploaded.grn) return null;
+  if (uploaded.do && uploaded.po) return null;
   const h = localHour(now);
   const due = UPLOAD_REMIND_AT.filter((x) => h >= x).length;
   return sentToday < due && inSendHours(now) ? 'remind' : null;
@@ -167,9 +167,9 @@ const UPLOAD_TEXT = {
   zh: { title: '请上传今天的 Codemax 报表', body: '今天尚未上传到 GRN 看板：{files}。上传之前，系统不会核对 GRN，也不会提醒门店。' },
   my: { title: 'ယနေ့ Codemax အစီရင်ခံစာများ တင်ပါ', body: 'ယနေ့ GRN ဘုတ်သို့ မတင်ရသေးပါ- {files}။ မတင်မချင်း GRN ကို မစစ်ဆေးနိုင်ဘဲ ဆိုင်များကိုလည်း သတိမပေးနိုင်ပါ။' },
 };
-const FILE_NAMES = { do: 'Delivery Order Listing', grn: 'GRN Report Summary' };
+const FILE_NAMES = { do: 'Delivery Order Listing', po: 'Purchases Analysis General' };
 export function uploadReminderText(uploaded, lang) {
   const t = UPLOAD_TEXT[lang] || UPLOAD_TEXT.en;
-  const files = ['do', 'grn'].filter((k) => !uploaded[k]).map((k) => FILE_NAMES[k]).join(' + ');
+  const files = ['do', 'po'].filter((k) => !uploaded[k]).map((k) => FILE_NAMES[k]).join(' + ');
   return { title: t.title, body: fill(t.body, { files }) };
 }

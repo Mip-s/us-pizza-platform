@@ -2,19 +2,41 @@
 // The page parses the Excel file (src/importers.js) and sends the rows here; this links them to outlets and
 // writes them with the service key. Inserting fires the after_import triggers, which re-check compliance.
 //
-// body: { file_name, kind: 'do' | 'grn' | 'movement', from, to,
+// body: { file_name, kind: 'do' | 'po' | 'grn' | 'movement', from, to,
 //         branches: [{ code, name }], storages: [{ storage, branch_code, branch_name }],
-//         deliveries: [...], submissions: [...] }   (shapes: src/importers.js)
+//         deliveries: [...], submissions: [...], purchase_orders: [...] }   (shapes: src/importers.js)
+//
+// Daily uploads: Delivery Order Listing (deliveries + item lines) and Purchases Analysis General (the outlets' POs
+// with their GRN No. / GRN Date). A delivery is linked to its PO by items (SQL match_deliveries); the PO says if and
+// when it was GRN'd. The GRN Report Summary is optional — its GRNs are added to po_grns too.
 
 import { sb, sbPublic } from './supabase.js';
 
-const KINDS = ['do', 'grn', 'movement'];
+const KINDS = ['do', 'po', 'grn', 'movement'];
 const TYPES = ['grn', 'opening_count', 'closing_count'];
 const MAX_ROWS = 20000;
 const lower = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 // Codemax branch code -> outlet code: MY-070 -> 070, SG-003 stays SG-003
 const outletCode = (branchCode) => String(branchCode || '').trim().toUpperCase().replace(/^MY-/, '');
 const storageName = (storage) => String(storage || '').replace(/\s*\[[^\]]*\]\s*$/, '');
+// Branch names as Codemax prints them differ in spacing / case / "US Pizza" prefix -> compare letters and digits only
+export const nameKey = (s) => String(s || '').toLowerCase().replace(/^\s*us\s*pizza\s+/, '').replace(/[^a-z0-9]/g, '');
+
+// Codemax branch name -> outlet: the name learnt from earlier uploads (outlet_settings.codemax_branch) first, then the
+// outlet's own name. Returns { id, learnt } (learnt = matched by outlet name only, worth saving as codemax_branch).
+export function branchResolver(outlets, settings) {
+  const byLearnt = {};
+  for (const s of settings) if (s.codemax_branch) byLearnt[nameKey(s.codemax_branch)] = s.outlet_id;
+  const byOutlet = {};
+  for (const o of outlets) if (o.name) byOutlet[nameKey(o.name)] ??= o.outlet_id;
+  return (name) => {
+    const k = nameKey(name);
+    if (!k) return { id: null };
+    if (byLearnt[k]) return { id: byLearnt[k], learnt: false };
+    if (byOutlet[k]) return { id: byOutlet[k], learnt: true };
+    return { id: null };
+  };
+}
 
 export async function handleImport(body, user, env) {
   if (!KINDS.includes(body?.kind)) throw new HttpError(400, 'unknown report type');
@@ -22,7 +44,8 @@ export async function handleImport(body, user, env) {
   const storages = Array.isArray(body.storages) ? body.storages : [];
   const deliveries = Array.isArray(body.deliveries) ? body.deliveries : [];
   const submissions = (Array.isArray(body.submissions) ? body.submissions : []).filter((s) => TYPES.includes(s.submission_type));
-  if (deliveries.length + submissions.length > MAX_ROWS) throw new HttpError(413, `too many rows (max ${MAX_ROWS}) — upload a shorter period`);
+  const purchaseOrders = Array.isArray(body.purchase_orders) ? body.purchase_orders : [];
+  if (deliveries.length + submissions.length + purchaseOrders.length > MAX_ROWS) throw new HttpError(413, `too many rows (max ${MAX_ROWS}) — upload a shorter period`);
 
   const db = sb(env);
   const pub = sbPublic(env);
@@ -60,6 +83,8 @@ export async function handleImport(body, user, env) {
   // Save what we learnt so the next upload (and the daily checks) know these outlets are in Codemax
   const learntRows = Object.entries(learnt).map(([outlet_id, codemax_branch]) => ({ outlet_id, codemax_branch }));
   if (learntRows.length) await db.upsert('outlet_settings', learntRows, 'outlet_id');
+
+  if (body.kind === 'po') return importPurchaseOrders(body, purchaseOrders, user, db, outlets, settings);
 
   const unmatched = new Set();
   const withOutlet = (rows) =>
@@ -99,6 +124,15 @@ export async function handleImport(body, user, env) {
   for (let i = 0; i < subRows.length; i += 1000) {
     await db.upsert('stock_submissions', subRows.slice(i, i + 1000).map((r) => ({ ...r, batch_id: batch.id })), 'outlet_id,submission_type,codemax_ref', { ignore: true });
   }
+  // GRN report: each GRN names its PO (Source Document No) -> also a GRN of that PO
+  const poGrns = uniq(
+    subRows.filter((r) => r.submission_type === 'grn' && r.raw?.po_no && r.business_date)
+      .map((r) => ({ outlet_id: r.outlet_id, po_no: r.raw.po_no, grn_no: r.codemax_ref, grn_date: r.business_date, source: 'grn' })),
+    (r) => `${r.outlet_id}|${r.po_no}|${r.grn_no}`
+  );
+  for (let i = 0; i < poGrns.length; i += 1000) {
+    await db.upsert('po_grns', poGrns.slice(i, i + 1000), 'outlet_id,po_no,grn_no', { ignore: true });
+  }
   for (let i = 0; i < delRows.length; i += 1000) {
     await db.upsert('deliveries', delRows.slice(i, i + 1000).map((r) => ({ ...r, batch_id: batch.id })), 'do_no');
   }
@@ -113,6 +147,74 @@ export async function handleImport(body, user, env) {
     linked: learntRows.length,
     unmatched: [...unmatched],
     unknown_sources: unknownSources,
+  };
+}
+
+// Purchases Analysis General: the outlets' POs (+ items) and the GRNs keyed against them. Re-uploading updates each
+// PO in place (that is how a PO picks up its GRN once the outlet keys it), so ops can upload "last 30 days" daily.
+async function importPurchaseOrders(body, purchaseOrders, user, db, outlets, settings) {
+  const resolve = branchResolver(outlets, settings);
+  const learnt = {};
+  const unmatched = new Set();
+  const rows = [];
+  for (const p of purchaseOrders) {
+    const { id, learnt: isNew } = resolve(p.branch_name);
+    if (!id) {
+      unmatched.add(p.branch_name || '?');
+      continue;
+    }
+    if (isNew) learnt[id] = p.branch_name;
+    rows.push({ ...p, outlet_id: id });
+  }
+  // An outlet that raises POs in Codemax is checked from now on (franchises / Singapore never appear here)
+  const learntRows = Object.entries(learnt).map(([outlet_id, codemax_branch]) => ({ outlet_id, codemax_branch }));
+  if (learntRows.length) await db.upsert('outlet_settings', learntRows, 'outlet_id');
+
+  const byKey = new Map(rows.map((r) => [`${r.outlet_id}|${r.po_no}`, r]));
+  const pos = [...byKey.values()];
+  const [batch] = await db.insertReturning('import_batches', [{
+    source: 'codemax:po',
+    file_name: String(body.file_name || '').slice(0, 200) || null,
+    business_date: null,
+    row_count: pos.length,
+    imported_by: user.email || user.id,
+    notes: [body.from && `${body.from} – ${body.to}`, unmatched.size && `unmatched: ${[...unmatched].join(', ')}`].filter(Boolean).join(' · ') || null,
+  }]);
+  const now = new Date().toISOString();
+  const poRows = pos.map((p) => ({
+    outlet_id: p.outlet_id,
+    po_no: p.po_no,
+    po_date: p.po_date,
+    delivery_date: p.delivery_date || null,
+    supplier: p.supplier || null,
+    status: p.status || null,
+    branch_name: p.branch_name || null,
+    items: p.items || null,
+    line_count: p.line_count ?? null,
+    ordered_value: p.ordered_value ?? null,
+    batch_id: batch.id,
+    updated_at: now,
+  }));
+  for (let i = 0; i < poRows.length; i += 500) await db.upsert('purchase_orders', poRows.slice(i, i + 500), 'outlet_id,po_no');
+  const grnRows = pos.flatMap((p) => (p.grns || []).map((g) => ({
+    outlet_id: p.outlet_id, po_no: p.po_no, grn_no: g.grn_no, grn_date: g.grn_date, source: 'po', updated_at: now,
+  })));
+  for (let i = 0; i < grnRows.length; i += 1000) await db.upsert('po_grns', grnRows.slice(i, i + 1000), 'outlet_id,po_no,grn_no');
+
+  // Re-check the last 5 weeks: deliveries are matched to these POs and their GRNs counted
+  const from = new Date(Date.now() + 8 * 3600e3 - 35 * 86400e3).toISOString().slice(0, 10);
+  await db.rpc('run_compliance', { p_from: from, p_to: null });
+
+  return {
+    batch_id: batch.id,
+    outlets: new Set(pos.map((p) => p.outlet_id)).size,
+    purchase_orders: pos.length,
+    grns: grnRows.length,
+    submissions: 0,
+    deliveries: 0,
+    linked: learntRows.length,
+    unmatched: [...unmatched],
+    unknown_sources: [],
   };
 }
 

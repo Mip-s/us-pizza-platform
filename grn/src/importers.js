@@ -82,17 +82,44 @@ export const docRef = (v) => {
 };
 const isDoNo = (v) => /^DO[/-]\S+/i.test(clean(v));
 
+const DO_HEAD = ['Delivery Order No.', 'Delivery Order Date', 'Debtor Branch Code'];
+const GRN_HEAD = ['GRN No', 'Source Document No', 'Branch Code'];
+const MOVEMENT_HEAD = ['Movement Date', 'Storage Location', 'Remarks'];
+const PO_HEAD = ['P.O. No.', 'GRN No.', 'GRN Date', 'Branch'];
+const PO_DETAIL_HEAD = ['P.O. No.', 'Item Code', 'Ordered Qty'];
+
 export function detect(rows) {
-  if (table(rows, ['Delivery Order No.', 'Delivery Order Date', 'Debtor Branch Code'])) return 'do';
-  if (table(rows, ['GRN No', 'Source Document No', 'Branch Code'])) return 'grn';
-  if (table(rows, ['Movement Date', 'Storage Location', 'Remarks'])) return 'movement';
+  if (table(rows, DO_HEAD)) return 'do';
+  if (table(rows, GRN_HEAD)) return 'grn';
+  if (table(rows, PO_HEAD)) return 'po';
+  if (table(rows, MOVEMENT_HEAD)) return 'movement';
   return null;
+}
+
+// A whole workbook (every sheet: [{ sheet, data }], from read-excel-file) -> which report it is, parsed.
+// One drop zone takes any mix of files; each is recognised by its column headings, not its file name.
+//   { kind: 'do' | 'po' | 'grn', result }  or  { kind, error }  or  { kind: null, error }
+export function readWorkbook(sheets) {
+  const find = (head) => sheets.find((s) => table(s.data, head));
+  const doSheet = find(DO_HEAD);
+  if (doSheet) return { kind: 'do', result: parseDeliveryOrders(doSheet.data) };
+  const poSheet = find(PO_HEAD);
+  if (poSheet) {
+    const detail = find(PO_DETAIL_HEAD);
+    if (!detail) return { kind: 'po', error: 'no_po_detail' };
+    return { kind: 'po', result: parsePurchaseOrders(poSheet.data, detail.data) };
+  }
+  const grnSheet = find(GRN_HEAD);
+  if (grnSheet) return { kind: 'grn', result: parseGrn(grnSheet.data) };
+  if (find(MOVEMENT_HEAD)) return { kind: 'movement', error: 'movement_paused' };
+  return { kind: null, error: 'unknown' };
 }
 
 // ---------------------------------------------------------------- Delivery Order Listing (By Delivery Date)
 // Warehouse (PKT-KL) / central kitchen (CK-KL) -> outlet. The outlet is the DEBTOR branch (MY-069); DOs with no debtor
 // branch are internal transfers (warehouse <-> kitchen) and are skipped. Delivery day = Delivered Date if Codemax
-// filled it, else the Delivery Order Date. The status is kept: only shipped DOs are expected to have a GRN (SQL).
+// filled it, else the Delivery Order Date. The status is kept: SHIPPED / CONFIRMED DOs need a GRN (SQL is_shipped).
+// The item lines are kept (code -> qty): they link the delivery to the outlet's PO, which carries the GRN.
 export function parseDeliveryOrders(rows) {
   const t = table(rows, ['Delivery Order No.', 'Delivery Order Date', 'Debtor Branch Code']);
   const dos = new Map();
@@ -114,15 +141,20 @@ export function parseDeliveryOrders(rows) {
         delivery_date: ymd(r['Delivered Date']) || ymd(r['Delivery Order Date']),
         status: clean(r.Status) || null,
         po_no: docRef(r['Customer PO No.']),
+        so_no: docRef(r['Source Doc No.']),
         from: clean(r['Branch Code']),
         lines: 0,
         total: 0,
+        items: {},
       });
     }
     const d = dos.get(no);
     if (!d) continue; // internal transfer
     d.lines += 1;
     d.total += Number(r.SubTotal) || 0;
+    // Item code -> quantity: the delivery is linked to the outlet's PO by these (worker + SQL match_deliveries)
+    const code = clean(r['Item Code']).toUpperCase();
+    if (code) d.items[code] = (d.items[code] || 0) + (Number(r['Item Quantity']) || 0);
   }
   const list = [...dos.values()].filter((d) => d && d.delivery_date);
   const deliveries = list.map((d) => ({
@@ -133,6 +165,8 @@ export function parseDeliveryOrders(rows) {
     source: d.from || null, // issuing Codemax branch (PKT-KL warehouse, CK-KL kitchen…) -> its GRN supplier
     item_count: d.lines,
     total_cost: Math.round(d.total * 100) / 100,
+    so_no: d.so_no,
+    items: Object.keys(d.items).length ? d.items : null,
     raw: { from: d.from, branch_name: d.branch_name, customer_po: d.po_no },
   }));
   const dates = list.map((d) => d.delivery_date).sort();
@@ -207,6 +241,74 @@ export function parseGrn(rows) {
     deliveries: [],
     submissions,
     stats: { rows: t.body.length, dupes: t.dupes, grns: list.length, cancelled, with_do: submissions.filter((x) => x.do_ref).length },
+  };
+}
+
+// ---------------------------------------------------------------- Purchases Analysis General (Summary + Detail)
+// The outlets' purchase orders. Summary: one line per PO — or one per GRN when a PO was received in several GRNs —
+// with the GRN No. and GRN Date once the outlet has keyed it. Detail: the PO's item lines (what was ordered).
+// A delivery is linked to its PO by outlet + items (SQL match_deliveries); the PO then says if / when it was GRN'd.
+// The report prints the branch NAME only ("Taman Connaught"); the Worker links it to the outlet by name.
+export function parsePurchaseOrders(summaryRows, detailRows) {
+  const t = table(summaryRows, PO_HEAD);
+  const d = table(detailRows, PO_DETAIL_HEAD);
+  const pos = new Map();
+  for (const r of t.body) {
+    const no = docRef(r['P.O. No.']);
+    if (!no || !/^PO/i.test(no)) continue; // report furniture (totals)
+    const p = pos.get(no) || {
+      po_no: no,
+      branch_name: clean(r.Branch),
+      po_date: ymd(r['P.O. Date']),
+      delivery_date: ymd(r['Delivery Date']),
+      supplier: clean(r['Supplier Name']) || null,
+      status: clean(r.Status) || null,
+      grns: [],
+    };
+    const grn = docRef(r['GRN No.']);
+    const grnDate = ymd(r['GRN Date']);
+    if (grn && grnDate && !p.grns.some((g) => g.grn_no === grn)) p.grns.push({ grn_no: grn, grn_date: grnDate });
+    pos.set(no, p);
+  }
+  const items = new Map(); // po -> { code: qty }
+  const value = new Map();
+  for (const r of d.body) {
+    const no = docRef(r['P.O. No.']);
+    const code = clean(r['Item Code']).toUpperCase();
+    if (!no || !code || !pos.has(no)) continue;
+    const m = items.get(no) || {};
+    const qty = Number(r['Ordered Qty']) || 0;
+    m[code] = (m[code] || 0) + qty;
+    items.set(no, m);
+    value.set(no, (value.get(no) || 0) + qty * (Number(r['Unit Cost (w/ Tax)']) || 0));
+  }
+  const list = [...pos.values()].filter((p) => p.branch_name && p.po_date);
+  const purchase_orders = list.map((p) => ({
+    ...p,
+    items: items.get(p.po_no) || null,
+    line_count: Object.keys(items.get(p.po_no) || {}).length,
+    ordered_value: Math.round((value.get(p.po_no) || 0) * 100) / 100,
+  }));
+  const dates = list.map((p) => p.po_date).sort();
+  const names = [...new Set(list.map((p) => p.branch_name))];
+  return {
+    kind: 'po',
+    title: t.title,
+    from: dates[0] || null,
+    to: dates[dates.length - 1] || null,
+    branches: names.map((name) => ({ code: null, name })),
+    storages: [],
+    deliveries: [],
+    submissions: [],
+    purchase_orders,
+    stats: {
+      rows: t.body.length,
+      pos: purchase_orders.length,
+      received: purchase_orders.filter((p) => p.grns.length).length,
+      grns: purchase_orders.reduce((n, p) => n + p.grns.length, 0),
+      without_items: purchase_orders.filter((p) => !p.items).length,
+      cancelled: purchase_orders.filter((p) => /cancel/i.test(p.status || '')).length,
+    },
   };
 }
 

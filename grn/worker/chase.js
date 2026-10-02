@@ -190,7 +190,7 @@ export async function remindUploads(env, now = Date.now(), { send = pushToUser }
     db.get(`import_batches?select=source&imported_at=gte.${encodeURIComponent(dayStart)}`),
     db.get(`chase_log?select=sent_at&level=eq.upload_reminder&sent_at=gte.${encodeURIComponent(dayStart)}`),
   ]);
-  const uploaded = { do: batches.some((b) => b.source === 'codemax:do'), grn: batches.some((b) => b.source === 'codemax:grn') };
+  const uploaded = { do: batches.some((b) => b.source === 'codemax:do'), po: batches.some((b) => b.source === 'codemax:po') };
   const result = { upload_reminders: 0, upload_reminders_delivered: 0 };
   // one log row per slot -> count distinct send times (several ops people get the same slot)
   const slotsSent = new Set(sent.map((r) => r.sent_at.slice(0, 13))).size;

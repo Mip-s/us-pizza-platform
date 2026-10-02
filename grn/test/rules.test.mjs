@@ -106,16 +106,16 @@ test('Area manager summary: their outlets only, missing listed with dates, nothi
 });
 
 test('upload reminder for ops: 11:00, again 16:00, only while a report is missing today', () => {
-  const none = { do: false, grn: false };
+  const none = { do: false, po: false };
   assert.equal(decideUploadReminder(none, 0, at('2026-10-01T10:30:00+08:00')), null);      // too early
   assert.equal(decideUploadReminder(none, 0, at('2026-10-01T11:00:00+08:00')), 'remind');  // first
   assert.equal(decideUploadReminder(none, 1, at('2026-10-01T13:00:00+08:00')), null);      // already sent
   assert.equal(decideUploadReminder(none, 1, at('2026-10-01T16:30:00+08:00')), 'remind');  // second
   assert.equal(decideUploadReminder(none, 2, at('2026-10-01T20:00:00+08:00')), null);      // max 2
-  assert.equal(decideUploadReminder({ do: true, grn: false }, 0, at('2026-10-01T12:00:00+08:00')), 'remind');
-  assert.equal(decideUploadReminder({ do: true, grn: true }, 0, at('2026-10-01T12:00:00+08:00')), null);
-  assert.match(uploadReminderText({ do: true, grn: false }, 'en').body, /GRN Report Summary/);
-  assert.doesNotMatch(uploadReminderText({ do: true, grn: false }, 'en').body, /Delivery Order/);
+  assert.equal(decideUploadReminder({ do: true, po: false }, 0, at('2026-10-01T12:00:00+08:00')), 'remind');
+  assert.equal(decideUploadReminder({ do: true, po: true }, 0, at('2026-10-01T12:00:00+08:00')), null);
+  assert.match(uploadReminderText({ do: true, po: false }, 'en').body, /Purchases Analysis General/);
+  assert.doesNotMatch(uploadReminderText({ do: true, po: false }, 'en').body, /Delivery Order/);
 });
 
 test('GRN chase says when it turns missing (no more "reminder n of 3")', () => {

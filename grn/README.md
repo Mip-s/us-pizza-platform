@@ -6,17 +6,16 @@ times is found. Mounted in the Operations hub at **`/grn`** (the hub forwards `/
 login, language setting and push alerts.
 
 ```
-Codemax Report Center ──(ops upload both files on the board every day — see INGESTION.md)──▶ Supabase schema grn_chaser
-   Delivery Order Listing (By Delivery Date) → deliveries          (shipped DOs to outlets = the GRNs we expect)
-   GRN Report Summary                        → stock_submissions   (type grn, dated by the GRN date)
-      │  each upload re-checks right away (grn_chaser.run_compliance)
+Codemax Report Center ──(ops drop both files on the board every day — see INGESTION.md)──▶ Supabase schema grn_chaser
+   Delivery Order Listing (By Delivery Date) → deliveries (+ item lines)   (shipped / confirmed DOs = the GRNs we expect)
+   Purchases Analysis General (Summary+Detail) → purchase_orders (+ items) + po_grns (GRN No. / date on each PO)
+      │  each upload re-checks right away (grn_chaser.run_compliance → match_deliveries)
       ▼
 compliance_checks: one row per outlet / delivery day / type
-   GRN, matched per outlet + delivery source supplier + day (each GRN day used once):
-     on / before the delivery day = on_time · up to rules.match_after_days later = late
-     none yet = pending ("not keyed yet")
-     late window over AND a GRN report uploaded after it still has none = missing   (older than 7 days: missing)
-     keyed later still (up to 14 days, to the nearest earlier delivery) = keyed_after_missing (still a miss)
+   GRN: each delivery -> the outlet's PO with the same items (each PO used once) -> that PO's first GRN date:
+     same day = on_time · up to rules.match_after_days later = late · later = keyed_after_missing (still a miss)
+     no GRN yet = pending ("not keyed yet") · window over (PO report uploaded after it) = missing
+     no PO matched once the window is over = not checked (GRN chaser, not a PO chaser)
       │
       ├─ outlet managers: one reminder per upload day while pending / missing (max 3, deliveries ≤ 7 days old),
       │     in their hub language; the message says when it turns missing

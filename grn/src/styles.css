@@ -243,3 +243,11 @@ html, body { overscroll-behavior-y: contain; }
 .m-stats { margin-top: 4px; }
 .m-single-stats { margin-bottom: 12px; }
 .cell-recov { background: #fff; border: 2px solid var(--st-crit); color: var(--st-crit); }
+
+/* single drop zone (Upload.jsx) */
+.upload-needed { margin: 4px 0 12px; padding-left: 20px; display: grid; gap: 4px; color: var(--ink); }
+.dropzone { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 22px 16px; margin-bottom: 12px;
+  border: 2px dashed #c9d3f0; border-radius: 14px; background: #f8f9fd; cursor: pointer; transition: .15s ease; }
+.dropzone:hover, .dropzone.is-dragging { border-color: var(--blue); background: var(--blue-light); }
+.dropzone.is-busy { opacity: .6; cursor: default; }
+.kind-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--blue); background: var(--blue-light); border-radius: 6px; padding: 2px 7px; margin-right: 6px; }

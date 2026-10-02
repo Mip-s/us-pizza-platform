@@ -285,7 +285,7 @@ export default function App() {
           {!rule?.active_from && (
             <div className="waiting">
               <strong>{t('Waiting for data.')}</strong>{' '}
-              {t('Nothing is checked or chased for GRNs until a Delivery Order Listing and a GRN Report Summary are uploaded.')}
+              {t('Nothing is checked or chased for GRNs until a Delivery Order Listing and a Purchases Analysis General are uploaded.')}
               {isOps ? ` ${t('Use "Upload Codemax reports" below.')}` : ` ${t('Operations uploads the Codemax reports.')}`}
             </div>
           )}

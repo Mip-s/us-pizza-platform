@@ -1,7 +1,7 @@
 // node --test test/  — Codemax export parsing (src/importers.js), with rows shaped like the real exports.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detect, parseGrn, parseDeliveryOrders, parseMovement, movementTypes, defaultCountTypes, stamp } from '../src/importers.js';
+import { detect, readWorkbook, parseGrn, parseDeliveryOrders, parsePurchaseOrders, parseMovement, movementTypes, defaultCountTypes, stamp } from '../src/importers.js';
 
 const GRN_HEAD = ['GRN Date', 'GRN No', 'Source Document No', 'Is GRN Cancelled', 'PO Delivery Date', 'Supplier Code', 'Supplier Name',
   'Supplier DO/Invoice No', 'Branch Code', 'Branch Name', 'Remarks', 'Category', 'Sub Category', 'Item Code', 'Item Description', 'PO Unit Price', 'Quantity'];
@@ -101,4 +101,63 @@ test('Identical lines are kept (same item keyed twice on one GRN), a header past
   assert.equal(r.stats.rows, 3);
   assert.equal(r.submissions.length, 2);
   assert.equal(r.submissions.find((x) => x.codemax_ref === 'GRN/1').item_count, 2);
+});
+
+
+// ---------------- Purchases Analysis General + auto-detect (one drop zone) ----------------
+const PO_HEAD = ['P.O. No.', 'P.O. Date', 'Delivery Date', 'Requisition No.', 'GRN No.', 'GRN Date', 'Branch', 'Department', 'Supplier Code',
+  'Supplier Name', 'Status', 'Grand Total (w/ Tax)'];
+const PO_DETAIL = ['P.O. No.', 'Item Code', 'Item Description', 'Ordered Qty', 'Fulfilled Qty', 'WriteOff Qty', 'UOM', 'Tax Code',
+  'Unit Cost (w/ Tax)', 'SubTotal (w/ Tax)'];
+const poRow = (no, grn, grnDate, branch = 'Dpulze Shopping Centre', status = 'APPROVED') =>
+  [no, '11/09/2026', '16/09/2026', 'REQ/1', grn, grnDate, branch, 'OTHERS', '400-M0001', 'MY US FOOD SDN BHD', status, 100];
+const poSummary = [['Purchases Analysis General (01/09/2026 - 30/09/2026)'], PO_HEAD,
+  poRow('PO-16216', 'GRN/26/0007991', '18/09/2026'),
+  poRow('PO-16216', 'GRN/26/0007992', '18/09/2026'), // same PO, 2nd GRN -> one PO with two GRNs
+  poRow('PO-16340', '', ''),                         // not received yet
+  [null, null, null, null, null, null, null, null, null, null, 'Grand Total:', 300]];
+const poDetail = [['Purchases Analysis General (01/09/2026 - 30/09/2026)'], PO_DETAIL,
+  ['PO-16216', 'USRW00205', 'Large dough', 4, 4, 0, 'CTN', 'STE', 10, 40],
+  ['PO-16216', 'usrw00221 ', 'Bolognese', 2, 2, 0, 'BOX', 'STE', 5, 10],
+  ['PO-16340', 'USRW00487', 'Sauce', 1, 0, 0, 'BTL', 'STE', 114, 0]];
+
+test('Purchases Analysis: one PO per number, every GRN on it, items from the Detail sheet', () => {
+  assert.equal(detect(poSummary), 'po');
+  const r = parsePurchaseOrders(poSummary, poDetail);
+  assert.equal(r.stats.pos, 2);
+  assert.equal(r.stats.received, 1);
+  assert.equal(r.stats.grns, 2);
+  const p = r.purchase_orders.find((x) => x.po_no === 'PO-16216');
+  assert.deepEqual(p.grns, [{ grn_no: 'GRN/26/0007991', grn_date: '2026-09-18' }, { grn_no: 'GRN/26/0007992', grn_date: '2026-09-18' }]);
+  assert.deepEqual(p.items, { USRW00205: 4, USRW00221: 2 }); // codes upper-cased and trimmed
+  assert.equal(p.line_count, 2);
+  assert.equal(p.ordered_value, 50);
+  assert.equal(p.branch_name, 'Dpulze Shopping Centre');
+  assert.equal(p.po_date, '2026-09-11');
+  assert.equal(p.delivery_date, '2026-09-16');
+  assert.deepEqual(r.purchase_orders.find((x) => x.po_no === 'PO-16340').grns, []);
+  assert.deepEqual(r.branches, [{ code: null, name: 'Dpulze Shopping Centre' }]);
+});
+
+test('Delivery order listing keeps item lines and the sales order number (links the delivery to its PO)', () => {
+  const rows = [['Delivery Order By Delivery Date'], DO_HEAD,
+    doRow('DO-1', '16/09/2026', 'CONFIRMED', 'MY-030', 'PO/26/0008217', 10),
+    [...doRow('DO-1', '16/09/2026', 'CONFIRMED', 'MY-030', 'PO/26/0008217', 5).slice(0, 18), 'USRW2', 'Sauce', 3, 'BOX', 5, 5]];
+  const d = parseDeliveryOrders(rows).deliveries[0];
+  assert.equal(d.so_no, 'SO-1');
+  assert.deepEqual(d.items, { USRW1: 1, USRW2: 3 });
+  assert.equal(d.status, 'CONFIRMED');
+});
+
+test('readWorkbook recognises each report by its headings, whatever the file is called', () => {
+  const doSheet = [['Delivery Order By Delivery Date'], DO_HEAD, doRow('DO-1', '16/09/2026', 'SHIPPED', 'MY-030', 'PO/26/1')];
+  assert.equal(readWorkbook([{ sheet: 'DETAIL', data: doSheet }]).kind, 'do');
+  const po = readWorkbook([{ sheet: 'Summary', data: poSummary }, { sheet: 'Detail', data: poDetail }]);
+  assert.equal(po.kind, 'po');
+  assert.equal(po.result.stats.pos, 2);
+  // PO summary exported without its Detail sheet: recognised, but refused (items are needed to link deliveries)
+  assert.deepEqual(readWorkbook([{ sheet: 'Summary', data: poSummary }]), { kind: 'po', error: 'no_po_detail' });
+  const grn = [['GRN REPORT SUMMARY'], GRN_HEAD, grnRow('01/09/2026', 'GRN/1', 'PO-1', 'NO', '02/09/2026', 'MY-070')];
+  assert.equal(readWorkbook([{ sheet: 'Summary', data: grn }]).kind, 'grn');
+  assert.deepEqual(readWorkbook([{ sheet: 'Sheet1', data: [['Sales Order Listing'], ['Sales Order No.', 'Item Code']] }]), { kind: null, error: 'unknown' });
 });
