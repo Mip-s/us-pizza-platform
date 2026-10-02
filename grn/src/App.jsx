@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
-import { loadAll, excuse, saveRule, localDate, ROLES, outletContacts } from './data.js';
+import { loadAll, saveRule, localDate, ROLES, outletContacts } from './data.js';
 import LangSelect from './LangSelect.jsx';
 import Upload from './Upload.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
@@ -104,7 +104,6 @@ export default function App() {
   // ---------- derived ----------
   const role = data?.profile?.role;
   const isOps = role === 'operations_team';
-  const canExcuse = isOps || role === 'area_manager';
   const outletBy = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o])), [data]);
   const regions = useMemo(() => [...new Set((data?.outlets || []).map((o) => o.region).filter(Boolean))].sort(), [data]);
   const inScope = (outletId) => {
@@ -326,23 +325,6 @@ export default function App() {
             </div>
           )}
 
-          <section className="card">
-            <div className="card-head">
-              <h2>{t('Waiting for a GRN')}</h2>
-              <span className="muted small">{t('last 7 days · one reminder per upload day · missing after the late window ({n} days)', { n: lateDays })}</span>
-            </div>
-            {openNow.length === 0 ? (
-              <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Every PO due has a GRN.')}</p>
-            ) : (
-              <ul className="missing">
-                {openNow.map((c) => (
-                  <MissingRow key={c.id} c={c} lateDays={lateDays} outlet={outletBy[c.outlet_id]} b={boardBy[c.outlet_id]} canExcuse={canExcuse}
-                    onExcused={async (msg) => { setFlash(msg); await load(); }} />
-                ))}
-              </ul>
-            )}
-          </section>
-
           {!single && regionRows.length > 1 && (
             <section className="card">
               <div className="card-head">
@@ -536,57 +518,6 @@ function Legend() {
         <li key={cls}><span className={`cell cell-${cls}`} aria-hidden="true">{icon}</span>{label}</li>
       ))}
     </ul>
-  );
-}
-
-function MissingRow({ c, outlet, b, canExcuse, onExcused, lateDays }) {
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    setErr('');
-    try {
-      await excuse(c.id, reason.trim());
-      await onExcused(t('{code} {day} excused.', { code: outlet?.code, day: dm(c.business_date) }));
-    } catch (e2) {
-      setErr(e2.message);
-      setBusy(false);
-    }
-  };
-  return (
-    <li className={`miss ${b?.is_repeat_offender ? 'miss-repeat' : ''}`}>
-      <div className="miss-main">
-        <div>
-          <strong><span className="muted">{outlet?.code}</span> {shortName(outlet?.name)}</strong>
-          {b?.is_repeat_offender && <span className="tag-offender">{t('repeat offender · {n} of {d} missed in {days} days', { n: b.misses_in_window, d: b.recent_deliveries || 0, days: b.repeat_window_days || 14 })}</span>}
-          <div className="muted small">
-            {c.status === 'missing'
-              ? <span className="late-text"><strong>{t('Missing')}</strong></span>
-              : <span>{t('Not keyed yet · missing after {day}', { day: dm(localDate(Date.parse(`${c.business_date}T12:00:00+08:00`) + lateDays * DAY)) })}</span>}
-            {' · '}{t('GRN for POs due {day}', { day: dayName(c.business_date) })}
-            {c.missing_refs?.length ? <> · {t('no GRN for')} <strong>{c.missing_refs.join(', ')}</strong></> : ''}
-            {' '}· {regionName(outlet?.region)}
-          </div>
-        </div>
-        <div className="miss-side small">
-          <div>{c.chase_count ? `${t('Reminded {n}×', { n: c.chase_count })}${c.last_chased_at ? ` · ${t('last {time}', { time: dmhm(c.last_chased_at) })}` : ''}` : t('Not reminded yet')}</div>
-          {c.escalated_at && <div className="late-text">{t('Escalated {time}', { time: hm(c.escalated_at) })}</div>}
-          {canExcuse && <button type="button" className="link-btn" onClick={() => setOpen((v) => !v)}>{t('Excuse')}</button>}
-        </div>
-      </div>
-      {open && (
-        <form className="inline-form" onSubmit={submit}>
-          <label className="field field-wide"><span>{t('Why is this excused?')}</span>
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('e.g. Codemax down / outlet closed for renovation')} maxLength={300} required />
-          </label>
-          <button type="submit" className="btn btn-primary" disabled={busy || !reason.trim()}>{t('Excuse')}</button>
-          {err && <div className="error small field-wide">{err}</div>}
-        </form>
-      )}
-    </li>
   );
 }
 
