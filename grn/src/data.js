@@ -14,9 +14,11 @@ function check({ data, error }) {
 
 export async function loadAll(userId) {
   const from = localDate(Date.now() - 31 * DAY); // up to a 31-day strip + 30-day stats
-  const [profile, outlets, rules, board, checks, chases] = await Promise.all([
+  const [profile, allOutlets, settings, rules, board, checks, chases] = await Promise.all([
     supabase.from('profiles').select('full_name,role,preferred_language').eq('user_id', userId).maybeSingle().then(check),
     supabase.from('outlets').select('outlet_id,code,name,region').order('code').then(check),
+    // outlets switched off for the GRN Chaser (is_active = false, e.g. franchises — supabase/017) are not shown
+    gc().from('outlet_settings').select('outlet_id,is_active').then(check),
     gc().from('rules').select('*').order('submission_type').then(check),
     gc().from('outlet_compliance').select('*').then(check),
     gc()
@@ -34,6 +36,8 @@ export async function loadAll(userId) {
       .limit(300)
       .then(check),
   ]);
+  const off = new Set(settings.filter((x) => x.is_active === false).map((x) => x.outlet_id));
+  const outlets = allOutlets.filter((o) => !off.has(o.outlet_id));
   return { profile, outlets, rules, board, checks, chases, loadedAt: Date.now() };
 }
 
