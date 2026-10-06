@@ -17,7 +17,7 @@ export async function loadAll(userId) {
   const [profile, allOutlets, settings, rules, board, checks, chases] = await Promise.all([
     supabase.from('profiles').select('full_name,role,preferred_language').eq('user_id', userId).maybeSingle().then(check),
     supabase.from('outlets').select('outlet_id,code,name,region').order('code').then(check),
-    // outlets switched off for the GRN Chaser (is_active = false, e.g. franchises — supabase/017) are not shown
+    // outlets switched off for the GRN Chaser (is_active = false: franchises — supabase/017, MFM kiosks — 018) are not shown
     gc().from('outlet_settings').select('outlet_id,is_active').then(check),
     gc().from('rules').select('*').order('submission_type').then(check),
     gc().from('outlet_compliance').select('*').then(check),
