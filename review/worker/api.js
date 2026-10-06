@@ -29,7 +29,7 @@ export async function whoAndWhere(request, env) {
   const user = await u.json();
   const [p, o] = await Promise.all([
     asUser(env, auth, `/rest/v1/profiles?select=full_name,role,preferred_language&user_id=eq.${encodeURIComponent(user.id)}`),
-    asUser(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region&order=code'),
+    asUser(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region&monitored=is.true&order=code'),
   ]);
   if (!p.ok || !o.ok) return json({ error: 'could not load your access' }, 502);
   const [profile] = await p.json();

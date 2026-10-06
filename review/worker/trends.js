@@ -40,11 +40,12 @@ export async function buildWeeklyTrends(env, now = Date.now(), { which = 'last' 
   let ai = new Map();
   const withComplaints = trends.filter((t) => t.top_complaint_driver);
   if (withComplaints.length) {
-    const outlets = await sbPublic(env).get(`outlets?select=outlet_id,code,name&outlet_id=in.(${withComplaints.map((t) => t.outlet_id).join(',')})`);
+    // monitored only: no AI fixes for franchises / MFM kiosks (6/10 — they're hidden from the dashboard anyway)
+    const outlets = await sbPublic(env).get(`outlets?select=outlet_id,code,name&monitored=is.true&outlet_id=in.(${withComplaints.map((t) => t.outlet_id).join(',')})`);
     const info = Object.fromEntries(outlets.map((o) => [o.outlet_id, o]));
     ai = await suggestFixes(
       env,
-      withComplaints.map((t) => ({
+      withComplaints.filter((t) => info[t.outlet_id]).map((t) => ({
         outlet_id: t.outlet_id,
         code: info[t.outlet_id]?.code,
         name: info[t.outlet_id]?.name,
