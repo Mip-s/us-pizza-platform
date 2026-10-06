@@ -200,7 +200,7 @@ export async function handleHod(request, env) {
 
   const [profRes, outletsRes] = await Promise.all([
     supabase(env, auth, `/rest/v1/profiles?select=role&user_id=eq.${encodeURIComponent(user.id)}`),
-    supabase(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region&order=code'),
+    supabase(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region&monitored=is.true&order=code'),
   ]);
   if (!profRes.ok || !outletsRes.ok) return json({ error: 'could not load from Supabase' }, 502);
   const [profile] = await profRes.json();
