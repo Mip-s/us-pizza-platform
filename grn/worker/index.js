@@ -3,8 +3,9 @@
 // Operations upload the Codemax Purchases Analysis General on the board (POST /api/import); every PO due needs a GRN
 // (Supabase grn_chaser.run_compliance). This Worker does the chasing:
 //
-//   cron */30 * * * *   re-check, remind outlet managers (their language), escalate repeat offenders
-//                       (area manager + HOD), remind ops to upload; every message logged in grn_chaser.chase_log
+//   after an upload     (POST /api/run) remind outlet managers (their language), escalate repeat offenders
+//                       (area manager + HOD), area manager summary; every message logged in grn_chaser.chase_log
+//   cron */30 * * * *   re-check only (board stays current) + remind ops to upload (11:00 / 16:00). No chasing.
 //
 // Web (mounted in the Operations hub at /grn, which forwards /grn/* here):
 //   GET  /api/health
@@ -14,6 +15,7 @@
 
 import { runChaser, remindUploads, sendSummaries } from './chase.js';
 import { handleImport, HttpError } from './import.js';
+import { sb } from './supabase.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -79,10 +81,12 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
+    // No chasing on the timer (6/10): outlets are only chased right after ops upload a report ("Upload and chase",
+    // POST /api/run). The timer just re-checks so a PO turns "missing" on the board by calendar days — no pushes.
     ctx.waitUntil(
-      runChaser(env)
-        .then((r) => console.log('chaser:', JSON.stringify(r)))
-        .catch((err) => console.error('chaser failed:', err.stack || err.message))
+      sb(env).rpc('run_compliance', {})
+        .then(() => console.log('re-check done'))
+        .catch((err) => console.error('re-check failed:', err.stack || err.message))
     );
     // operations: nothing uploaded today -> reminder (11:00, again 16:00 MYT)
     ctx.waitUntil(

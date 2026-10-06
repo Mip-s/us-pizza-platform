@@ -6,6 +6,8 @@ import { pushSender } from './push.js';
 import { decide, compose, pickLanguage, localDate, STALE_DAYS, buildSummary, fill, shortDate, decideUploadReminder, uploadReminderText } from './rules.js';
 
 const DAY = 24 * 3600 * 1000;
+// Pushes per chaser run (each is one request; Cloudflare Free allows 50 per run, ~15 go to Supabase)
+const MAX_PUSHES_PER_RUN = 25;
 
 // Cloudflare caps the requests one Worker run may make (50 on the free plan): everything is read up front, the
 // chase log is written in one insert and the checks in a few grouped updates — the only per-message requests are
@@ -59,28 +61,24 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
   const history = await missHistories(db, todo.filter((x) => x.act.escalate));
 
   const logRows = [];
+  const outbox = []; // { uid, level, check, msg, row } — sent after the checks are marked
   const patches = new Map(); // same change -> one PATCH for all those checks
   for (const { c, off, act } of todo) {
     const outlet = outletBy[c.outlet_id] || { name: 'Unknown outlet', code: '' };
-    const deliver = async (key, userIds, level) => {
+    // Queue the message — nothing is sent inside this loop (see "Send" below)
+    const deliver = (key, userIds, level) => {
       for (const uid of [...new Set(userIds)]) {
         const p = profileBy[uid];
         const lang = pickLanguage(p?.preferred_language, outletLang[c.outlet_id]);
         const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, late_days: ruleBy.grn?.match_after_days ?? 2 }, offender: off, history: key === 'escalation' ? history(c, off) : [] });
-        let devices = 0;
-        let error = null;
-        try {
-          devices = await send(env, uid, { ...msg, tag: `grn-${c.id}-${level}`, urgency: level === 'escalation' ? 'high' : 'normal' });
-        } catch (err) {
-          error = err.message;
-        }
-        logRows.push({
+        const row = {
           check_id: c.id, outlet_id: c.outlet_id, level, channel: 'push', recipient_user_id: uid,
           recipient_role: p?.role || null, language: lang, title: msg.title, body: msg.body,
-          delivered: devices > 0, error: error || (devices ? null : 'no device with alerts enabled'),
-        });
+          delivered: false, error: null,
+        };
+        logRows.push(row);
+        outbox.push({ uid, level, check: c, msg, row });
         result.messages += 1;
-        if (devices) result.delivered += 1;
       }
     };
 
@@ -91,7 +89,7 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
       // logged so ops see it under "Messages sent" and can add the login.
       const toOutlet = oms.filter((r) => r.outlet_id === c.outlet_id).map((r) => r.user_id);
       if (toOutlet.length) {
-        await deliver('chase', toOutlet, 'chase');
+        deliver('chase', toOutlet, 'chase');
       } else {
         const lang = pickLanguage(null, outletLang[c.outlet_id]);
         const msg = compose({ templates: tpl, typeLabels: lbl, key: 'chase', lang, outlet, check: { ...c, late_days: ruleBy.grn?.match_after_days ?? 2 }, offender: off });
@@ -105,7 +103,7 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
       result.chased += 1;
     }
     if (act.escalate) {
-      await deliver('escalation', [areaManager, ...ops.map((r) => r.user_id)].filter(Boolean), 'escalation');
+      deliver('escalation', [areaManager, ...ops.map((r) => r.user_id)].filter(Boolean), 'escalation');
       result.escalated += 1;
     }
 
@@ -115,8 +113,47 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
     const k = JSON.stringify(patch);
     patches.set(k, [...(patches.get(k) || []), c.id]);
   }
-  if (logRows.length) await db.insert('chase_log', logRows);
+  // 1) Mark the checks as chased / escalated BEFORE anything is sent. If the run dies half way (e.g. Cloudflare's
+  //    request cap), nobody gets the same chase again on the next upload. (6/10: the old order — send, log, then
+  //    mark — crashed on the log insert after ~50 requests and re-sent the same chases every 30 min, all night.)
   for (const [k, ids] of patches) await db.patch(`compliance_checks?id=in.(${ids.join(',')})`, JSON.parse(k));
+
+  // 2) Send: ONE push per person per level, however many outlets/dates it covers (an ops person used to get one push
+  //    per repeat offender — 30+ at once). Every message is still logged per check below.
+  const groups = new Map();
+  for (const m of outbox) {
+    const k = `${m.uid}|${m.level}`;
+    groups.set(k, [...(groups.get(k) || []), m]);
+  }
+  let pushes = 0;
+  for (const items of groups.values()) {
+    const [first] = items;
+    const more = items.length - 1;
+    const outlets = [...new Set(items.map((m) => outletBy[m.check.outlet_id]?.code).filter(Boolean))];
+    const msg = more
+      ? { title: first.msg.title, body: `${first.msg.body}\n+${more} more (${outlets.slice(1, 8).join(', ')}${outlets.length > 8 ? '…' : ''}) — see the GRN board` }
+      : first.msg;
+    let devices = 0;
+    let error = null;
+    if (pushes >= MAX_PUSHES_PER_RUN) {
+      error = 'not sent: push limit for one run reached';
+    } else {
+      pushes += 1;
+      try {
+        devices = await send(env, first.uid, { ...msg, tag: `grn-${first.level}-${localDate(now)}`, urgency: first.level === 'escalation' ? 'high' : 'normal' });
+      } catch (err) {
+        error = err.message;
+      }
+    }
+    for (const m of items) {
+      m.row.delivered = devices > 0;
+      m.row.error = error || (devices ? null : 'no device with alerts enabled');
+    }
+    if (devices) result.delivered += items.length;
+  }
+
+  // 3) Log every message (one insert)
+  if (logRows.length) await db.insert('chase_log', logRows);
   return result;
 }
 

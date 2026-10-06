@@ -103,3 +103,36 @@ test('a big upload day (60 outlets to remind) stays far below the request cap', 
   assert.equal(r.chased, 60);
   assert.ok(calls.length <= 25, `requests per run: ${calls.length}`); // fixed: ~13 reads + 1 insert + one PATCH per distinct change
 });
+
+test('6/10: checks are marked BEFORE any push, and each person gets ONE push per level however many outlets', async () => {
+  const calls = fakeSupabase();
+  const many = Array.from({ length: 40 }, (_, i) => ({ id: 500 + i, outlet_id: i % 2 ? 'o81' : 'o02', business_date: '2026-09-25', submission_type: 'grn',
+    due_at: '2026-09-25T23:59:59+08:00', status: 'missing', chase_count: 0, last_chased_at: null, escalated_at: null, uploads_seen: 2, missing_refs: [`PO-${i}`] }));
+  const realGet = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => (String(url).includes('compliance_checks?select=*')
+    ? (calls.push({ method: 'GET', u: String(url) }), new Response(JSON.stringify(many)))
+    : realGet(url, init));
+  const sent = [];
+  const send = async (_env, uid, msg) => {
+    // a push is a request too: by now every check must already be marked
+    assert.ok(calls.some((c) => c.method === 'PATCH'), 'checks marked before the first push');
+    sent.push({ uid, ...msg });
+    return 1;
+  };
+  const r = await runChaser(env, NOW, { send });
+  assert.equal(r.chased, 40);
+  // o02 is a repeat offender: 20 escalations to the AM + HOD -> one push each; 2 outlet managers -> one push each
+  assert.equal(sent.length, 4, `pushes: ${sent.map((s) => s.uid + ':' + s.title).join(' | ')}`);
+  assert.equal(sent.filter((s) => s.uid === 'u-hod').length, 1);
+  assert.match(sent.find((s) => s.uid === 'u-hod').body, /\+19 more/);
+  const logs = calls.filter((c) => c.method === 'POST' && c.u.includes('/chase_log')).flatMap((c) => c.body);
+  assert.equal(logs.length, 80, 'still one log row per message');
+  assert.ok(logs.every((l) => l.delivered), 'grouped rows share the delivery result');
+});
+
+test('6/10: the timer no longer chases', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
+  const scheduled = src.slice(src.indexOf('async scheduled('));
+  assert.ok(!scheduled.includes('runChaser('), 'scheduled() must not call runChaser');
+  assert.ok(scheduled.includes("rpc('run_compliance'"));
+});
