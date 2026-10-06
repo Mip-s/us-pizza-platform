@@ -22,7 +22,7 @@ export async function loadAll(userId) {
   const [profile, outlets, directory, types, assets, technicians, myTechId, open, closed] = await Promise.all([
     supabase.from('profiles').select('full_name,role').eq('user_id', userId).maybeSingle().then(check),
     // outlets this user works with (report form, filters)
-    supabase.from('outlets').select('outlet_id,code,name,region').order('code').then(check),
+    supabase.from('outlets').select('outlet_id,code,name,region').eq('monitored', true).order('code').then(check), // franchises / MFM left out (6/10)
     // every outlet's code + name, only for showing where a fault is (technicians have no outlet access)
     mt().rpc('outlet_directory').then(check),
     mt().from('asset_types').select('*').order('sort_order').then(check),
