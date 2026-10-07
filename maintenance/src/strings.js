@@ -1,6 +1,9 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  "Technicians are assigned automatically. Urgent faults go out at once; others queue for the next free technician.": "Juruteknik ditetapkan secara automatik. Kerosakan segera dihantar serta-merta; yang lain menunggu juruteknik seterusnya yang lapang.",
+  "In queue": "Dalam giliran",
+  "waiting for a free technician": "menunggu juruteknik yang lapang",
   "Every fault gets a technician automatically. Step in to reassign, or when no technician is available.": "Setiap kerosakan diberikan juruteknik secara automatik. Campur tangan untuk menukar juruteknik, atau apabila tiada juruteknik tersedia.",
   "Faults at your outlets: report them and confirm fixes.": "Kerosakan di cawangan anda: laporkan dan sahkan pembaikan.",
   "No technician": "Tiada juruteknik",
@@ -106,6 +109,9 @@ const ms = {
 };
 
 const zh = {
+  "Technicians are assigned automatically. Urgent faults go out at once; others queue for the next free technician.": "系统会自动指派技术员。紧急故障立即派出；其他故障排队等待下一位空闲的技术员。",
+  "In queue": "排队中",
+  "waiting for a free technician": "等待空闲技术员",
   "Every fault gets a technician automatically. Step in to reassign, or when no technician is available.": "每个故障都会自动指派技术员。需要更换技术员或没有可用技术员时再介入。",
   "Faults at your outlets: report them and confirm fixes.": "您分店的故障：报告故障并确认修复。",
   "No technician": "无技术员",
@@ -209,6 +215,9 @@ const zh = {
 };
 
 const my = {
+  "Technicians are assigned automatically. Urgent faults go out at once; others queue for the next free technician.": "နည်းပညာရှင်များကို အလိုအလျောက် တာဝန်ပေးသည်။ အရေးပေါ် ချို့ယွင်းချက်များကို ချက်ချင်း စေလွှတ်ပြီး ကျန်သည်တို့မှာ နောက်ထပ် အားလပ်သော နည်းပညာရှင်ကို တန်းစီစောင့်ရသည်။",
+  "In queue": "တန်းစီနေသည်",
+  "waiting for a free technician": "အားလပ်သော နည်းပညာရှင်ကို စောင့်နေသည်",
   "Every fault gets a technician automatically. Step in to reassign, or when no technician is available.": "ချို့ယွင်းချက်တိုင်းကို နည်းပညာရှင် အလိုအလျောက် တာဝန်ပေးသည်။ နည်းပညာရှင် ပြောင်းရန် သို့မဟုတ် အားလပ်သူ မရှိသည့်အခါ ဝင်ကိုင်ပါ။",
   "Faults at your outlets: report them and confirm fixes.": "သင့်ဆိုင်ခွဲများရှိ ချို့ယွင်းချက်များ- တိုင်ကြားရန်နှင့် ပြုပြင်ပြီးကြောင်း အတည်ပြုရန်။",
   "No technician": "နည်းပညာရှင် မရှိ",

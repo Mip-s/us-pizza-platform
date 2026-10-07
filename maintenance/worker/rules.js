@@ -4,7 +4,9 @@
 //   oven / fridge / freezer fault (urgent) -> chase the technician
 //                                          -> Central Kitchen: "stock at risk"
 //   everything else                        -> one "new job" push to the technician, no chasing
-//   no technician could be assigned        -> operations told once (they assign by hand)
+// Busy technicians (a job assigned / in progress): urgent faults still go to them; normal faults wait in the
+// queue and are picked up when a technician is free (maintenance_tracker.assign_waiting, every run).
+//   no technician covers the outlet at all -> operations told once (they assign by hand)
 //
 // Chasing the technician (urgent faults with a technician assigned, not on hold):
 //   - as soon as they're assigned (or re-assigned to someone else): first push
@@ -19,12 +21,14 @@ export const LANGS = ['en', 'ms', 'zh', 'my'];
 
 export function decide(fault, type, now = Date.now()) {
   const none = { chaseTech: false, notifyCk: false, notifyOps: false, kind: null };
-  if (Date.parse(fault.reported_at) < now - STALE_DAYS * 24 * 60 * MIN) return none;
+  // stale = reported (or, for a queued fault, assigned) more than STALE_DAYS ago
+  if (Date.parse(fault.assigned_at || fault.reported_at) < now - STALE_DAYS * 24 * 60 * MIN) return none;
   const urgent = fault.urgency === 'urgent';
   const open = !['fixed', 'resolved', 'cancelled'].includes(fault.status);
   const notifyCk = urgent && open && Boolean(type?.notify_supply_chain) && !fault.notified_supply_chain_at;
-  // nobody could be auto-assigned (no available technician covers the outlet): tell ops once
-  const notifyOps = !fault.technician_id && ['reported', 'approved'].includes(fault.status) && !fault.last_chased_at;
+  // no technician covers the outlet at all (fault.uncovered, from maintenance_tracker.uncovered_faults): tell ops once.
+  // Faults merely queued for a busy technician don't need ops.
+  const notifyOps = Boolean(fault.uncovered) && !fault.technician_id && ['reported', 'approved'].includes(fault.status) && !fault.last_chased_at;
 
   let chaseTech = false;
   let kind = null;

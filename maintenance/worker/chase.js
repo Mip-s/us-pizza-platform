@@ -12,17 +12,18 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const since = new Date(now - STALE_DAYS * 24 * 3600 * 1000).toISOString();
   // a technician may have become available since the fault was reported
   const reassigned = await db.rpc('assign_waiting', {});
+  const uncovered = new Set(await db.rpc('uncovered_faults', {})); // waiting faults no technician covers
   const [faults, types] = await Promise.all([
     db.get(
       'faults?select=id,fault_no,outlet_id,asset_id,asset_type,description,urgency,status,reported_at,sla_due_at,technician_id,assigned_at,' +
         'last_chased_at,chase_count,notified_supply_chain_at' +
-        `&status=in.(reported,approved,assigned,in_progress,on_hold)&reported_at=gte.${encodeURIComponent(since)}`
+        `&status=in.(reported,approved,assigned,in_progress,on_hold)&or=(reported_at.gte.${encodeURIComponent(since)},assigned_at.gte.${encodeURIComponent(since)})`
     ),
     db.get('asset_types?select=asset_type,label,notify_supply_chain'),
   ]);
   const result = { open: faults.length, auto_assigned: reassigned || 0, tech_pushes: 0, ck_notices: 0, ops_notices: 0, delivered: 0 };
   const typeBy = Object.fromEntries(types.map((t) => [t.asset_type, t]));
-  const todo = faults.map((f) => ({ f, act: decide(f, typeBy[f.asset_type], now) })).filter((x) => x.act.chaseTech || x.act.notifyCk || x.act.notifyOps);
+  const todo = faults.map((f) => ({ f, act: decide({ ...f, uncovered: uncovered.has(f.id) }, typeBy[f.asset_type], now) })).filter((x) => x.act.chaseTech || x.act.notifyCk || x.act.notifyOps);
   if (!todo.length) return result;
 
   const ids = (xs) => [...new Set(xs.filter(Boolean))].join(',');

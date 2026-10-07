@@ -16,7 +16,7 @@ const IN_HUB = window.location.pathname.startsWith('/maintenance');
 const hubHome = IN_HUB ? '/' : HUB_URL;
 
 const INTRO = {
-  operations_team: 'Every fault gets a technician automatically. Step in to reassign, or when no technician is available.',
+  operations_team: 'Technicians are assigned automatically. Urgent faults go out at once; others queue for the next free technician.',
   area_manager: 'Faults at your outlets: report them and confirm fixes.',
   outlet_manager: 'Report broken equipment and confirm when it has been fixed.',
   technician: 'Your repair jobs. Set your ETA, check in when you arrive, and mark the job fixed.',
@@ -198,7 +198,7 @@ export default function App() {
         { label: t('Overdue'), value: overdueCount, sub: t('past fix-by time'), alert: overdueCount > 0 },
         canReport
           ? { label: t('To confirm'), value: toConfirm, sub: t('technician says fixed'), alert: toConfirm > 0 }
-          : { label: t('No technician'), value: noTech, sub: t('assign one by hand'), alert: noTech > 0 },
+          : { label: t('In queue'), value: noTech, sub: t('waiting for a free technician'), alert: false },
       ];
 
   return (

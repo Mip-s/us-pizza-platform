@@ -18,11 +18,17 @@ test('normal faults: one "new job" push to the technician, no chasing, no Centra
   assert.equal(decide(f({ ...n, status: 'in_progress' }), fridge, at('2026-09-30T10:05:00+08:00')).chaseTech, false);
 });
 
-test('no technician could be assigned: ops told once', () => {
-  assert.equal(decide(f(), fridge, at('2026-09-30T10:01:00+08:00')).notifyOps, true);
-  assert.equal(decide(f({ urgency: 'normal' }), printer, at('2026-09-30T10:01:00+08:00')).notifyOps, true);
-  assert.equal(decide(f({ last_chased_at: '2026-09-30T10:01:00+08:00' }), fridge, at('2026-09-30T10:40:00+08:00')).notifyOps, false);
+test('no technician covers the outlet: ops told once; just queued (technician busy): ops not told', () => {
+  assert.equal(decide(f({ uncovered: true }), fridge, at('2026-09-30T10:01:00+08:00')).notifyOps, true);
+  assert.equal(decide(f({ uncovered: true, urgency: 'normal' }), printer, at('2026-09-30T10:01:00+08:00')).notifyOps, true);
+  assert.equal(decide(f({ urgency: 'normal' }), printer, at('2026-09-30T10:01:00+08:00')).notifyOps, false);
+  assert.equal(decide(f({ uncovered: true, last_chased_at: '2026-09-30T10:01:00+08:00' }), fridge, at('2026-09-30T10:40:00+08:00')).notifyOps, false);
   assert.equal(decide(f({ status: 'assigned', technician_id: 't1', assigned_at: '2026-09-30T10:00:00+08:00' }), fridge, at('2026-09-30T10:01:00+08:00')).notifyOps, false);
+});
+
+test('queued normal fault assigned days later still gets its "new job" push', () => {
+  const q = { urgency: 'normal', status: 'assigned', technician_id: 't1', reported_at: '2026-09-25T10:00:00+08:00', assigned_at: '2026-09-30T09:00:00+08:00', sla_due_at: null };
+  assert.equal(decide(f(q), printer, at('2026-09-30T09:05:00+08:00')).kind, 'job');
 });
 
 test('assigned after ops were told: technician chase starts fresh', () => {
