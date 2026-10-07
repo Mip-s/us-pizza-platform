@@ -1,4 +1,5 @@
-// The maintenance chaser: runs every 5 minutes (cron). Decides per urgent open fault (worker/rules.js), pushes,
+// The maintenance chaser: runs every 5 minutes (cron). First retries auto-assign for faults nobody could take,
+// then decides per open fault (worker/rules.js), pushes,
 // and records what it did on the fault (last_chased_at / chase_count / notified_supply_chain_at) and in its history.
 
 import { sb, sbPublic } from './supabase.js';
@@ -9,25 +10,28 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const db = sb(env);
   const pub = sbPublic(env);
   const since = new Date(now - STALE_DAYS * 24 * 3600 * 1000).toISOString();
+  // a technician may have become available since the fault was reported
+  const reassigned = await db.rpc('assign_waiting', {});
   const [faults, types] = await Promise.all([
     db.get(
       'faults?select=id,fault_no,outlet_id,asset_id,asset_type,description,urgency,status,reported_at,sla_due_at,technician_id,assigned_at,' +
         'last_chased_at,chase_count,notified_supply_chain_at' +
-        `&urgency=eq.urgent&status=in.(reported,approved,assigned,in_progress,on_hold)&reported_at=gte.${encodeURIComponent(since)}`
+        `&status=in.(reported,approved,assigned,in_progress,on_hold)&reported_at=gte.${encodeURIComponent(since)}`
     ),
     db.get('asset_types?select=asset_type,label,notify_supply_chain'),
   ]);
-  const result = { urgent_open: faults.length, tech_pushes: 0, ck_notices: 0, delivered: 0 };
+  const result = { open: faults.length, auto_assigned: reassigned || 0, tech_pushes: 0, ck_notices: 0, ops_notices: 0, delivered: 0 };
   const typeBy = Object.fromEntries(types.map((t) => [t.asset_type, t]));
-  const todo = faults.map((f) => ({ f, act: decide(f, typeBy[f.asset_type], now) })).filter((x) => x.act.chaseTech || x.act.notifyCk);
+  const todo = faults.map((f) => ({ f, act: decide(f, typeBy[f.asset_type], now) })).filter((x) => x.act.chaseTech || x.act.notifyCk || x.act.notifyOps);
   if (!todo.length) return result;
 
   const ids = (xs) => [...new Set(xs.filter(Boolean))].join(',');
-  const [outlets, assets, techs, ckUsers] = await Promise.all([
+  const [outlets, assets, techs, ckUsers, opsUsers] = await Promise.all([
     pub.get(`outlets?select=outlet_id,code,name&outlet_id=in.(${ids(todo.map((x) => x.f.outlet_id))})`),
     ids(todo.map((x) => x.f.asset_id)) ? db.get(`assets?select=id,label&id=in.(${ids(todo.map((x) => x.f.asset_id))})`) : [],
     ids(todo.map((x) => x.f.technician_id)) ? db.get(`technician_pool?select=id,name,user_id&id=in.(${ids(todo.map((x) => x.f.technician_id))})`) : [],
     todo.some((x) => x.act.notifyCk) ? pub.get('profiles?select=user_id,full_name,preferred_language&role=eq.central_kitchen') : [],
+    todo.some((x) => x.act.notifyOps) ? pub.get('profiles?select=user_id,full_name,preferred_language&role=eq.operations_team') : [],
   ]);
   const techUsers = techs.map((t) => t.user_id).filter(Boolean);
   const techProfiles = techUsers.length ? await pub.get(`profiles?select=user_id,preferred_language&user_id=in.(${techUsers.join(',')})`) : [];
@@ -47,7 +51,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       let devices = 0;
       if (tech?.user_id) {
         const msg = compose(act.kind, langBy[tech.user_id], ctx);
-        devices = await send(env, tech.user_id, { ...msg, tag: `mt-${f.id}`, urgency: 'high', url });
+        devices = await send(env, tech.user_id, { ...msg, tag: `mt-${f.id}`, urgency: f.urgency === 'urgent' ? 'high' : 'normal', url });
       }
       Object.assign(patch, { last_chased_at: new Date(now).toISOString(), chase_count: (f.chase_count || 0) + 1 });
       events.push({
@@ -70,6 +74,21 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
         data: { to: 'central_kitchen', people: ckUsers.length, reached, ...(ckUsers.length ? {} : { error: 'no Central Kitchen login' }) },
       });
       result.ck_notices += 1;
+      result.delivered += reached;
+    }
+
+    if (act.notifyOps) {
+      let reached = 0;
+      for (const u of opsUsers) {
+        const msg = compose('no_tech', u.preferred_language, ctx);
+        reached += (await send(env, u.user_id, { ...msg, tag: `mt-ops-${f.id}`, urgency: f.urgency === 'urgent' ? 'high' : 'normal', url })) ? 1 : 0;
+      }
+      patch.last_chased_at = new Date(now).toISOString(); // marks "ops told"; a later assignment starts the technician chase fresh
+      events.push({
+        fault_id: f.id, event_type: 'notified', note: null, actor_name: 'Maintenance chaser',
+        data: { to: 'operations', kind: 'no_technician', people: opsUsers.length, reached, ...(opsUsers.length ? {} : { error: 'no operations login' }) },
+      });
+      result.ops_notices += 1;
       result.delivered += reached;
     }
 

@@ -1,6 +1,15 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  "Every fault gets a technician automatically. Step in to reassign, or when no technician is available.": "Setiap kerosakan diberikan juruteknik secara automatik. Campur tangan untuk menukar juruteknik, atau apabila tiada juruteknik tersedia.",
+  "Faults at your outlets: report them and confirm fixes.": "Kerosakan di cawangan anda: laporkan dan sahkan pembaikan.",
+  "No technician": "Tiada juruteknik",
+  "assign one by hand": "tetapkan secara manual",
+  "Fault #{no} reported. A technician is being sent automatically.": "Kerosakan #{no} dilaporkan. Juruteknik sedang dihantar secara automatik.",
+  "Waiting for a technician": "Menunggu juruteknik",
+  "Operations told: no technician available": "Pasukan operasi dimaklumkan: tiada juruteknik tersedia",
+  "no operations login": "tiada log masuk pasukan operasi",
+  "automatic": "automatik",
   "Technician alerted": "Juruteknik dimaklumkan",
   "Technician reminded — past the fix-by time": "Juruteknik diingatkan — melepasi masa siap",
   "Technician reminded — not arrived yet": "Juruteknik diingatkan — belum tiba",
@@ -97,6 +106,15 @@ const ms = {
 };
 
 const zh = {
+  "Every fault gets a technician automatically. Step in to reassign, or when no technician is available.": "每个故障都会自动指派技术员。需要更换技术员或没有可用技术员时再介入。",
+  "Faults at your outlets: report them and confirm fixes.": "您分店的故障：报告故障并确认修复。",
+  "No technician": "无技术员",
+  "assign one by hand": "请手动指派",
+  "Fault #{no} reported. A technician is being sent automatically.": "故障 #{no} 已报告。系统正在自动派遣技术员。",
+  "Waiting for a technician": "等待技术员",
+  "Operations told: no technician available": "已通知运营团队：无可用技术员",
+  "no operations login": "没有运营团队登录账号",
+  "automatic": "自动",
   "Technician alerted": "已通知技术员",
   "Technician reminded — past the fix-by time": "已提醒技术员 — 已过修复期限",
   "Technician reminded — not arrived yet": "已提醒技术员 — 尚未到达",
@@ -191,6 +209,15 @@ const zh = {
 };
 
 const my = {
+  "Every fault gets a technician automatically. Step in to reassign, or when no technician is available.": "ချို့ယွင်းချက်တိုင်းကို နည်းပညာရှင် အလိုအလျောက် တာဝန်ပေးသည်။ နည်းပညာရှင် ပြောင်းရန် သို့မဟုတ် အားလပ်သူ မရှိသည့်အခါ ဝင်ကိုင်ပါ။",
+  "Faults at your outlets: report them and confirm fixes.": "သင့်ဆိုင်ခွဲများရှိ ချို့ယွင်းချက်များ- တိုင်ကြားရန်နှင့် ပြုပြင်ပြီးကြောင်း အတည်ပြုရန်။",
+  "No technician": "နည်းပညာရှင် မရှိ",
+  "assign one by hand": "ကိုယ်တိုင် တာဝန်ပေးပါ",
+  "Fault #{no} reported. A technician is being sent automatically.": "ချို့ယွင်းချက် #{no} ကို တိုင်ကြားပြီးပါပြီ။ နည်းပညာရှင်ကို အလိုအလျောက် စေလွှတ်နေပါသည်။",
+  "Waiting for a technician": "နည်းပညာရှင် စောင့်နေသည်",
+  "Operations told: no technician available": "လုပ်ငန်းအဖွဲ့ကို အသိပေးပြီး- အားလပ်သော နည်းပညာရှင် မရှိ",
+  "no operations login": "လုပ်ငန်းအဖွဲ့ အကောင့် မရှိ",
+  "automatic": "အလိုအလျောက်",
   "Technician alerted": "ကျွမ်းကျင်သူကို အကြောင်းကြားပြီး",
   "Technician reminded — past the fix-by time": "ကျွမ်းကျင်သူကို သတိပေးပြီး — ပြင်ရမည့်အချိန် ကျော်ပြီ",
   "Technician reminded — not arrived yet": "ကျွမ်းကျင်သူကို သတိပေးပြီး — မရောက်သေး",

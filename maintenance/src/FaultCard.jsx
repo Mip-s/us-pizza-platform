@@ -85,7 +85,7 @@ function useRunner(f, onChanged, done) {
   return { busy, err, run };
 }
 
-// ---------- operations team: approve, assign, urgency, cancel (does not do the repair) ----------
+// ---------- operations team: reassign, urgency, cancel (does not do the repair; assignment is automatic) ----------
 function OpsActions({ fault: f, type, technicians, onChanged }) {
   const [mode, setMode] = useState(null); // 'assign' | 'fixed' | 'cancel' | 'reopen'
   const { busy, err, run } = useRunner(f, onChanged, () => setMode(null));
@@ -97,12 +97,9 @@ function OpsActions({ fault: f, type, technicians, onChanged }) {
     <div className="actions">
       <div className="actions-title">{t('Operations')}</div>
       <div className="buttons">
-        {s === 'reported' && (
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run({ status: 'approved' })}>{t('Approve repair')}</button>
-        )}
         {canAssign && (
-          <button type="button" className={`btn ${s === 'approved' ? 'btn-primary' : ''}`} disabled={busy} onClick={() => toggle('assign')}>
-            {f.technician_id ? t('Change technician') : s === 'reported' ? t('Approve + assign technician') : t('Assign technician')}
+          <button type="button" className={`btn ${f.technician_id ? '' : 'btn-primary'}`} disabled={busy} onClick={() => toggle('assign')}>
+            {f.technician_id ? t('Change technician') : t('Assign technician')}
           </button>
         )}
         {s === 'fixed' && (
@@ -187,12 +184,11 @@ function TechnicianActions({ fault: f, onChanged }) {
   );
 }
 
-// ---------- outlet / area manager: confirm the fix, area manager approves normal faults ----------
+// ---------- outlet / area manager: confirm the fix (the only human step) ----------
 function ManagerActions({ fault: f, role, onChanged }) {
   const [reopening, setReopening] = useState(false);
   const { busy, err, run } = useRunner(f, onChanged, () => setReopening(false));
-  const canApprove = role === 'area_manager' && f.status === 'reported' && f.urgency === 'normal';
-  if (f.status !== 'fixed' && !canApprove) return null;
+  if (f.status !== 'fixed') return null;
 
   return (
     <div className={`actions ${f.status === 'fixed' ? 'actions-confirm' : ''}`}>
@@ -207,15 +203,6 @@ function ManagerActions({ fault: f, role, onChanged }) {
             <TextForm label={t("What's still wrong?")} placeholder={t('e.g. Still not cooling below 8°C')} submitLabel={t('Send back to technician')} busy={busy}
               onSubmit={(text) => run({ status: 'assigned' }, `Reopened: ${text}`)} />
           )}
-        </>
-      )}
-      {canApprove && (
-        <>
-          <div className="actions-title">{t('Area manager')}</div>
-          <div className="buttons">
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run({ status: 'approved' })}>{t('Approve repair')}</button>
-          </div>
-          <p className="muted small">{t('Operations will assign a technician.')}</p>
         </>
       )}
       {err && <div className="error small">{err}</div>}
@@ -329,7 +316,7 @@ const EVENT_TEXT = {
   urgency_changed: (e) => t('Urgency changed to {to}', { to: e.data?.to === 'urgent' ? t('Urgent') : e.data?.to === 'normal' ? t('Normal') : e.data?.to }),
   assigned: (e) =>
     e.data?.eta_only ? `${t('ETA')} ${when(e.data.eta)}` :
-    e.data?.to ? `${t('Assigned to {name}', { name: e.data.technician || t('technician') })}${e.data.eta ? ` · ${t('ETA')} ${when(e.data.eta)}` : ''}` : t('Technician removed'),
+    e.data?.to ? `${t('Assigned to {name}', { name: e.data.technician || t('technician') })}${e.data.auto ? ` · ${t('automatic')}` : ''}${e.data.eta ? ` · ${t('ETA')} ${when(e.data.eta)}` : ''}` : t('Technician removed'),
   note: () => t('Note'),
   escalated: (e) => (e.data?.to ? t('Escalated to {to}', { to: e.data.to }) : t('Escalated')),
   // the chaser (worker/chase.js): technician pushes and the Central Kitchen notice
@@ -337,9 +324,10 @@ const EVENT_TEXT = {
     const d = e.data || {};
     const miss = d.error ? ` · ${t(d.error)}` : d.reached === 0 ? ` · ${t('no phone with alerts on')}` : '';
     if (d.to === 'technician') {
-      const what = d.kind === 'assigned' ? t('Technician alerted') : d.kind === 'overdue' ? t('Technician reminded — past the fix-by time') : t('Technician reminded — not arrived yet');
+      const what = d.kind === 'assigned' || d.kind === 'job' ? t('Technician alerted') : d.kind === 'overdue' ? t('Technician reminded — past the fix-by time') : t('Technician reminded — not arrived yet');
       return `${what}${d.technician ? ` (${d.technician})` : ''}${miss}`;
     }
+    if (d.to === 'operations') return `${t('Operations told: no technician available')}${miss}`;
     if (d.to === 'central_kitchen') return `${t('Central Kitchen told: stock at risk')}${miss}`;
     return d.to ? t('Notified {to}', { to: d.to }) : t('Notified');
   },

@@ -10,8 +10,8 @@ export const ROLE = {
 };
 
 export const STATUS = {
-  reported: { label: 'Awaiting approval', cls: 'status-reported' },
-  approved: { label: 'Approved · needs technician', cls: 'status-approved' },
+  reported: { label: 'Waiting for a technician', cls: 'status-reported' }, // no technician could be auto-assigned
+  approved: { label: 'Waiting for a technician', cls: 'status-approved' }, // legacy (approval step removed 7/10)
   assigned: { label: 'Technician assigned', cls: 'status-assigned' },
   in_progress: { label: 'Being fixed', cls: 'status-progress' },
   on_hold: { label: 'On hold', cls: 'status-hold' },

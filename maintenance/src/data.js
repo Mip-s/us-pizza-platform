@@ -1,8 +1,9 @@
 // All reads / writes for the dashboard. Supabase row-level security + the fault_a_guard trigger do the
 // access control (the page only hides buttons people can't use):
-//   operations_team : every outlet; approve, assign, urgency, cancel, technicians. Does not report faults.
+//   operations_team : every outlet; reassign, urgency, cancel, technicians. Does not report faults.
+//                     (No approval step: the database auto-assigns a technician when a fault is reported.)
 //   outlet_manager  : own outlet(s); report, notes, confirm a fix / reopen
-//   area_manager    : their outlets; same + approve normal-priority faults
+//   area_manager    : their outlets; same as outlet manager
 //   technician      : only faults assigned to them; ETA, arrived, on hold, fixed (notes + cost), notes, own availability
 //   central_kitchen : read-only — oven / fridge / freezer faults at every outlet (stock at risk); gets the CK notice
 import { supabase, mt } from './supabase.js';

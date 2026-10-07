@@ -1,8 +1,10 @@
 // Maintenance chaser — the rules, as pure functions (tested in test/rules.test.mjs).
-// Only the flow agreed with ops (30/9):
+// No approval step (7/10): the database assigns a technician as soon as a fault is reported
+// (maintenance_tracker.pick_technician); the only human step is the outlet confirming the fix.
 //   oven / fridge / freezer fault (urgent) -> chase the technician
 //                                          -> Central Kitchen: "stock at risk"
-//   everything else                        -> normal queue: no pushes
+//   everything else                        -> one "new job" push to the technician, no chasing
+//   no technician could be assigned        -> operations told once (they assign by hand)
 //
 // Chasing the technician (urgent faults with a technician assigned, not on hold):
 //   - as soon as they're assigned (or re-assigned to someone else): first push
@@ -16,11 +18,13 @@ const MIN = 60 * 1000;
 export const LANGS = ['en', 'ms', 'zh', 'my'];
 
 export function decide(fault, type, now = Date.now()) {
-  const none = { chaseTech: false, notifyCk: false, kind: null };
-  if (fault.urgency !== 'urgent') return none;
+  const none = { chaseTech: false, notifyCk: false, notifyOps: false, kind: null };
   if (Date.parse(fault.reported_at) < now - STALE_DAYS * 24 * 60 * MIN) return none;
+  const urgent = fault.urgency === 'urgent';
   const open = !['fixed', 'resolved', 'cancelled'].includes(fault.status);
-  const notifyCk = open && Boolean(type?.notify_supply_chain) && !fault.notified_supply_chain_at;
+  const notifyCk = urgent && open && Boolean(type?.notify_supply_chain) && !fault.notified_supply_chain_at;
+  // nobody could be auto-assigned (no available technician covers the outlet): tell ops once
+  const notifyOps = !fault.technician_id && ['reported', 'approved'].includes(fault.status) && !fault.last_chased_at;
 
   let chaseTech = false;
   let kind = null;
@@ -28,7 +32,13 @@ export function decide(fault, type, now = Date.now()) {
     // a (re-)assignment after the last chase starts over with a first push to the new technician
     const last = fault.last_chased_at && (!fault.assigned_at || Date.parse(fault.last_chased_at) >= Date.parse(fault.assigned_at)) ? Date.parse(fault.last_chased_at) : null;
     const gapOk = last === null || now - last >= CHASE_EVERY_MIN * MIN - MIN;
-    if (fault.status === 'assigned') {
+    if (!urgent) {
+      // normal priority: just tell them about the job once
+      if (fault.status === 'assigned' && last === null) {
+        chaseTech = true;
+        kind = 'job';
+      }
+    } else if (fault.status === 'assigned') {
       chaseTech = gapOk;
       kind = last === null ? 'assigned' : 'not_arrived';
     } else if (fault.sla_due_at && now > Date.parse(fault.sla_due_at)) {
@@ -36,11 +46,23 @@ export function decide(fault, type, now = Date.now()) {
       kind = 'overdue';
     }
   }
-  return { chaseTech, notifyCk, kind: chaseTech ? kind : null };
+  return { chaseTech, notifyCk, notifyOps, kind: chaseTech ? kind : null };
 }
 
 // Message text per language. vars: no, asset, code, outlet, desc, due (d/m hh:mm)
 const T = {
+  job: {
+    en: ['New repair #{no}: {asset} at {code} {outlet}', '{desc}. Normal priority, no fix-by time. Tap "I\'ve arrived" when you get there.'],
+    ms: ['Pembaikan baharu #{no}: {asset} di {code} {outlet}', '{desc}. Keutamaan biasa, tiada masa siap. Tekan "Saya sudah sampai" apabila tiba.'],
+    zh: ['新维修 #{no}：{code} {outlet} 的{asset}', '{desc}。普通优先级，无截止时间。到达后请点“我已到达”。'],
+    my: ['ပြုပြင်ရန် အသစ် #{no}: {code} {outlet} ရှိ {asset}', '{desc}။ ပုံမှန် ဦးစားပေး၊ ပြီးရမည့်အချိန် မရှိပါ။ ရောက်လျှင် "ရောက်ပြီ" ကို နှိပ်ပါ။'],
+  },
+  no_tech: {
+    en: ['No technician for fault #{no}: {asset} at {code} {outlet}', '{desc}. No available technician covers this outlet. Assign one on the Maintenance board.'],
+    ms: ['Tiada juruteknik untuk kerosakan #{no}: {asset} di {code} {outlet}', '{desc}. Tiada juruteknik tersedia untuk outlet ini. Tetapkan seorang di papan Penyelenggaraan.'],
+    zh: ['故障 #{no} 无技术员：{code} {outlet} 的{asset}', '{desc}。没有可用的技术员负责此分店。请在维修看板上指派一名。'],
+    my: ['ချို့ယွင်းချက် #{no} အတွက် နည်းပညာရှင် မရှိပါ: {code} {outlet} ရှိ {asset}', '{desc}။ ဤဆိုင်ခွဲအတွက် အားလပ်သော နည်းပညာရှင် မရှိပါ။ Maintenance ဘုတ်တွင် တစ်ဦး တာဝန်ပေးပါ။'],
+  },
   assigned: {
     en: ['Urgent repair #{no}: {asset} at {code} {outlet}', '{desc}. Fix by {due}. Tap "I\'ve arrived" when you get there.'],
     ms: ['Pembaikan segera #{no}: {asset} di {code} {outlet}', '{desc}. Siapkan sebelum {due}. Tekan "Saya sudah sampai" apabila tiba.'],

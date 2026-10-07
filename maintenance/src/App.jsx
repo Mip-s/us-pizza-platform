@@ -16,8 +16,8 @@ const IN_HUB = window.location.pathname.startsWith('/maintenance');
 const hubHome = IN_HUB ? '/' : HUB_URL;
 
 const INTRO = {
-  operations_team: 'Approve repairs, send the right technician, and keep every fault on the clock.',
-  area_manager: 'Faults at your outlets: report, approve normal repairs, and confirm fixes.',
+  operations_team: 'Every fault gets a technician automatically. Step in to reassign, or when no technician is available.',
+  area_manager: 'Faults at your outlets: report them and confirm fixes.',
   outlet_manager: 'Report broken equipment and confirm when it has been fixed.',
   technician: 'Your repair jobs. Set your ETA, check in when you arrive, and mark the job fixed.',
   central_kitchen: 'Oven, fridge and freezer breakdowns at every outlet — stock at risk. You get an alert as soon as one is reported.',
@@ -27,8 +27,8 @@ const INTRO = {
 function priorityFor(role, techId) {
   const needsMe = (f) =>
     role === 'technician' ? f.technician_id === techId && f.status !== 'fixed' :
-    REPORTER_ROLES.includes(role) ? f.status === 'fixed' || (role === 'area_manager' && f.status === 'reported' && f.urgency === 'normal') :
-    ['reported', 'approved'].includes(f.status);
+    REPORTER_ROLES.includes(role) ? f.status === 'fixed' :
+    ['reported', 'approved'].includes(f.status); // ops: only faults no technician could be auto-assigned to
   return (a, b) =>
     Number(needsMe(b)) - Number(needsMe(a)) ||
     (a.urgency === 'urgent' ? 0 : 1) - (b.urgency === 'urgent' ? 0 : 1) ||
@@ -145,7 +145,7 @@ export default function App() {
   const urgentCount = active.filter((x) => x.urgency === 'urgent').length;
   const overdueCount = active.filter((x) => hoursUntil(x.sla_due_at, now) < 0).length;
   const toConfirm = scopedOpen.filter((x) => x.status === 'fixed').length;
-  const awaiting = scopedOpen.filter((x) => x.status === 'reported' && (role !== 'area_manager' || x.urgency === 'normal')).length;
+  const noTech = scopedOpen.filter((x) => ['reported', 'approved'].includes(x.status)).length;
 
   // ---------- not signed in / no access ----------
   if (session === undefined) return <div className="boot" />;
@@ -198,7 +198,7 @@ export default function App() {
         { label: t('Overdue'), value: overdueCount, sub: t('past fix-by time'), alert: overdueCount > 0 },
         canReport
           ? { label: t('To confirm'), value: toConfirm, sub: t('technician says fixed'), alert: toConfirm > 0 }
-          : { label: t('Awaiting approval'), value: awaiting, sub: t('need your OK'), alert: false },
+          : { label: t('No technician'), value: noTech, sub: t('assign one by hand'), alert: noTech > 0 },
       ];
 
   return (
@@ -322,7 +322,7 @@ export default function App() {
                 onCancel={() => setReporting(false)}
                 onDone={async (no) => {
                   setReporting(false);
-                  setFlash(t('Fault #{no} reported. Operations will approve it and send a technician.', { no }));
+                  setFlash(t('Fault #{no} reported. A technician is being sent automatically.', { no }));
                   await load();
                 }}
               />
@@ -355,7 +355,7 @@ export default function App() {
             <select value={f.status} onChange={set('status')} aria-label={t('Stage')}>
               <option value="">{t('Any stage')}</option>
               <option value="overdue">{t('Overdue')}</option>
-              {(isTech ? ['assigned', 'in_progress', 'on_hold', 'fixed'] : ['reported', 'approved', 'assigned', 'in_progress', 'on_hold', 'fixed']).map((s) => (
+              {(isTech ? ['assigned', 'in_progress', 'on_hold', 'fixed'] : ['reported', 'assigned', 'in_progress', 'on_hold', 'fixed']).map((s) => (
                 <option key={s} value={s}>{t(STATUS[s].label)}</option>
               ))}
             </select>
