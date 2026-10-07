@@ -10,6 +10,13 @@ const FIX = {
 }; // same text as SUGGESTED_FIX in worker/rules.js (the fallback when there is no AI fix)
 
 const ms = {
+  "Hide": "Sembunyi",
+  "Show": "Tunjuk",
+  "{title} pages": "Halaman {title}",
+  "{from}–{to} of {n}": "{from}–{to} daripada {n}",
+  "Page {p} of {n}": "Halaman {p} / {n}",
+  "← Prev": "← Sebelum",
+  "Next →": "Seterusnya →",
   'Language': 'Bahasa',
   'Language for screens and the messages you receive': 'Bahasa untuk skrin dan mesej yang anda terima',
   'Food quality': 'Kualiti makanan', Service: 'Layanan', Delivery: 'Penghantaran', Price: 'Harga', Cleanliness: 'Kebersihan', Other: 'Lain-lain',
@@ -64,6 +71,13 @@ const ms = {
 };
 
 const zh = {
+  "Hide": "收起",
+  "Show": "展开",
+  "{title} pages": "{title} · 分页",
+  "{from}–{to} of {n}": "第 {from}–{to} 项，共 {n} 项",
+  "Page {p} of {n}": "第 {p} / {n} 页",
+  "← Prev": "← 上一页",
+  "Next →": "下一页 →",
   'Language': '语言',
   'Language for screens and the messages you receive': '界面及所收消息的语言',
   'Food quality': '食物质量', Service: '服务', Delivery: '外送', Price: '价格', Cleanliness: '清洁', Other: '其他',
@@ -118,6 +132,13 @@ const zh = {
 };
 
 const my = {
+  "Hide": "ဖျောက်ရန်",
+  "Show": "ပြရန်",
+  "{title} pages": "{title} စာမျက်နှာများ",
+  "{from}–{to} of {n}": "{n} ခုအနက် {from}–{to}",
+  "Page {p} of {n}": "စာမျက်နှာ {p} / {n}",
+  "← Prev": "← ယခင်",
+  "Next →": "နောက်သို့ →",
   'Language': 'ဘာသာစကား',
   'Language for screens and the messages you receive': 'မျက်နှာပြင်နှင့် သင်လက်ခံရရှိသော မက်ဆေ့ချ်များအတွက် ဘာသာစကား',
   'Food quality': 'အစားအစာ အရည်အသွေး', Service: 'ဝန်ဆောင်မှု', Delivery: 'ပို့ဆောင်မှု', Price: 'စျေးနှုန်း', Cleanliness: 'သန့်ရှင်းမှု', Other: 'အခြား',

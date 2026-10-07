@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, api, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import LangSelect from './LangSelect.jsx';
+import { PagedSection } from './Paged.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 
 const REFRESH_MS = 60 * 1000;
@@ -408,39 +409,33 @@ export default function App() {
         <div className={`tile ${openAlerts.length ? 'tile-alert' : ''}`}><span className="tile-label">{t('Open alerts')}</span><span className="tile-value">{data ? openAlerts.length : '–'}</span><span className="muted small">{t('need follow-up')}</span></div>
       </div>
 
-      <section className="card">
-        <div className="card-head">
-          <h2>{t('Needs action')}</h2>
+      <PagedSection id="rw-needs-action" title={t('Needs action')} items={alerts} loading={!data}
+        actions={(
           <label className="check small">
             <input type="checkbox" checked={f.showResolved} onChange={set('showResolved')} /> {t('Show resolved (7 days)')}
           </label>
-        </div>
-        {!data ? (
-          <p className="muted">{t('Loading…')}</p>
-        ) : alerts.length === 0 ? (
-          <p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Nothing needs action.')}</p>
-        ) : (
+        )}
+        empty={<p className="all-clear"><span className="dot dot-green" aria-hidden="true">✓</span> {t('Nothing needs action.')}</p>}>
+        {(shown) => (
           <ul className="alerts">
-            {alerts.map((a) => (
+            {shown.map((a) => (
               <AlertCard key={a.id} alert={a} outletName={outletName[a.outlet_id]} role={data.role} onUpdate={update} />
             ))}
           </ul>
         )}
-      </section>
+      </PagedSection>
 
-      <section className="card" id="trends">
-        <div className="card-head">
-          <h2>{t('Weekly trends')}</h2>
-          <span className="muted small">
+      <PagedSection id="rw-trends" anchor="trends" title={t('Weekly trends')} items={trends} loading={!data}
+        note={<span className="muted small">
             {allTrends.length ? `${t('{n} of {total} outlets', { n: trends.length, total: allTrends.length })} · ` : ''}
             {t('latest week per outlet · updated Mondays')}
-          </span>
-          {data?.role === 'operations_team' && (
+          </span>}
+        actions={<>{data?.role === 'operations_team' && (
             <button type="button" className="tool" onClick={rebuildTrends} disabled={rebuild.busy} title={t('Rebuild this week so far, including AI suggested fixes')}>
               {rebuild.busy ? t('Rebuilding… (can take 1–3 minutes)') : t('Rebuild this week')}
             </button>
-          )}
-        </div>
+          )}</>}
+        top={<>
         {rebuild.msg && <p className="muted small">{rebuild.msg}</p>}
         {allTrends.length > 0 && (
           <div className="filters" role="group" aria-label={t('Weekly trends filters')}>
@@ -452,13 +447,11 @@ export default function App() {
             </select>
           </div>
         )}
-        {!data ? (
-          <p className="muted">{t('Loading…')}</p>
-        ) : allTrends.length === 0 ? (
-          <p className="muted">{t("No weekly report yet — the first one is built on Monday 1am from the previous week's reviews.")}</p>
-        ) : trends.length === 0 ? (
-          <p className="muted">{t('No outlets match this search.')}</p>
-        ) : (
+        </>}
+        empty={allTrends.length === 0
+          ? <p className="muted">{t("No weekly report yet — the first one is built on Monday 1am from the previous week's reviews.")}</p>
+          : <p className="muted">{t('No outlets match this search.')}</p>}>
+        {(shown) => (
           <div className="table-wrap trends-wrap">
             <table className="trends">
               <thead>
@@ -469,7 +462,7 @@ export default function App() {
                 </tr>
               </thead>
               <tbody>
-                {trends.map((row) => (
+                {shown.map((row) => (
                   <tr key={row.id}>
                     <th scope="row"><span className="muted">{outletCode[row.outlet_id]}</span> {(outletName[row.outlet_id] || '').replace(/^US Pizza /, '')}</th>
                     <td className="nowrap">{new Date(row.week_start_date).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</td>
@@ -496,17 +489,14 @@ export default function App() {
             </table>
           </div>
         )}
-      </section>
+      </PagedSection>
 
-      <section className="card">
-        <div className="card-head"><h2>{t('Latest reviews')}</h2><span className="muted small">{t('{n} shown', { n: reviews.length })}</span></div>
-        {!data ? (
-          <p className="muted">{t('Loading…')}</p>
-        ) : reviews.length === 0 ? (
-          <p className="muted">{t('No reviews match these filters.')}</p>
-        ) : (
+      <PagedSection id="rw-reviews" title={t('Latest reviews')} items={reviews.slice(0, 100)} loading={!data}
+        note={t('{n} shown', { n: reviews.length })}
+        empty={<p className="muted">{t('No reviews match these filters.')}</p>}>
+        {(shown) => (
           <ul className="reviews">
-            {reviews.slice(0, 100).map((r) => (
+            {shown.map((r) => (
               <li key={r.id}>
                 <div className="review-top">
                   <Stars n={r.rating} />
@@ -528,7 +518,7 @@ export default function App() {
             ))}
           </ul>
         )}
-      </section>
+      </PagedSection>
 
     </div>
   );
