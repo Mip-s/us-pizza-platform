@@ -1,6 +1,13 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  "Hide": "Sembunyi",
+  "Show": "Tunjuk",
+  "{title} pages": "Halaman {title}",
+  "{from}–{to} of {n}": "{from}–{to} daripada {n}",
+  "Page {p} of {n}": "Halaman {p} / {n}",
+  "← Prev": "← Sebelum",
+  "Next →": "Seterusnya →",
   "Technicians are assigned automatically. Urgent faults go out at once; others queue for the next free technician.": "Juruteknik ditetapkan secara automatik. Kerosakan segera dihantar serta-merta; yang lain menunggu juruteknik seterusnya yang lapang.",
   "In queue": "Dalam giliran",
   "waiting for a free technician": "menunggu juruteknik yang lapang",
@@ -109,6 +116,13 @@ const ms = {
 };
 
 const zh = {
+  "Hide": "收起",
+  "Show": "展开",
+  "{title} pages": "{title} · 分页",
+  "{from}–{to} of {n}": "第 {from}–{to} 项，共 {n} 项",
+  "Page {p} of {n}": "第 {p} / {n} 页",
+  "← Prev": "← 上一页",
+  "Next →": "下一页 →",
   "Technicians are assigned automatically. Urgent faults go out at once; others queue for the next free technician.": "系统会自动指派技术员。紧急故障立即派出；其他故障排队等待下一位空闲的技术员。",
   "In queue": "排队中",
   "waiting for a free technician": "等待空闲技术员",
@@ -215,6 +229,13 @@ const zh = {
 };
 
 const my = {
+  "Hide": "ဖျောက်ရန်",
+  "Show": "ပြရန်",
+  "{title} pages": "{title} စာမျက်နှာများ",
+  "{from}–{to} of {n}": "{n} ခုအနက် {from}–{to}",
+  "Page {p} of {n}": "စာမျက်နှာ {p} / {n}",
+  "← Prev": "← ယခင်",
+  "Next →": "နောက်သို့ →",
   "Technicians are assigned automatically. Urgent faults go out at once; others queue for the next free technician.": "နည်းပညာရှင်များကို အလိုအလျောက် တာဝန်ပေးသည်။ အရေးပေါ် ချို့ယွင်းချက်များကို ချက်ချင်း စေလွှတ်ပြီး ကျန်သည်တို့မှာ နောက်ထပ် အားလပ်သော နည်းပညာရှင်ကို တန်းစီစောင့်ရသည်။",
   "In queue": "တန်းစီနေသည်",
   "waiting for a free technician": "အားလပ်သော နည်းပညာရှင်ကို စောင့်နေသည်",

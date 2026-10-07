@@ -1,3 +1,4 @@
+import { PagedSection } from './Paged.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
@@ -362,19 +363,17 @@ export default function App() {
             <input type="search" placeholder={t('Search faults, equipment, #number')} value={f.q} onChange={set('q')} aria-label={t('Search faults')} />
           </div>
 
-          <section className="card">
-            <div className="card-head">
-              <h2>{isTech ? t('My jobs') : t('Open faults')}</h2>
-              <span className="muted small">{t('{n} shown · what needs you first, then urgent, then soonest due', { n: openList.length })}</span>
-            </div>
-            {openList.length === 0 ? (
+          <PagedSection id="mt-open" title={isTech ? t('My jobs') : t('Open faults')} items={openList}
+            note={t('{n} shown · what needs you first, then urgent, then soonest due', { n: openList.length })}
+            empty={(
               <p className="all-clear">
                 <span className="dot dot-green" aria-hidden="true">✓</span>
                 {scopedOpen.length ? t('No open faults match these filters.') : isTech ? t('No jobs assigned to you right now.') : t('No open faults.')}
               </p>
-            ) : (
+            )}>
+            {(shown) => (
               <ul className="faults">
-                {openList.map((x) => (
+                {shown.map((x) => (
                   <FaultCard
                     key={x.id}
                     fault={x}
@@ -388,16 +387,12 @@ export default function App() {
                 ))}
               </ul>
             )}
-          </section>
+          </PagedSection>
 
-          <section className="card">
-            <div className="card-head">
-              <h2>{t('Closed in the last 14 days')}</h2>
-              <span className="muted small">{closed.length === 1 ? t('1 fault') : t('{n} faults', { n: closed.length })}</span>
-            </div>
-            {closed.length === 0 ? (
-              <p className="muted">{t('Nothing closed in the last 14 days.')}</p>
-            ) : (
+          <PagedSection id="mt-closed" title={t('Closed in the last 14 days')} items={closed}
+            note={closed.length === 1 ? t('1 fault') : t('{n} faults', { n: closed.length })}
+            empty={<p className="muted">{t('Nothing closed in the last 14 days.')}</p>}>
+            {(shown) => (
               <div className="table-wrap">
                 <table className="grid-table closed-table">
                   <thead>
@@ -407,7 +402,7 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {closed.map((x) => {
+                    {shown.map((x) => {
                       const o = outletById[x.outlet_id];
                       const fixed = x.status === 'resolved';
                       const doneAt = x.fixed_at || x.resolved_at;
@@ -434,7 +429,7 @@ export default function App() {
                 </table>
               </div>
             )}
-          </section>
+          </PagedSection>
 
           {isOps && <Technicians technicians={data.technicians} types={data.types} regions={regions} onChanged={load} />}
         </>
