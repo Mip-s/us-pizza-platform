@@ -245,3 +245,16 @@ html, body { overscroll-behavior-y: contain; }
   border: 2px dashed #c9d3f0; border-radius: 14px; background: #f8f9fd; cursor: pointer; transition: .15s ease; }
 .dropzone:hover, .dropzone.is-dragging { border-color: var(--blue); background: var(--blue-light); }
 .dropzone.is-busy { opacity: .6; cursor: default; }
+
+/* Collapsible + paged sections (Paged.jsx) */
+.paged-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.paged-head h2 { margin: 0; }
+.paged-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; background: none; border: none; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.paged-chevron { width: 14px; opacity: .6; font-size: .8em; }
+.paged-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #d03b3b; color: #fff; font-size: 12px; font-weight: 800; }
+.paged-hint { margin-left: auto; padding: 0; background: none; border: none; cursor: pointer; color: inherit; opacity: .6; font-size: 12px; font-weight: 700; }
+.paged-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e3e7f0; font-size: 13px; }
+.paged-btns { display: flex; align-items: center; gap: 8px; }
+.paged-btns button { padding: 7px 12px; border-radius: 10px; border: 1px solid #e3e7f0; background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.paged-btns button:disabled { opacity: .45; cursor: default; }
+.paged-page { opacity: .7; font-weight: 700; white-space: nowrap; }

@@ -1,3 +1,4 @@
+import { PagedSection } from './Paged.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, HUB_URL } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
@@ -400,16 +401,15 @@ export default function App() {
             </div>
           </section>
 
-          <section className="card">
-            <div className="card-head"><h2>{t('Messages sent · 7 days')}</h2><span className="muted small">{chases.length === 1 ? t('1 message') : t('{n} messages', { n: chases.length })}</span></div>
-            {chases.length === 0 ? (
-              <p className="muted">{t('No chase messages in the last 7 days.')}</p>
-            ) : (
+          <PagedSection id="grn-messages" title={t('Messages sent · 7 days')} items={chases.slice(0, 100)}
+            note={chases.length === 1 ? t('1 message') : t('{n} messages', { n: chases.length })}
+            empty={<p className="muted">{t('No chase messages in the last 7 days.')}</p>}>
+            {(shown) => (
               <div className="table-wrap">
                 <table className="grid-table log-table">
                   <thead><tr><th scope="col">{t('Sent')}</th><th scope="col">{t('Outlet')}</th><th scope="col">{t('Type')}</th><th scope="col">{t('To')}</th><th scope="col">{t('Message')}</th><th scope="col">{t('Reached')}</th></tr></thead>
                   <tbody>
-                    {chases.slice(0, 100).map((m) => (
+                    {shown.map((m) => (
                       <tr key={m.id}>
                         <td className="nowrap">{dmhm(m.sent_at)}</td>
                         <td className="nowrap">{m.outlet_id ? outletBy[m.outlet_id]?.code : t('All their outlets')}</td>
@@ -423,7 +423,7 @@ export default function App() {
                 </table>
               </div>
             )}
-          </section>
+          </PagedSection>
 
           {isOps && rule && <OpsSettings rule={rule} onSaved={async (msg) => { setFlash(msg); await load(); }} />}
         </>
@@ -441,11 +441,9 @@ function RepeatOffenders({ offenders, outletBy, contacts, rule, missDates }) {
     </div>
   );
   return (
-    <section className="card offenders-card">
-      <div className="card-head">
-        <h2>{t('Repeat offenders')}</h2>
-        <span className="muted small">{t('{n}+ misses or {pct}% missed · {days} days', { n: rule?.repeat_threshold || 3, pct: rule?.repeat_pct || 50, days: rule?.repeat_window_days || 14 })}</span>
-      </div>
+    <PagedSection id="grn-offenders" className="offenders-card" title={t('Repeat offenders')} items={offenders}
+      note={t('{n}+ misses or {pct}% missed · {days} days', { n: rule?.repeat_threshold || 3, pct: rule?.repeat_pct || 50, days: rule?.repeat_window_days || 14 })}>
+      {(shown) => (
       <div className="table-wrap">
         <table className="grid-table offenders-table">
           <thead>
@@ -457,7 +455,7 @@ function RepeatOffenders({ offenders, outletBy, contacts, rule, missDates }) {
             </tr>
           </thead>
           <tbody>
-            {offenders.map((b) => {
+            {shown.map((b) => {
               const o = outletBy[b.outlet_id] || b;
               const cs = contacts[b.outlet_id] || [];
               const oms = cs.filter((p) => p.role === 'outlet_manager');
@@ -481,7 +479,8 @@ function RepeatOffenders({ offenders, outletBy, contacts, rule, missDates }) {
           </tbody>
         </table>
       </div>
-    </section>
+      )}
+    </PagedSection>
   );
 }
 

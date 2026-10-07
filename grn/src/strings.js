@@ -1,6 +1,13 @@
 // GRN Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "Hide": "Sembunyi",
+  "Show": "Tunjuk",
+  "{title} pages": "Halaman {title}",
+  "{from}–{to} of {n}": "{from}–{to} daripada {n}",
+  "Page {p} of {n}": "Halaman {p} / {n}",
+  "← Prev": "← Sebelum",
+  "Next →": "Seterusnya →",
   "GRN Chaser": "GRN Chaser",
   "Your account doesn't have access to the GRN Chaser.": "Akaun anda tiada akses kepada GRN Chaser.",
   "Sign in to the Operations Hub first, then open the GRN Chaser from there.": "Log masuk ke Operations Hub dahulu, kemudian buka GRN Chaser dari sana.",
@@ -163,6 +170,13 @@ const ms = {
 };
 
 const zh = {
+  "Hide": "收起",
+  "Show": "展开",
+  "{title} pages": "{title} · 分页",
+  "{from}–{to} of {n}": "第 {from}–{to} 项，共 {n} 项",
+  "Page {p} of {n}": "第 {p} / {n} 页",
+  "← Prev": "← 上一页",
+  "Next →": "下一页 →",
   "GRN Chaser": "GRN 追踪",
   "Your account doesn't have access to the GRN Chaser.": "您的账户无权访问 GRN 追踪。",
   "Sign in to the Operations Hub first, then open the GRN Chaser from there.": "请先登录 Operations Hub，再从那里打开 GRN 追踪。",
@@ -325,6 +339,13 @@ const zh = {
 };
 
 const my = {
+  "Hide": "ဖျောက်ရန်",
+  "Show": "ပြရန်",
+  "{title} pages": "{title} စာမျက်နှာများ",
+  "{from}–{to} of {n}": "{n} ခုအနက် {from}–{to}",
+  "Page {p} of {n}": "စာမျက်နှာ {p} / {n}",
+  "← Prev": "← ယခင်",
+  "Next →": "နောက်သို့ →",
   "GRN Chaser": "GRN Chaser",
   "Your account doesn't have access to the GRN Chaser.": "သင့်အကောင့်သည် GRN Chaser ကို အသုံးပြုခွင့် မရှိပါ။",
   "Sign in to the Operations Hub first, then open the GRN Chaser from there.": "Operations Hub သို့ အရင်ဝင်ပြီး ထိုနေရာမှ GRN Chaser ကို ဖွင့်ပါ။",
