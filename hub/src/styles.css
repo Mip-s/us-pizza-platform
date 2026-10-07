@@ -283,3 +283,15 @@ section + section { margin-top: 48px; }
 .pill-link { text-decoration: none; display: inline-block; border-radius: 999px; }
 .pill-link:hover .pill { filter: brightness(0.95); text-decoration: underline; }
 .pill-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* HOD "Needs attention": collapsible header + pager */
+.att-head { margin: 0 0 12px; }
+.att-toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; background: none; border: none; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.att-chevron { width: 14px; color: var(--muted); font-size: 13px; }
+.att-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--st-crit); color: #fff; font-size: 12px; font-weight: 800; }
+.att-hint { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
+.att-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.att-pager-btns { display: flex; align-items: center; gap: 8px; }
+.att-pager-btns .ghost-button { box-shadow: none; padding: 8px 12px; }
+.att-pager-btns .ghost-button:disabled { opacity: .45; cursor: default; }
+.att-pager-page { color: var(--muted); font-weight: 700; white-space: nowrap; }

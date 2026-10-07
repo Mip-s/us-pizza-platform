@@ -36,6 +36,8 @@ export function signalText(text) {
 //   green = fine             grey  = no data (not monitored / not connected yet)
 
 const REFRESH_MS = 60 * 1000;
+const ATT_PAGE = 10; // "Needs attention": outlets per page
+const ATT_KEY = 'hod.needsAttentionOpen'; // remembered per browser
 
 export const HEALTH = {
   red: { label: 'Needs attention', short: 'Critical', icon: '✕' },
@@ -111,6 +113,11 @@ export default function HodPanel({ scoped = false }) {
   const [filter, setFilter] = useState(null); // null = all, or a health key
   const [query, setQuery] = useState(''); // search: outlet code / name / region / issue
   const [openRegions, setOpenRegions] = useState(() => new Set());
+  // "Needs attention": collapsible (remembered) + 10 per page, so ops can get to the region list quickly
+  const [attOpen, setAttOpen] = useState(() => {
+    try { return localStorage.getItem(ATT_KEY) !== '0'; } catch { return true; }
+  });
+  const [attPage, setAttPage] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -154,6 +161,14 @@ export default function HodPanel({ scoped = false }) {
   }, [outlets]);
 
   const needsYou = outlets.filter((o) => o.health === 'red');
+  const attPages = Math.max(1, Math.ceil(needsYou.length / ATT_PAGE));
+  const attPg = Math.min(attPage, attPages - 1); // list can shrink on refresh
+  const attShown = needsYou.slice(attPg * ATT_PAGE, (attPg + 1) * ATT_PAGE);
+  const toggleAtt = () => {
+    const v = !attOpen;
+    setAttOpen(v);
+    try { localStorage.setItem(ATT_KEY, v ? '1' : '0'); } catch { /* private mode: just don't remember */ }
+  };
 
   // Search matches code, name, region, or any issue text (e.g. "POS down", "stock")
   const q = query.trim().toLowerCase();
@@ -230,16 +245,24 @@ export default function HodPanel({ scoped = false }) {
 
       {/* Red outlets: what needs acting on now */}
       <div className="panel">
-        <h3>{t('Needs attention')}</h3>
-        {!data ? (
+        <h3 className="att-head">
+          <button type="button" className="att-toggle" aria-expanded={attOpen} aria-controls="hod-attention" onClick={toggleAtt}>
+            <span className="att-chevron" aria-hidden="true">{attOpen ? '▾' : '▸'}</span>
+            {t('Needs attention')}
+            {data && needsYou.length > 0 && <span className="att-count">{needsYou.length}</span>}
+            <span className="att-hint">{attOpen ? t('Hide') : t('Show')}</span>
+          </button>
+        </h3>
+        {!attOpen ? null : !data ? (
           <p className="muted">{t('Loading…')}</p>
         ) : needsYou.length === 0 ? (
           <p className="all-clear">
             <span className="dot dot-green" aria-hidden="true">✓</span> {t('Nothing needs you right now.')}
           </p>
         ) : (
+          <div id="hod-attention">
           <ul className="attention">
-            {needsYou.map((o) => (
+            {attShown.map((o) => (
               <li key={o.outlet_id}>
                 <StatusPill status="red" />
                 <div className="att-main">
@@ -271,6 +294,19 @@ export default function HodPanel({ scoped = false }) {
               </li>
             ))}
           </ul>
+          {attPages > 1 && (
+            <nav className="att-pager" aria-label={t('Needs attention pages')}>
+              <span className="muted">
+                {t('{from}–{to} of {n}', { from: attPg * ATT_PAGE + 1, to: Math.min((attPg + 1) * ATT_PAGE, needsYou.length), n: needsYou.length })}
+              </span>
+              <span className="att-pager-btns">
+                <button type="button" className="ghost-button" disabled={attPg === 0} onClick={() => setAttPage(attPg - 1)}>{t('← Prev')}</button>
+                <span className="att-pager-page">{t('Page {p} of {n}', { p: attPg + 1, n: attPages })}</span>
+                <button type="button" className="ghost-button" disabled={attPg >= attPages - 1} onClick={() => setAttPage(attPg + 1)}>{t('Next →')}</button>
+              </span>
+            </nav>
+          )}
+          </div>
         )}
       </div>
 
