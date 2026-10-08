@@ -10,6 +10,7 @@
 import { sb, sbPublic } from './supabase.js';
 
 const MAX_ROWS = 20000;
+export const STALE_WINDOW_DAYS = 30;
 // Branch names as Codemax prints them differ in spacing / case / "US Pizza" prefix -> compare letters and digits only
 export const nameKey = (s) => String(s || '').toLowerCase().replace(/^\s*us\s*pizza\s+/, '').replace(/[^a-z0-9]/g, '');
 
@@ -90,6 +91,13 @@ export async function handleImport(body, user, env) {
   const from = new Date(Date.now() + 8 * 3600e3 - 35 * 86400e3).toISOString().slice(0, 10);
   await db.rpc('run_compliance', { p_from: from, p_to: null });
 
+  // Open POs this file can't update: still without a GRN on the board, but dated before the period this file was
+  // exported for (8/10: files exported "from the 1st of the month" left late GRNs on last month's POs unseen).
+  const fileFrom = isDate(body.period_from) ? body.period_from : isDate(body.from) ? body.from : null;
+  // Only the last STALE_WINDOW_DAYS count, the same "30 days back" the upload card asks for, so a 30-day export never warns.
+  const window = new Date(Date.now() + 8 * 3600e3 - STALE_WINDOW_DAYS * 86400e3).toISOString().slice(0, 10);
+  const stale = fileFrom ? await staleOpenPOs(db, [...new Set(pos.map((p) => p.outlet_id))], fileFrom, window, outlets) : null;
+
   return {
     batch_id: batch.id,
     outlets: new Set(pos.map((p) => p.outlet_id)).size,
@@ -97,6 +105,32 @@ export async function handleImport(body, user, env) {
     grns: grnRows.length,
     linked: learntRows.length,
     unmatched: [...unmatched],
+    stale,
+  };
+}
+
+const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+// -> null, or { count, oldest, from, outlets: ['030', …] }: POs still listed as missing a GRN on a pending / missing check
+// of these outlets (since `since`) whose PO date is before fileFrom — so no upload of this period can ever show their GRN.
+export async function staleOpenPOs(db, outletIds, fileFrom, since, outlets = []) {
+  if (!outletIds.length) return null;
+  const list = outletIds.join(',');
+  const [checks, older] = await Promise.all([
+    db.get(`compliance_checks?select=outlet_id,missing_refs&submission_type=eq.grn&status=in.(pending,missing)&business_date=gte.${since}&outlet_id=in.(${list})`),
+    db.get(`purchase_orders?select=outlet_id,po_no,po_date&po_date=lt.${fileFrom}&po_date=gte.${since}&outlet_id=in.(${list})`),
+  ]);
+  const open = new Set((checks || []).flatMap((c) => (c.missing_refs || []).map((ref) => `${c.outlet_id}|${ref}`)));
+  const hit = new Map();
+  for (const p of older || []) if (open.has(`${p.outlet_id}|${p.po_no}`)) hit.set(`${p.outlet_id}|${p.po_no}`, p);
+  if (!hit.size) return null;
+  const codeOf = Object.fromEntries(outlets.map((o) => [o.outlet_id, o.code]));
+  const rows = [...hit.values()];
+  return {
+    count: rows.length,
+    oldest: rows.map((p) => p.po_date).sort()[0],
+    from: fileFrom,
+    outlets: [...new Set(rows.map((p) => codeOf[p.outlet_id] || '?'))].sort(),
   };
 }
 

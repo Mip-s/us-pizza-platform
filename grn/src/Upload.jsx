@@ -89,8 +89,8 @@ export default function Upload({ onImported }) {
         continue;
       }
       try {
-        const { from, to, purchase_orders } = f.result;
-        const r = await importReport({ file_name: f.name, from, to, purchase_orders });
+        const { from, to, period_from, purchase_orders } = f.result;
+        const r = await importReport({ file_name: f.name, from, to, period_from, purchase_orders });
         out.push({ ...f, done: r });
         any = true;
       } catch (err) {
@@ -104,7 +104,10 @@ export default function Upload({ onImported }) {
       return;
     }
     // Chase straight away (not at the next 30-min run) — only now, after ALL files are in
-    let msg = t('Upload finished. The board is up to date.');
+    const stale = out.filter((f) => f.done?.stale);
+    let msg = stale.length
+      ? t('Upload finished, but some open POs are older than these files — see the warning under each file and upload again with earlier PO dates.')
+      : t('Upload finished. The board is up to date.');
     try {
       const r = await runNow();
       msg = `${msg} ${t('Chased {chased} outlets, escalated {escalated} · {delivered}/{messages} messages reached a phone.', r)}`;
@@ -171,6 +174,14 @@ export default function Upload({ onImported }) {
                   {f.done.unmatched?.length > 0 && (
                     <span className="muted"> {t('Not on the hub (skipped): {list}', { list: f.done.unmatched.join(', ') })}</span>
                   )}
+                </div>
+              )}
+              {f.done?.stale && (
+                <div className="error small">
+                  {t('⚠ This file starts on {from}, but {count} open POs at {outlets} are older. Their GRNs can only be updated by a file that includes them — export PO dates from {oldest} (or 30 days back) and upload again.', {
+                    from: f.done.stale.from, count: f.done.stale.count, oldest: f.done.stale.oldest,
+                    outlets: f.done.stale.outlets.slice(0, 8).join(', ') + (f.done.stale.outlets.length > 8 ? ' …' : ''),
+                  })}
                 </div>
               )}
             </li>

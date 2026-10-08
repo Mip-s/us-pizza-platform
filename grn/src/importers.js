@@ -73,8 +73,13 @@ export function parsePurchaseOrders(rows) {
   }
   const purchase_orders = [...pos.values()].filter((p) => p.branch_name && p.po_date);
   const dates = purchase_orders.map((p) => p.po_date).sort();
+  const title = t?.title || '';
+  // The period it was exported for, from the title: "Purchases Analysis General (01/10/2026 - 31/10/2026)"
+  const period = title.match(/\((\d{1,2}\/\d{1,2}\/\d{4})\s*-\s*(\d{1,2}\/\d{1,2}\/\d{4})\)/);
   return {
-    title: t?.title || '',
+    title,
+    period_from: period ? ymd(period[1]) : null,
+    period_to: period ? ymd(period[2]) : null,
     from: dates[0] || null,
     to: dates[dates.length - 1] || null,
     branches: [...new Set(purchase_orders.map((p) => p.branch_name))],

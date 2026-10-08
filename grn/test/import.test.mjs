@@ -84,3 +84,33 @@ test('a file with no purchase orders is refused', async () => {
   fakeSupabase();
   await assert.rejects(handleImport({ file_name: 'x.xlsx', purchase_orders: [] }, user, env), /no purchase orders/);
 });
+
+test('stale open POs: still missing a GRN but dated before the uploaded file -> warned (8/10)', async () => {
+  const gets = [];
+  const db = {
+    get: async (path) => {
+      gets.push(path);
+      if (path.startsWith('compliance_checks')) {
+        return [
+          { outlet_id: 'o4', missing_refs: ['PO-16881', 'PO-17001'] }, // PO-16881 = September PO, PO-17001 = in the file's period
+          { outlet_id: 'o81', missing_refs: ['PO-16641'] },
+        ];
+      }
+      if (path.startsWith('purchase_orders')) {
+        return [
+          { outlet_id: 'o4', po_no: 'PO-16881', po_date: '2026-09-30' },
+          { outlet_id: 'o81', po_no: 'PO-16641', po_date: '2026-09-24' },
+          { outlet_id: 'o81', po_no: 'PO-16700', po_date: '2026-09-25' }, // has its GRN (not on a check) -> ignored
+        ];
+      }
+      return [];
+    },
+  };
+  const outlets = [{ outlet_id: 'o4', code: '004' }, { outlet_id: 'o81', code: '081' }];
+  const r = await (await import('../worker/import.js')).staleOpenPOs(db, ['o4', 'o81'], '2026-10-01', '2026-09-03', outlets);
+  assert.deepEqual(r, { count: 2, oldest: '2026-09-24', from: '2026-10-01', outlets: ['004', '081'] });
+  assert.match(gets[1], /po_date=lt\.2026-10-01/);
+
+  const none = { get: async (path) => (path.startsWith('compliance_checks') ? [{ outlet_id: 'o4', missing_refs: ['PO-17001'] }] : []) };
+  assert.equal(await (await import('../worker/import.js')).staleOpenPOs(none, ['o4'], '2026-10-01', '2026-09-03', outlets), null);
+});

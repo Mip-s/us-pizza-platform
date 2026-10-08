@@ -68,3 +68,14 @@ test('dates and document numbers', () => {
   assert.equal(docRef('po/26/0007920 SS2'), 'PO/26/0007920');
   assert.equal(docRef('-'), null);
 });
+
+test('export period is read from the report title (8/10)', async () => {
+  const { parsePurchaseOrders } = await import('../src/importers.js');
+  const r = parsePurchaseOrders([
+    ['Purchases Analysis General (01/10/2026 - 31/10/2026)'],
+    ['P.O. No.', 'P.O. Date', 'Delivery Date', 'Requisition No.', 'GRN No.', 'GRN Date', 'Branch', 'Status'],
+    ['PO-1', '03/10/2026', '04/10/2026', 'REQ/1', '', '', 'SS15', 'APPROVED'],
+  ]);
+  assert.equal(r.period_from, '2026-10-01');
+  assert.equal(r.period_to, '2026-10-31');
+});

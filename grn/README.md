@@ -54,3 +54,6 @@ region · outlets table (GRN × the repeat window + today) · messages sent · r
 4. Message wording per language: `grn_chaser.message_templates` (`{note}` in the chase message is filled by
    `worker/rules.js`). Have native speakers check Chinese + Burmese.
 5. JV outlets are in a separate Codemax company: upload its Purchases Analysis too, or those outlets aren't checked.
+6. Export the Purchases Analysis with **PO dates from 30 days back to today**, not from the 1st of the month. A GRN keyed
+   late on an older PO only reaches the board in a file that still includes that PO. After each upload the board warns
+   when open POs (no GRN yet, last 30 days) are dated before the file's period (8/10, `staleOpenPOs` in `worker/import.js`).
