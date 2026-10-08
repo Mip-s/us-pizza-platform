@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiGet, apiSend } from '../api.js';
 import { ROLE_LABELS } from '../auth.jsx';
+import Technicians from './Technicians.jsx';
 
 // Admin only: manage who can sign in and what they see.
 // Everything is saved through /api/admin/* (hub Worker, service key) — never directly from the browser.
@@ -10,7 +11,7 @@ const ROLE_HELP = {
   area_manager: 'Dashboards for the outlets picked below',
   outlet_manager: 'Dashboards for their own outlet(s)',
   customer_service: 'Review Watcher only, all outlets',
-  technician: 'Maintenance Tracker only — just the repair jobs assigned to them',
+  technician: 'Maintenance Tracker only — just the repair jobs assigned to them. Set what they handle and their regions under Technicians below.',
   central_kitchen: 'Maintenance Tracker only, read-only — oven / fridge / freezer breakdowns (stock at risk), all outlets',
 };
 const OUTLET_ROLES = ['area_manager', 'outlet_manager'];
@@ -340,6 +341,7 @@ export default function Users() {
           ))}
         </ul>
       </div>
+      <Technicians />
     </section>
   );
 }

@@ -5,6 +5,10 @@
 //   PATCH  /api/admin/users/:id             update  { email?, full_name, role, phone, outlet_ids }
 //   POST   /api/admin/users/:id/password    set a new password { password }
 //   DELETE /api/admin/users/:id             delete the login (profile + assignments cascade)
+//   GET    /api/admin/technicians           the Maintenance Tracker technician list (+ equipment types, regions)
+//   POST   /api/admin/technicians           add a technician (no login needed — e.g. a vendor reached by phone)
+//   PATCH  /api/admin/technicians/:id       edit / set inactive (open jobs then go back to the queue)
+//   (8/10: only the admin manages technicians; operations can only switch them on / off duty)
 //
 // Auth: the hub sends the signed-in user's Supabase token; we ask Supabase who it is and only
 // continue if the email is an admin email. All changes then use the service-role key
@@ -160,6 +164,54 @@ async function syncAssignments(sb, userId, { role, email, phone, outlet_ids, ful
   }
 }
 
+// ---------- technicians (Maintenance Tracker) ----------
+async function listTechnicians(sb) {
+  const [technicians, types, outlets, jobs] = await Promise.all([
+    sb.mt.get('technician_pool?select=*&order=is_active.desc,name'),
+    sb.mt.get('asset_types?select=asset_type,label,category,sort_order&order=sort_order'),
+    sb.get('outlets?select=region&monitored=is.true'),
+    sb.mt.get('faults?select=technician_id&status=in.(assigned,in_progress,on_hold)&technician_id=not.is.null'),
+  ]);
+  const open = {};
+  for (const j of jobs) open[j.technician_id] = (open[j.technician_id] || 0) + 1;
+  return {
+    technicians: technicians.map((t) => ({ ...t, open_jobs: open[t.id] || 0 })),
+    types,
+    regions: [...new Set(outlets.map((o) => o.region).filter(Boolean))].sort(),
+  };
+}
+
+function cleanTechnician(body, types, regions) {
+  const name = String(body.name || '').trim();
+  if (!name) throw new HttpError(400, "Enter the technician's name.");
+  const email = String(body.email || '').trim().toLowerCase() || null;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address (or leave it empty).');
+  const list = (x) => (Array.isArray(x) ? [...new Set(x.map(String))] : []);
+  return {
+    name: name.slice(0, 120),
+    company: String(body.company || '').trim().slice(0, 120) || null,
+    phone: String(body.phone || '').trim().slice(0, 40) || null,
+    email,
+    specialties: list(body.specialties).filter((t) => types.includes(t)),
+    regions: list(body.regions).filter((r) => regions.includes(r)),
+    ...(body.is_active === undefined ? {} : { is_active: Boolean(body.is_active) }),
+  };
+}
+
+async function saveTechnician(sb, id, body) {
+  const ref = await listTechnicians(sb);
+  const row = cleanTechnician(body, ref.types.map((t) => t.asset_type), ref.regions);
+  if (row.email && ref.technicians.some((t) => t.email?.toLowerCase() === row.email && t.id !== id)) {
+    throw new HttpError(400, 'Another technician already has this email.');
+  }
+  if (id) {
+    if (!isUuid(id) || !ref.technicians.some((t) => t.id === id)) throw new HttpError(404, 'technician not found');
+    await sb.mt.patch(`technician_pool?id=eq.${id}`, row);
+  } else {
+    await sb.mt.insert('technician_pool', { ...row, is_active: true });
+  }
+}
+
 // ---------- handlers ----------
 async function listUsers(sb) {
   const [authRes, profiles, om, am, outlets] = await Promise.all([
@@ -208,6 +260,14 @@ export async function handleAdmin(request, env, pathname) {
     const sb = svc(env);
     const method = request.method;
     const body = method === 'GET' || method === 'DELETE' ? {} : await request.json().catch(() => ({}));
+    const tm = pathname.match(/^\/api\/admin\/technicians(?:\/([^/]+))?$/);
+    if (tm) {
+      if (!tm[1] && method === 'GET') return json(await listTechnicians(sb));
+      if (!tm[1] && method === 'POST') return json({ ok: true, ...(await saveTechnician(sb, null, body)) }, 201);
+      if (tm[1] && method === 'PATCH') return json({ ok: true, ...(await saveTechnician(sb, tm[1], body)) });
+      return json({ error: 'not found' }, 404);
+    }
+
     const m = pathname.match(/^\/api\/admin\/users(?:\/([^/]+))?(\/password)?$/);
     if (!m) return json({ error: 'not found' }, 404);
     const [, id, pw] = m;

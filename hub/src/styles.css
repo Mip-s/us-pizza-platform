@@ -295,3 +295,10 @@ section + section { margin-top: 48px; }
 .att-pager-btns .ghost-button { box-shadow: none; padding: 8px 12px; }
 .att-pager-btns .ghost-button:disabled { opacity: .45; cursor: default; }
 .att-pager-page { color: var(--muted); font-weight: 700; white-space: nowrap; }
+
+/* Admin: technicians (8/10) */
+.tech-admin { margin-top: 28px; }
+.tech-chipset { border: none; margin: 12px 0 0; padding: 0; }
+.chip.chip-off { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+.chip.chip-on { color: #fff; background: var(--blue); }
+.user-list li.is-inactive { opacity: .6; }
