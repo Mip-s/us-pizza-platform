@@ -72,3 +72,13 @@ test('messages in the person\'s language', () => {
   assert.equal(compose('job', 'en', { ...ctx, fault: f({ urgency: 'normal', sla_due_at: null }) }).title, 'New repair #12: Chiller 1 at 081 Kota Damansara');
   assert.match(compose('no_tech', 'zh', ctx).title, /无技术员/);
 });
+
+test('reopened by the outlet: the technician is told again (normal faults too), then urgent ones are chased as usual', () => {
+  const n = { urgency: 'normal', status: 'assigned', technician_id: 't1', assigned_at: '2026-09-30T10:00:00+08:00', sla_due_at: null, reopened_count: 1, last_chased_at: null };
+  assert.deepEqual(decide(f(n), printer, at('2026-09-30T15:00:00+08:00')), { chaseTech: true, notifyCk: false, notifyOps: false, kind: 'reopened' });
+  const u = { status: 'assigned', technician_id: 't1', assigned_at: '2026-09-30T10:00:00+08:00', reopened_count: 1, last_chased_at: null, notified_supply_chain_at: '2026-09-30T10:01:00+08:00' };
+  assert.equal(decide(f(u), fridge, at('2026-09-30T13:00:00+08:00')).kind, 'reopened');
+  assert.equal(decide(f({ ...u, last_chased_at: '2026-09-30T13:00:00+08:00' }), fridge, at('2026-09-30T13:31:00+08:00')).kind, 'not_arrived');
+  const ctx = { fault: f({ fault_no: 7 }), assetLabel: 'Printer', outlet: { code: '032', name: 'US Pizza Citta Mall' } };
+  assert.equal(compose('reopened', 'en', ctx).title, 'Not fixed — repair #7 reopened: Printer at 032 Citta Mall');
+});

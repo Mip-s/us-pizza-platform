@@ -10,11 +10,12 @@ outlets / ingestion ──insert──▶ maintenance_tracker.faults ──trigg
                                          ▼
                            dashboard (this repo, /maintenance)
                            outlet/area managers: report faults, add notes (their outlets)
-                           operations team: approve → assign technician → arrived → fixed / on hold / cancel,
+                           technician (auto-assigned): arrived → fixed / on hold; outlet confirms or reopens
+                           operations team: change technician, urgency, cancel, close a fix,
                                             change urgency, manage technicians
 ```
 
-Coming next in this Worker: the **chaser** cron (SLA reminders to the technician, escalation to the area
+The **chaser** cron runs in this Worker (see "Chaser" below). Not built (not in the agreed flow): escalation to the area
 manager / HOD, Supply Chain + Finance notices for oven / fridge / freezer faults, push alerts).
 
 | File | What |
@@ -31,13 +32,18 @@ manager / HOD, Supply Chain + Finance notices for oven / fridge / freezer faults
 ## Who does what (enforced in Supabase: row-level security + the `fault_a_guard` trigger — not just the page)
 | Role | Sees | Can |
 |---|---|---|
-| operations_team | all outlets | approve, assign / change technician, urgency, cancel, close a fix, record a fix for a technician without a login, manage technicians. **Does not report faults.** |
-| area_manager | their outlets | report faults, notes, **approve normal-priority faults**, confirm a fix / reopen |
+| operations_team | all outlets | assign by hand (only when nobody could be auto-assigned) / change technician, urgency, cancel, close a fix, record a fix for a technician without a login, manage technicians. **Does not report faults.** |
+| area_manager | their outlets | report faults, notes, confirm a fix / reopen |
 | outlet_manager | own outlet(s) | report faults, notes, confirm a fix / reopen |
 | technician | only jobs assigned to them | set ETA, "I've arrived", on hold, mark fixed (what was done + cost), notes, own available / busy |
 | customer_service | — | no access |
 
-Stages: reported → approved → assigned → in progress (→ on hold) → **fixed** (technician) → **resolved** (outlet confirms).
+Stages: reported (only while waiting in the queue) → assigned (automatic) → in progress (→ on hold) → **fixed** (technician) → **resolved** (outlet confirms).
+No approval step since 7/10 (`approved` is legacy). Technician choice: free + covers the region, prefers specialty, then fewest jobs;
+"busy" = has a job assigned / in progress. Normal faults wait for a free technician; urgent ones always get someone.
+A technician marked **off duty** (`is_available = false`) gets no new jobs; one set **inactive** (or deleted) hands their open
+jobs back to the queue. Reports from the page can only set outlet / equipment / description — the database fills in the rest
+(`supabase/008_production_hardening.sql`).
 "No, still broken" sends it back to the technician (counted as reopened); the fix-by clock stops when the technician marks it fixed.
 
 **Technician logins:** add the technician in the Technicians list with their email, then create a *Technician*
@@ -64,7 +70,9 @@ outlet reports a fault ─▶ Maintenance Tracker ─▶ oven / fridge / freezer
               └─▶ Central Kitchen: "stock at risk" push, once, when it is reported
    no           ─▶ normal queue, no pushes
 ```
-Runs every 5 minutes (`worker/chase.js`, rules in `worker/rules.js`, `npm test`). Every push is written to the
+Runs every 5 minutes (`worker/chase.js`, rules in `worker/rules.js`, `npm install && npm test`). A fault the outlet
+reopens ("No, still broken") gets a fresh "reopened" push to the technician, normal priority included.
+Push subscriptions the phone has dropped (404 / 410) are removed. Every push is written to the
 fault's history ("Technician reminded — not arrived yet", "Central Kitchen told: stock at risk", or why it didn't
 reach anyone). Faults reported more than 3 days ago are not chased.
 

@@ -44,7 +44,7 @@ export default function Technicians({ technicians, types, regions, onChanged }) 
         <div className="table-wrap">
           <table className="grid-table tech-table">
             <thead>
-              <tr><th scope="col">{tr('Name')}</th><th scope="col">{tr('Contact')}</th><th scope="col">{tr('Handles')}</th><th scope="col">{tr('Regions')}</th><th scope="col">{tr('Available')}</th><th scope="col"><span className="sr-only">{tr('Edit')}</span></th></tr>
+              <tr><th scope="col">{tr('Name')}</th><th scope="col">{tr('Contact')}</th><th scope="col">{tr('Handles')}</th><th scope="col">{tr('Regions')}</th><th scope="col">{tr('On duty')}</th><th scope="col"><span className="sr-only">{tr('Edit')}</span></th></tr>
             </thead>
             <tbody>
               {technicians.map((t) => (
@@ -56,7 +56,7 @@ export default function Technicians({ technicians, types, regions, onChanged }) 
                   <td>
                     <label className="switch">
                       <input type="checkbox" checked={t.is_available} onChange={() => toggle(t, 'is_available')} disabled={!t.is_active} />
-                      <span>{t.is_available ? tr('Yes') : tr('Busy')}</span>
+                      <span>{t.is_available ? tr('Yes') : tr('Off duty')}</span>
                     </label>
                   </td>
                   <td><button type="button" className="link-btn" onClick={() => setEditing(t)}>{tr('Edit')}</button></td>

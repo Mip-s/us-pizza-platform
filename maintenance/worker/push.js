@@ -21,7 +21,10 @@ export async function pushToUser(env, userId, { title, body, tag, urgency = 'nor
         );
         const res = await fetch(s.endpoint, payload);
         if (res.ok) sent += 1;
-        else console.warn('push rejected', res.status, (await res.text()).slice(0, 120));
+        else if (res.status === 404 || res.status === 410) {
+          // the phone unsubscribed / reinstalled: forget this subscription (shared table, same rule as the other modules)
+          await sbPublic(env).del(`push_subscriptions?endpoint=eq.${encodeURIComponent(s.endpoint)}`).catch(() => {});
+        } else console.warn('push rejected', res.status, (await res.text()).slice(0, 120));
       } catch (err) {
         console.error('push error', err.message);
       }

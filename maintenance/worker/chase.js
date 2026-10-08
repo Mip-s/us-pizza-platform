@@ -16,7 +16,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const [faults, types] = await Promise.all([
     db.get(
       'faults?select=id,fault_no,outlet_id,asset_id,asset_type,description,urgency,status,reported_at,sla_due_at,technician_id,assigned_at,' +
-        'last_chased_at,chase_count,notified_supply_chain_at' +
+        'last_chased_at,chase_count,notified_supply_chain_at,reopened_count' +
         `&status=in.(reported,approved,assigned,in_progress,on_hold)&or=(reported_at.gte.${encodeURIComponent(since)},assigned_at.gte.${encodeURIComponent(since)})`
     ),
     db.get('asset_types?select=asset_type,label,notify_supply_chain'),
@@ -42,6 +42,17 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const langBy = Object.fromEntries(techProfiles.map((p) => [p.user_id, p.preferred_language]));
 
   for (const { f, act } of todo) {
+    try {
+      await handle(f, act);
+    } catch (err) {
+      // one bad fault must not stop the others; it is retried on the next run
+      result.errors = (result.errors || 0) + 1;
+      console.error(`maintenance chaser: fault #${f.fault_no} failed:`, err.message);
+    }
+  }
+  return result;
+
+  async function handle(f, act) {
     const ctx = { fault: f, outlet: outletBy[f.outlet_id], assetLabel: assetBy[f.asset_id]?.label || typeBy[f.asset_type]?.label || f.asset_type };
     const url = `/maintenance?q=${encodeURIComponent(`#${f.fault_no}`)}`;
     const events = [];
@@ -96,5 +107,4 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
     await db.patch(`faults?id=eq.${f.id}`, patch);
     if (events.length) await db.insert('fault_events', events);
   }
-  return result;
 }

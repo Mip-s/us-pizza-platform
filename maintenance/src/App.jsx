@@ -297,11 +297,11 @@ export default function App() {
           {isTech && (
             <div className={`availability ${me.is_available ? 'is-on' : ''}`}>
               <span>
-                <strong>{me.is_available ? t("You're available") : t("You're marked busy")}</strong> —{' '}
-                {me.is_available ? t('operations can pick you first for new jobs.') : t("operations won't pick you first for new jobs.")}
+                <strong>{me.is_available ? t("You're on duty") : t("You're off duty")}</strong> —{' '}
+                {me.is_available ? t('new jobs are assigned to you automatically.') : t("you won't get new jobs (urgent ones included). Jobs you already have stay with you.")}
               </span>
               <button type="button" className="btn" onClick={() => setAvailable(!me.is_available)}>
-                {me.is_available ? t('Mark me busy') : t("I'm available")}
+                {me.is_available ? t("I'm off duty") : t("I'm back on duty")}
               </button>
             </div>
           )}

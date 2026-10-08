@@ -1,6 +1,18 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  "You're on duty": "Anda bertugas",
+  "You're off duty": "Anda tidak bertugas",
+  "new jobs are assigned to you automatically.": "tugasan baharu diberikan kepada anda secara automatik.",
+  "you won't get new jobs (urgent ones included). Jobs you already have stay with you.": "anda tidak akan menerima tugasan baharu (termasuk yang segera). Tugasan sedia ada kekal dengan anda.",
+  "I'm off duty": "Saya tidak bertugas",
+  "I'm back on duty": "Saya kembali bertugas",
+  "On duty": "Bertugas",
+  "Off duty": "Tidak bertugas",
+  "off duty": "tidak bertugas",
+  "Technician told: reopened": "Juruteknik dimaklumkan: dibuka semula",
+  "Normal priority — no fix-by time. The next free technician is assigned automatically.": "Keutamaan biasa — tiada masa sasaran. Juruteknik seterusnya yang lapang ditetapkan secara automatik.",
+  "Already reported and still open: {list}. Only report again if it is a different problem — otherwise add a note to that fault.": "Sudah dilaporkan dan masih dibuka: {list}. Laporkan semula hanya jika masalahnya berbeza — jika tidak, tambah nota pada kerosakan itu.",
   "Hide": "Sembunyi",
   "Show": "Tunjuk",
   "{title} pages": "Halaman {title}",
@@ -116,6 +128,18 @@ const ms = {
 };
 
 const zh = {
+  "You're on duty": "您在值班",
+  "You're off duty": "您不在值班",
+  "new jobs are assigned to you automatically.": "新任务会自动指派给您。",
+  "you won't get new jobs (urgent ones included). Jobs you already have stay with you.": "您不会收到新任务（包括紧急任务）。已有的任务仍由您负责。",
+  "I'm off duty": "我下班了",
+  "I'm back on duty": "我回来值班了",
+  "On duty": "值班",
+  "Off duty": "不在值班",
+  "off duty": "不在值班",
+  "Technician told: reopened": "已通知技术员：重新打开",
+  "Normal priority — no fix-by time. The next free technician is assigned automatically.": "普通优先级 — 无修复期限。系统会自动指派下一位空闲的技术员。",
+  "Already reported and still open: {list}. Only report again if it is a different problem — otherwise add a note to that fault.": "已报告且仍未关闭：{list}。只有在是不同问题时才再次报告 — 否则请在该故障下添加备注。",
   "Hide": "收起",
   "Show": "展开",
   "{title} pages": "{title} · 分页",
@@ -229,6 +253,18 @@ const zh = {
 };
 
 const my = {
+  "You're on duty": "သင် တာဝန်ထမ်းဆောင်နေသည်",
+  "You're off duty": "သင် တာဝန်မထမ်းဆောင်ပါ",
+  "new jobs are assigned to you automatically.": "အလုပ်အသစ်များကို သင့်ထံ အလိုအလျောက် တာဝန်ပေးမည်။",
+  "you won't get new jobs (urgent ones included). Jobs you already have stay with you.": "အလုပ်အသစ် မရပါ (အရေးပေါ်များ အပါအဝင်)။ ရှိပြီးသား အလုပ်များ သင့်ထံ ဆက်ရှိမည်။",
+  "I'm off duty": "တာဝန်ချိန် မဟုတ်ပါ",
+  "I'm back on duty": "တာဝန်ပြန်ထမ်းဆောင်ပြီ",
+  "On duty": "တာဝန်ထမ်း",
+  "Off duty": "တာဝန်မထမ်း",
+  "off duty": "တာဝန်မထမ်း",
+  "Technician told: reopened": "နည်းပညာရှင်ကို အသိပေးပြီး- ပြန်ဖွင့်ထားသည်",
+  "Normal priority — no fix-by time. The next free technician is assigned automatically.": "ပုံမှန်ဦးစားပေး — ပြုပြင်ရမည့်အချိန် မသတ်မှတ်ပါ။ နောက်ထပ် အားလပ်သော နည်းပညာရှင်ကို အလိုအလျောက် တာဝန်ပေးမည်။",
+  "Already reported and still open: {list}. Only report again if it is a different problem — otherwise add a note to that fault.": "တိုင်ကြားပြီး ဖွင့်ထားဆဲ: {list}။ ပြဿနာ မတူမှသာ ထပ်တိုင်ပါ — မဟုတ်လျှင် ထိုချို့ယွင်းချက်တွင် မှတ်ချက် ထည့်ပါ။",
   "Hide": "ဖျောက်ရန်",
   "Show": "ပြရန်",
   "{title} pages": "{title} စာမျက်နှာများ",

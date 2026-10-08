@@ -6,7 +6,7 @@ import { t } from './i18n.js';
 // "Report a fault" form. Outlet managers: their outlet is preselected.
 // Picking a registered asset fills in the type; "Something else" lets them pick a type instead.
 export default function ReportFault({ data, session, defaultOutlet, onDone, onCancel }) {
-  const { outlets, assets, types, profile } = data;
+  const { outlets, assets, types, open = [] } = data;
   const [outletId, setOutletId] = useState(defaultOutlet || (outlets.length === 1 ? outlets[0].outlet_id : ''));
   const [assetId, setAssetId] = useState('');
   const [otherType, setOtherType] = useState('');
@@ -23,6 +23,8 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
 
   const isOther = assetId === 'other';
   const chosenType = isOther ? typeOf[otherType] : typeOf[outletAssets.find((a) => a.id === assetId)?.asset_type];
+  // already reported and still open? (avoids two technicians for one broken fridge)
+  const already = open.filter((x) => x.outlet_id === outletId && (isOther ? !x.asset_id && x.asset_type === otherType : assetId && x.asset_id === assetId));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -33,14 +35,12 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
     setBusy(true);
     setErr('');
     try {
+      // everything else (reporter, urgency, fix-by time, technician) is set by the database
       const row = await reportFault({
         outlet_id: outletId,
         asset_id: isOther ? null : assetId,
         asset_type: chosenType.asset_type,
         description: description.trim(),
-        reported_by: session.user.id,
-        reporter_name: profile?.full_name || session.user.email,
-        source: profile?.role === 'operations_team' ? 'manual' : 'outlet_form',
       });
       onDone(row.fault_no);
     } catch (e2) {
@@ -119,8 +119,15 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
           {chosenType.is_urgent ? (
             <><strong>{t('Urgent')}</strong> — {t('{type} faults stop sales. Target: fixed within {n} h.', { type: chosenType.label, n: chosenType.sla_hours })}</>
           ) : (
-            <>{t('Normal priority — no fix-by time; operations will schedule the repair.')}</>
+            <>{t('Normal priority — no fix-by time. The next free technician is assigned automatically.')}</>
           )}
+        </p>
+      )}
+      {already.length > 0 && (
+        <p className="urgency-preview">
+          {t('Already reported and still open: {list}. Only report again if it is a different problem — otherwise add a note to that fault.', {
+            list: already.map((x) => `#${x.fault_no}`).join(', '),
+          })}
         </p>
       )}
       {err && <div className="error">{err}</div>}

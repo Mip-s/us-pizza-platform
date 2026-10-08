@@ -72,8 +72,9 @@ function useRunner(f, onChanged, done) {
     setBusy(true);
     setErr('');
     try {
-      if (note) await addNote(f.id, note);
+      // change first: if it's refused, no stray "Reopened: …" / "On hold: …" note is left behind
       if (patch) await updateFault(f.id, patch);
+      if (note) await addNote(f.id, note);
       done?.();
       await onChanged();
     } catch (e) {
@@ -233,7 +234,7 @@ function AssignForm({ fault: f, technicians, busy, onSubmit }) {
         <select value={techId} onChange={(e) => setTechId(e.target.value)} required>
           {list.map((x) => {
             const tags = [
-              !x.is_available && t('busy'),
+              !x.is_available && t('off duty'),
               x.specialties?.includes(f.asset_type) && t('knows this'),
               f.region && x.regions?.includes(f.region) && f.region,
             ].filter(Boolean);
@@ -324,7 +325,7 @@ const EVENT_TEXT = {
     const d = e.data || {};
     const miss = d.error ? ` · ${t(d.error)}` : d.reached === 0 ? ` · ${t('no phone with alerts on')}` : '';
     if (d.to === 'technician') {
-      const what = d.kind === 'assigned' || d.kind === 'job' ? t('Technician alerted') : d.kind === 'overdue' ? t('Technician reminded — past the fix-by time') : t('Technician reminded — not arrived yet');
+      const what = d.kind === 'assigned' || d.kind === 'job' ? t('Technician alerted') : d.kind === 'reopened' ? t('Technician told: reopened') : d.kind === 'overdue' ? t('Technician reminded — past the fix-by time') : t('Technician reminded — not arrived yet');
       return `${what}${d.technician ? ` (${d.technician})` : ''}${miss}`;
     }
     if (d.to === 'operations') return `${t('Operations told: no technician available')}${miss}`;

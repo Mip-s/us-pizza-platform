@@ -9,7 +9,7 @@
 //   no technician covers the outlet at all -> operations told once (they assign by hand)
 //
 // Chasing the technician (urgent faults with a technician assigned, not on hold):
-//   - as soon as they're assigned (or re-assigned to someone else): first push
+//   - as soon as they're assigned (or re-assigned to someone else, or the outlet reopens it): first push
 //   - not arrived yet ("assigned"): again every CHASE_EVERY_MIN
 //   - arrived ("in_progress"): only once the fix-by time has passed, then every CHASE_EVERY_MIN until fixed
 // Central Kitchen: once per fault, when an urgent fault of a "notify_supply_chain" type (oven, fridge, freezer) is open.
@@ -36,15 +36,17 @@ export function decide(fault, type, now = Date.now()) {
     // a (re-)assignment after the last chase starts over with a first push to the new technician
     const last = fault.last_chased_at && (!fault.assigned_at || Date.parse(fault.last_chased_at) >= Date.parse(fault.assigned_at)) ? Date.parse(fault.last_chased_at) : null;
     const gapOk = last === null || now - last >= CHASE_EVERY_MIN * MIN - MIN;
+    // reopened by the outlet ("No, still broken"): the database clears last_chased_at, so the first push says so
+    const reopened = last === null && fault.reopened_count > 0;
     if (!urgent) {
-      // normal priority: just tell them about the job once
+      // normal priority: just tell them about the job once (and again if the outlet reopens it)
       if (fault.status === 'assigned' && last === null) {
         chaseTech = true;
-        kind = 'job';
+        kind = reopened ? 'reopened' : 'job';
       }
     } else if (fault.status === 'assigned') {
       chaseTech = gapOk;
-      kind = last === null ? 'assigned' : 'not_arrived';
+      kind = last === null ? (reopened ? 'reopened' : 'assigned') : 'not_arrived';
     } else if (fault.sla_due_at && now > Date.parse(fault.sla_due_at)) {
       chaseTech = gapOk;
       kind = 'overdue';
@@ -60,6 +62,12 @@ const T = {
     ms: ['Pembaikan baharu #{no}: {asset} di {code} {outlet}', '{desc}. Keutamaan biasa, tiada masa siap. Tekan "Saya sudah sampai" apabila tiba.'],
     zh: ['新维修 #{no}：{code} {outlet} 的{asset}', '{desc}。普通优先级，无截止时间。到达后请点“我已到达”。'],
     my: ['ပြုပြင်ရန် အသစ် #{no}: {code} {outlet} ရှိ {asset}', '{desc}။ ပုံမှန် ဦးစားပေး၊ ပြီးရမည့်အချိန် မရှိပါ။ ရောက်လျှင် "ရောက်ပြီ" ကို နှိပ်ပါ။'],
+  },
+  reopened: {
+    en: ['Not fixed — repair #{no} reopened: {asset} at {code} {outlet}', 'The outlet says it is still broken: {desc}. Please go back. Tap "I\'ve arrived" when you get there.'],
+    ms: ['Belum baik — pembaikan #{no} dibuka semula: {asset} di {code} {outlet}', 'Cawangan kata masih rosak: {desc}. Sila kembali. Tekan "Saya sudah sampai" apabila tiba.'],
+    zh: ['未修好 — 维修 #{no} 已重新打开：{code} {outlet} 的{asset}', '分店表示仍然故障：{desc}。请返回处理。到达后请点“我已到达”。'],
+    my: ['မပြင်ရသေး — ပြုပြင်ရန် #{no} ပြန်ဖွင့်ပြီ: {code} {outlet} ရှိ {asset}', 'ဆိုင်ခွဲက ပျက်နေဆဲဟု ဆိုသည်: {desc}။ ပြန်သွားပါ။ ရောက်လျှင် "ရောက်ပြီ" ကို နှိပ်ပါ။'],
   },
   no_tech: {
     en: ['No technician for fault #{no}: {asset} at {code} {outlet}', '{desc}. No available technician covers this outlet. Assign one on the Maintenance board.'],
