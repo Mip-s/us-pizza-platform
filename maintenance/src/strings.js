@@ -1,6 +1,9 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs.": "Juruteknik ditambah dan disunting oleh admin (hub → Users → Technicians). Di sini anda boleh menukar seseorang kepada bertugas atau tidak bertugas: tidak bertugas = tiada tugasan baharu.",
+  "No technicians yet — ask the admin to add them.": "Belum ada juruteknik — minta admin menambahnya.",
+  "Open jobs": "Tugasan terbuka",
   "Closed faults": "Kerosakan ditutup",
   "Last 14 days": "14 hari lepas",
   "Last 3 months": "3 bulan lepas",
@@ -137,6 +140,9 @@ const ms = {
 };
 
 const zh = {
+  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs.": "技术员由管理员添加和编辑（hub → Users → Technicians）。在这里您可以将某人设为值班或不值班：不值班 = 不接新任务。",
+  "No technicians yet — ask the admin to add them.": "还没有技术员 — 请让管理员添加。",
+  "Open jobs": "未完成任务",
   "Closed faults": "已关闭的故障",
   "Last 14 days": "最近 14 天",
   "Last 3 months": "最近 3 个月",
@@ -271,6 +277,9 @@ const zh = {
 };
 
 const my = {
+  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs.": "နည်းပညာရှင်များကို admin က ထည့်သွင်း ပြင်ဆင်သည် (hub → Users → Technicians)။ ဤနေရာတွင် တာဝန်ထမ်း/မထမ်း ပြောင်းနိုင်သည်- တာဝန်မထမ်း = အလုပ်အသစ် မရ။",
+  "No technicians yet — ask the admin to add them.": "နည်းပညာရှင် မရှိသေးပါ — admin ကို ထည့်ခိုင်းပါ။",
+  "Open jobs": "ဖွင့်ထားသော အလုပ်",
   "Closed faults": "ပိတ်ပြီးသော ချို့ယွင်းချက်များ",
   "Last 14 days": "နောက်ဆုံး ရက် ၁၄",
   "Last 3 months": "နောက်ဆုံး ၃ လ",

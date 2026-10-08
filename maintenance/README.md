@@ -32,7 +32,7 @@ manager / HOD, Supply Chain + Finance notices for oven / fridge / freezer faults
 ## Who does what (enforced in Supabase: row-level security + the `fault_a_guard` trigger — not just the page)
 | Role | Sees | Can |
 |---|---|---|
-| operations_team | all outlets | assign by hand (only when nobody could be auto-assigned) / change technician, urgency, cancel, close a fix, record a fix for a technician without a login, manage technicians. **Does not report faults.** |
+| operations_team | all outlets | assign by hand (only when nobody could be auto-assigned) / change technician, urgency, cancel, close a fix, record a fix for a technician without a login, switch technicians on / off duty (the admin adds and edits technicians in the hub, 8/10). **Does not report faults.** |
 | area_manager | their outlets | report faults, notes, confirm a fix / reopen |
 | outlet_manager | own outlet(s) | report faults, notes, confirm a fix / reopen |
 | technician | only jobs assigned to them | set ETA, "I've arrived", on hold, mark fixed (what was done + cost), notes, own available / busy |
@@ -46,7 +46,7 @@ jobs back to the queue. Reports from the page can only set outlet / equipment / 
 (`supabase/008_production_hardening.sql`).
 "No, still broken" sends it back to the technician (counted as reopened); the fix-by clock stops when the technician marks it fixed.
 
-**Technician logins:** add the technician in the Technicians list with their email, then create a *Technician*
+**Technicians are managed by the admin** (hub → Users): a *Technician* user gets a login + a technician entry; vendors without a login are added under Technicians there. Old note: add the technician with their email, then create a *Technician*
 user with the same email in the hub's User admin (it links them, or adds them to the list if missing).
 
 ## Rules (edit in Supabase: `maintenance_tracker.asset_types`)

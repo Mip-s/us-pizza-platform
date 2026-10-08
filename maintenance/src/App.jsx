@@ -401,7 +401,7 @@ export default function App() {
           <ClosedFaults items={closed} outletById={outletById} typeById={typeById} technicians={data.technicians}
             days={closedDays} onDays={setClosedDays} />
 
-          {isOps && <Technicians technicians={data.technicians} types={data.types} regions={regions} onChanged={load} />}
+          {isOps && <Technicians technicians={data.technicians} types={data.types} open={data.open} onChanged={load} />}
         </>
       )}
     </div>

@@ -220,7 +220,7 @@ function AssignForm({ fault: f, technicians, busy, onSubmit }) {
   const [techId, setTechId] = useState(f.technician_id || list[0]?.id || '');
   const [eta, setEta] = useState(f.eta_at ? toLocalInput(f.eta_at) : '');
 
-  if (!list.length) return <p className="muted small">{t('No technicians yet — add them under Technicians below.')}</p>;
+  if (!list.length) return <p className="muted small">{t('No technicians yet — ask the admin to add them.')}</p>;
   const submit = (e) => {
     e.preventDefault();
     const patch = { technician_id: techId, eta_at: fromLocalInput(eta) };
