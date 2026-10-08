@@ -280,3 +280,13 @@ html, body { overscroll-behavior-y: contain; }
 .paged-btns button { padding: 7px 12px; border-radius: 10px; border: 1px solid #e3e7f0; background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .paged-btns button:disabled { opacity: .45; cursor: default; }
 .paged-page { opacity: .7; font-weight: 700; white-space: nowrap; }
+
+/* Closed faults: click a row for details + history (8/10) */
+.closed-table .row-click { cursor: pointer; }
+.closed-table .row-click:hover td, .closed-table .row-click:hover th { background: var(--blue-light); }
+.closed-table .row-click.is-open td, .closed-table .row-click.is-open th { background: var(--blue-light); }
+.row-toggle { font: inherit; color: var(--blue); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.row-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.closed-detail > td { background: var(--bg); border-top: none; padding: 12px 14px 16px; }
+.closed-detail .timeline-wrap { margin-top: 14px; }
+.period-select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }

@@ -1,6 +1,15 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  "Closed faults": "Kerosakan ditutup",
+  "Last 14 days": "14 hari lepas",
+  "Last 3 months": "3 bulan lepas",
+  "Last 12 months": "12 bulan lepas",
+  "Period": "Tempoh",
+  "Nothing closed in this period.": "Tiada yang ditutup dalam tempoh ini.",
+  "Details of fault #{no}": "Butiran kerosakan #{no}",
+  "Arrived": "Tiba",
+  "Fix confirmed": "Pembaikan disahkan",
   "You're on duty": "Anda bertugas",
   "You're off duty": "Anda tidak bertugas",
   "new jobs are assigned to you automatically.": "tugasan baharu diberikan kepada anda secara automatik.",
@@ -128,6 +137,15 @@ const ms = {
 };
 
 const zh = {
+  "Closed faults": "已关闭的故障",
+  "Last 14 days": "最近 14 天",
+  "Last 3 months": "最近 3 个月",
+  "Last 12 months": "最近 12 个月",
+  "Period": "期间",
+  "Nothing closed in this period.": "此期间没有已关闭的故障。",
+  "Details of fault #{no}": "故障 #{no} 详情",
+  "Arrived": "已到达",
+  "Fix confirmed": "已确认修好",
   "You're on duty": "您在值班",
   "You're off duty": "您不在值班",
   "new jobs are assigned to you automatically.": "新任务会自动指派给您。",
@@ -253,6 +271,15 @@ const zh = {
 };
 
 const my = {
+  "Closed faults": "ပိတ်ပြီးသော ချို့ယွင်းချက်များ",
+  "Last 14 days": "နောက်ဆုံး ရက် ၁၄",
+  "Last 3 months": "နောက်ဆုံး ၃ လ",
+  "Last 12 months": "နောက်ဆုံး ၁၂ လ",
+  "Period": "ကာလ",
+  "Nothing closed in this period.": "ဤကာလတွင် ပိတ်ထားသည် မရှိပါ။",
+  "Details of fault #{no}": "ချို့ယွင်းချက် #{no} အသေးစိတ်",
+  "Arrived": "ရောက်ရှိ",
+  "Fix confirmed": "ပြင်ပြီးကြောင်း အတည်ပြုပြီး",
   "You're on duty": "သင် တာဝန်ထမ်းဆောင်နေသည်",
   "You're off duty": "သင် တာဝန်မထမ်းဆောင်ပါ",
   "new jobs are assigned to you automatically.": "အလုပ်အသစ်များကို သင့်ထံ အလိုအလျောက် တာဝန်ပေးမည်။",

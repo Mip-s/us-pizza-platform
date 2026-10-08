@@ -57,7 +57,7 @@ export default function FaultCard({ fault: f, type, outlet, technicians, viewer,
           {viewer.role === 'operations_team' && <OpsActions fault={f} type={type} technicians={technicians} onChanged={onChanged} />}
           {isMine && <TechnicianActions fault={f} onChanged={onChanged} />}
           {['outlet_manager', 'area_manager'].includes(viewer.role) && <ManagerActions fault={f} role={viewer.role} onChanged={onChanged} />}
-          <Timeline faultId={f.id} onChanged={onChanged} />
+          <Timeline faultId={f.id} />
         </div>
       )}
     </li>
@@ -335,7 +335,7 @@ const EVENT_TEXT = {
   cost_updated: (e) => t('Repair cost {cost}', { cost: money(e.data?.to) }),
 };
 
-export function Timeline({ faultId, onChanged }) {
+export function Timeline({ faultId, readOnly = false }) {
   const [events, setEvents] = useState(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -391,10 +391,10 @@ export function Timeline({ faultId, onChanged }) {
           ))}
         </ol>
       )}
-      <form className="note-form" onSubmit={send}>
+      {!readOnly && <form className="note-form" onSubmit={send}>
         <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Add a note (seen by the outlet, technician and operations)')} aria-label={t('Add a note')} maxLength={1000} />
         <button type="submit" className="btn" disabled={busy || !note.trim()}>{busy ? t('Adding…') : t('Add note')}</button>
-      </form>
+      </form>}
       {err && <div className="error small">{err}</div>}
     </div>
   );

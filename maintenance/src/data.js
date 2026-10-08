@@ -18,8 +18,8 @@ function check({ data, error }) {
 }
 
 // Everything the page needs in one go
-export async function loadAll(userId) {
-  const since = new Date(Date.now() - 14 * DAY).toISOString();
+export async function loadAll(userId, { closedDays = 14 } = {}) {
+  const since = new Date(Date.now() - closedDays * DAY).toISOString();
   const [profile, outlets, directory, types, assets, technicians, myTechId, open, closed] = await Promise.all([
     supabase.from('profiles').select('full_name,role,preferred_language').eq('user_id', userId).maybeSingle().then(check),
     // outlets this user works with (report form, filters)
@@ -33,11 +33,11 @@ export async function loadAll(userId) {
     mt().from('open_faults').select('*').then(check),
     mt()
       .from('faults')
-      .select('id,fault_no,status,urgency,outlet_id,asset_type,asset_id,description,reported_at,fixed_at,resolved_at,sla_due_at,repair_cost,resolution_notes,cancelled_reason,reopened_count,updated_at,technician_id,assets(label)')
+      .select('id,fault_no,status,urgency,outlet_id,asset_type,asset_id,description,source,reporter_name,reported_at,arrived_at,fixed_at,resolved_at,sla_due_at,repair_cost,resolution_notes,cancelled_reason,reopened_count,updated_at,technician_id,assets(label)')
       .in('status', ['resolved', 'cancelled'])
       .gte('updated_at', since)
       .order('updated_at', { ascending: false })
-      .limit(300)
+      .limit(1000)
       .then(check),
   ]);
   return { profile, outlets, directory, types, assets, technicians, myTechId, open, closed, loadedAt: Date.now() };

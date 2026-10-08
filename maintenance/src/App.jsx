@@ -9,6 +9,7 @@ import ReportFault from './ReportFault.jsx';
 import LangSelect from './LangSelect.jsx';
 import FaultCard from './FaultCard.jsx';
 import Technicians from './Technicians.jsx';
+import ClosedFaults from './ClosedFaults.jsx';
 
 const REFRESH_MS = 60 * 1000;
 
@@ -46,6 +47,14 @@ export default function App() {
   const [reporting, setReporting] = useState(false);
   const [flash, setFlash] = useState('');
   const [live, setLive] = useState(false);
+  // closed faults period (days), remembered per browser
+  const [closedDays, setClosedDaysState] = useState(() => {
+    try { return Number(localStorage.getItem('mt.closedDays')) || 14; } catch { return 14; }
+  });
+  const setClosedDays = (d) => {
+    setClosedDaysState(d);
+    try { localStorage.setItem('mt.closedDays', String(d)); } catch { /* private mode */ }
+  };
   // ?q= (from a push or the HOD panel) pre-fills the search, e.g. #12
   const [f, setF] = useState(() => ({ region: '', outlet: '', urgency: '', status: '', q: new URLSearchParams(window.location.search).get('q') || '' }));
   const push = usePush(session);
@@ -62,14 +71,14 @@ export default function App() {
   const load = useCallback(async () => {
     if (!session) return;
     try {
-      const d = await loadAll(session.user.id);
+      const d = await loadAll(session.user.id, { closedDays });
       syncLangFromProfile(d.profile?.preferred_language);
       setData(d);
       setError('');
     } catch (e) {
       setError(/JWT|jwt|expired/.test(e.message) ? 'signed_out' : e.message);
     }
-  }, [session]);
+  }, [session, closedDays]);
 
   useEffect(() => {
     if (!session) return undefined;
@@ -389,47 +398,8 @@ export default function App() {
             )}
           </PagedSection>
 
-          <PagedSection id="mt-closed" title={t('Closed in the last 14 days')} items={closed}
-            note={closed.length === 1 ? t('1 fault') : t('{n} faults', { n: closed.length })}
-            empty={<p className="muted">{t('Nothing closed in the last 14 days.')}</p>}>
-            {(shown) => (
-              <div className="table-wrap">
-                <table className="grid-table closed-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">#</th><th scope="col">{t('Outlet')}</th><th scope="col">{t('Equipment')}</th><th scope="col">{t('Reported')}</th>
-                      <th scope="col">{t('Time to fix')}</th><th scope="col">{t('On time')}</th><th scope="col">{t('Cost')}</th><th scope="col">{t('Outcome')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.map((x) => {
-                      const o = outletById[x.outlet_id];
-                      const fixed = x.status === 'resolved';
-                      const doneAt = x.fixed_at || x.resolved_at;
-                      const hours = fixed && doneAt ? (Date.parse(doneAt) - Date.parse(x.reported_at)) / 3600000 : null;
-                      const onTime = fixed && doneAt && x.sla_due_at ? Date.parse(doneAt) <= Date.parse(x.sla_due_at) : null;
-                      return (
-                        <tr key={x.id}>
-                          <td className="muted">{x.fault_no}</td>
-                          <th scope="row">{o ? <><span className="muted">{o.code}</span> {shortName(o.name)}</> : '–'}</th>
-                          <td>
-                            {x.assets?.label || typeById[x.asset_type]?.label || x.asset_type}
-                            {x.urgency === 'urgent' && <span className="tag-urgent">{t('urgent')}</span>}
-                            {x.reopened_count > 0 && <span className="tag-reopened">{t('reopened')}</span>}
-                          </td>
-                          <td className="nowrap">{when(x.reported_at)}</td>
-                          <td className="nowrap">{hours == null ? '–' : duration(hours)}</td>
-                          <td>{onTime == null ? '–' : onTime ? <span className="ok-text">{t('Yes')}</span> : <span className="late-text">{t('Late')}</span>}</td>
-                          <td className="nowrap">{money(x.repair_cost)}</td>
-                          <td className="outcome">{fixed ? x.resolution_notes : <span className="muted">{t('Cancelled: {reason}', { reason: x.cancelled_reason })}</span>}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </PagedSection>
+          <ClosedFaults items={closed} outletById={outletById} typeById={typeById} technicians={data.technicians}
+            days={closedDays} onDays={setClosedDays} />
 
           {isOps && <Technicians technicians={data.technicians} types={data.types} regions={regions} onChanged={load} />}
         </>
