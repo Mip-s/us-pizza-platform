@@ -80,26 +80,8 @@ export function usePush(session) {
     }
   };
 
-  const disable = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) {
-        await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
-        await sub.unsubscribe();
-      }
-      setSubscribed(false);
-    } catch (err) {
-      console.error('Failed to disable push notifications:', err);
-      setError(t('Could not disable notifications. Please try again.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return { supported, subscribed, busy, error, needsIosInstall, enable, disable };
+  // No disable (9/10): alerts are required for the hub; a module can only turn them on.
+  return { supported, subscribed, busy, error, needsIosInstall, enable };
 }
 
 // ---------- New version check ----------
