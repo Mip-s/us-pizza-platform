@@ -265,7 +265,7 @@ function EtaForm({ fault: f, busy, onSubmit }) {
   );
 }
 
-// Mark fixed: what was done, optional cost, and at least one photo of the repair (required since 9/10, also in the database)
+// Mark fixed: what was done, optional cost, optional photos of the repair
 function FixForm({ fault: f, onDone }) {
   const [text, setText] = useState('');
   const [cost, setCost] = useState('');
@@ -280,10 +280,6 @@ function FixForm({ fault: f, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!text.trim()) return;
-    if (!photos.length) {
-      setErr(t('Add at least one photo of the repair before marking it fixed.'));
-      return;
-    }
     setBusy(true);
     setErr('');
     try {
@@ -310,7 +306,7 @@ function FixForm({ fault: f, onDone }) {
       </label>
       <PhotoPicker
         label={t('Photos of the repair')}
-        hint={t('At least 1 photo of the finished repair, up to {n}.', { n: MAX_PHOTOS })}
+        hint={t('Optional, up to {n}.', { n: MAX_PHOTOS })}
         value={photos}
         onChange={setPhotos}
         disabled={busy}

@@ -1,4 +1,4 @@
--- 010 (9/10): fault photos. Before + after photos are ALWAYS required (Mip, 9/10):
+-- 010 (9/10): fault photos. (First version below made them required; see the end of this file — now OPTIONAL.)
 --   before = the outlet / area manager reporting the fault (at least 1, up to 5)
 --   after  = the technician marking it fixed — or operations recording the fix for a technician without a login
 --            (at least 1 for every fix: after "No, still broken" the next fix needs a new after photo)
@@ -169,3 +169,27 @@ revoke all on function maintenance_tracker.fault_needs_after_photo() from public
 drop trigger if exists fault_needs_after_photo on maintenance_tracker.faults;
 create trigger fault_needs_after_photo before update of status on maintenance_tracker.faults
   for each row execute function maintenance_tracker.fault_needs_after_photo();
+
+-- ---------- later on 9/10 ----------
+-- Fix: the Worker (service key) could not write photo_uploads ("Could not handle the photo") — grants were missing.
+grant select, insert, update, delete on maintenance_tracker.photo_uploads to service_role;
+grant select, insert, update, delete on maintenance_tracker.fault_photos to service_role;
+-- Photos made OPTIONAL (Mip): no minimum in report_fault, both rule triggers now do nothing.
+create or replace function maintenance_tracker.report_fault(
+  p_outlet_id uuid, p_asset_id uuid, p_asset_type text, p_description text, p_photos text[]
+) returns bigint language plpgsql security invoker set search_path = '' as $$
+declare v_id uuid; v_no bigint;
+begin
+  insert into maintenance_tracker.faults (outlet_id, asset_id, asset_type, description)
+  values (p_outlet_id, p_asset_id, p_asset_type, p_description)
+  returning id, fault_no into v_id, v_no;
+  perform maintenance_tracker.add_fault_photos(v_id, 'before', p_photos);
+  return v_no;
+end $$;
+create or replace function maintenance_tracker.fault_needs_before_photo() returns trigger
+language plpgsql security definer set search_path = '' as $$ begin return null; end $$;
+create or replace function maintenance_tracker.fault_needs_after_photo() returns trigger
+language plpgsql security definer set search_path = '' as $$ begin return new; end $$;
+-- Optional tidy-up (needs approval in Supabase):
+-- drop trigger fault_needs_before_photo on maintenance_tracker.faults; drop trigger fault_needs_after_photo on maintenance_tracker.faults;
+-- drop function maintenance_tracker.fault_needs_before_photo(); drop function maintenance_tracker.fault_needs_after_photo();

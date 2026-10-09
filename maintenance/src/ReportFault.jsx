@@ -7,7 +7,7 @@ import { t } from './i18n.js';
 
 // "Report a fault" form. Outlet managers: their outlet is preselected.
 // Picking a registered asset fills in the type; "Something else" lets them pick a type instead.
-// At least one photo of the problem is required (9/10) — also enforced by the database.
+// Photos of the problem are optional (up to 5).
 export default function ReportFault({ data, session, defaultOutlet, onDone, onCancel }) {
   const { outlets, assets, types, open = [] } = data;
   const [outletId, setOutletId] = useState(defaultOutlet || (outlets.length === 1 ? outlets[0].outlet_id : ''));
@@ -38,10 +38,6 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
     e.preventDefault();
     if (!outletId || !chosenType || !description.trim()) {
       setErr(t('Choose the outlet and the equipment, and describe the problem.'));
-      return;
-    }
-    if (!photos.length) {
-      setErr(t('Add at least one photo of the problem.'));
       return;
     }
     setBusy(true);
@@ -131,7 +127,7 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
 
         <PhotoPicker
           label={t('Photos of the problem')}
-          hint={t('At least 1 photo, up to {n}. Take it with the camera or pick from the gallery.', { n: MAX_PHOTOS })}
+          hint={t('Optional, up to {n}. Take it with the camera or pick from the gallery.', { n: MAX_PHOTOS })}
           value={photos}
           onChange={setPhotos}
           disabled={busy}

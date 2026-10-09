@@ -84,16 +84,16 @@ oven / fridge / freezer faults (all outlets, read-only) and must tap **Enable al
 **Worker secrets** (Settings → Variables and Secrets, type Secret): `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`
 (same values as the GRN Chaser / Review Watcher Workers).
 
-## Photos (9/10) — before and after are always required
-- **Before:** reporting a fault needs at least 1 photo of the problem (up to 5). **After:** marking it fixed needs at least
-  1 photo of the repair — the technician, or operations when recording the fix for a technician without a login. After
-  "No, still broken" the next fix needs a new after photo. Enforced in the database too (`supabase/010_fault_photos.sql`):
-  `report_fault()` / `mark_fixed()` / `add_fault_photos()`; a report or fix without its photo is refused. Ingestion with
-  the service key is exempt.
+## Photos (9/10) — optional before and after photos
+- **Before:** the outlet can add up to 5 photos of the problem when reporting. **After:** the technician (or operations when
+  recording a fix for a technician without a login) can add up to 5 photos of the repair when marking it fixed. Both optional
+  (were briefly required on 9/10; the database triggers `fault_needs_before_photo` / `fault_needs_after_photo` are now no-ops
+  and can be dropped). Database functions: `report_fault()` / `mark_fixed()` / `add_fault_photos()` (`supabase/010_fault_photos.sql`).
 - Photos are shrunk in the browser (max 1600 px JPEG, ~200–500 KB) and stored in **Cloudflare R2** bucket
   `us-pizza-maintenance-photos` (binding `PHOTOS`). Nothing is public: `/maintenance/api/photos/<key>` only returns a photo
   to someone signed in who can see that fault (Supabase row-level security decides).
 - Upload first (`POST /api/photos` → key, recorded in `photo_uploads`), then attach: the database only accepts keys that the
-  same person uploaded. Uploads never attached are deleted after a day by the cron.
+  same person uploaded. Uploads never attached are deleted after a day by the cron. The Worker's service key needs
+  select/insert/delete on `photo_uploads` (granted 9/10).
 - Shown on every fault (open and closed): After (newest fix first), then Before; tap for full size. History logs
   "Photo of the problem added" / "Photo of the repair added".
