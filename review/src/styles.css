@@ -161,3 +161,6 @@ html, body { overscroll-behavior-y: contain; }
 .paged-btns button { padding: 7px 12px; border-radius: 10px; border: 1px solid #e3e7f0; background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .paged-btns button:disabled { opacity: .45; cursor: default; }
 .paged-page { opacity: .7; font-weight: 700; white-space: nowrap; }
+
+/* 9/10: alerts can't be turned off from a module (required for the hub) — "Alerts on" is a status, not a switch */
+.push-toggle.push-on, .push-toggle.push-on:hover { cursor: default; color: #1c7d5b; border-color: #bfe9d5; }

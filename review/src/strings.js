@@ -10,6 +10,7 @@ const FIX = {
 }; // same text as SUGGESTED_FIX in worker/rules.js (the fallback when there is no AI fix)
 
 const ms = {
+  "Alerts stay on: they are required for the hub and every dashboard.": "Makluman sentiasa hidup: ia diperlukan untuk hub dan setiap papan pemuka.",
   "Hide": "Sembunyi",
   "Show": "Tunjuk",
   "{title} pages": "Halaman {title}",
@@ -71,6 +72,7 @@ const ms = {
 };
 
 const zh = {
+  "Alerts stay on: they are required for the hub and every dashboard.": "提醒保持开启：中心和每个看板都需要提醒。",
   "Hide": "收起",
   "Show": "展开",
   "{title} pages": "{title} · 分页",
@@ -132,6 +134,7 @@ const zh = {
 };
 
 const my = {
+  "Alerts stay on: they are required for the hub and every dashboard.": "သတိပေးချက်များ ဖွင့်ထားမည်- hub နှင့် dashboard တိုင်းအတွက် လိုအပ်သည်။",
   "Hide": "ဖျောက်ရန်",
   "Show": "ပြရန်",
   "{title} pages": "{title} စာမျက်နှာများ",
