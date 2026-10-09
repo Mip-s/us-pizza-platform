@@ -2,6 +2,7 @@
 import { Fragment, useState } from 'react';
 import { PagedSection } from './Paged.jsx';
 import { Timeline } from './FaultCard.jsx';
+import { FaultPhotos } from './Photos.jsx';
 import { duration, when, money, shortName, SOURCE } from './format.js';
 import { t } from './i18n.js';
 
@@ -78,6 +79,7 @@ export default function ClosedFaults({ items, outletById, typeById, technicians,
                             {fixed && x.resolution_notes && <div className="facts-wide"><dt>{t('Work done')}</dt><dd>{x.resolution_notes}</dd></div>}
                             {!fixed && <div className="facts-wide"><dt>{t('Cancelled')}</dt><dd>{when(x.updated_at)}{x.cancelled_reason ? ` · ${x.cancelled_reason}` : ''}</dd></div>}
                           </dl>
+                          <FaultPhotos faultId={x.id} />
                           <Timeline faultId={x.id} readOnly />
                         </td>
                       </tr>

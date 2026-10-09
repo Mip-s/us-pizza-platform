@@ -46,7 +46,16 @@ export async function loadAll(userId, { closedDays = 14 } = {}) {
 export const loadEvents = (faultId) =>
   mt().from('fault_events').select('*').eq('fault_id', faultId).order('created_at').then(check);
 
-export const reportFault = (row) => mt().from('faults').insert(row).select('fault_no').single().then(check);
+// Report + its before photos in one go (the database refuses a report without a photo). Returns the fault number.
+export const reportFault = ({ outlet_id, asset_id, asset_type, description, photos }) =>
+  mt().rpc('report_fault', { p_outlet_id: outlet_id, p_asset_id: asset_id, p_asset_type: asset_type, p_description: description, p_photos: photos }).then(check);
+
+// Mark fixed + the after photos (technician, or operations for a technician without a login)
+export const markFixed = (faultId, { notes, cost, photos }) =>
+  mt().rpc('mark_fixed', { p_fault: faultId, p_notes: notes, p_cost: cost, p_photos: photos }).then(check);
+
+export const loadPhotos = (faultId) =>
+  mt().from('fault_photos').select('id,kind,round,r2_key,uploader_name,created_at').eq('fault_id', faultId).order('id').then(check);
 
 export const updateFault = (id, patch) => mt().from('faults').update(patch).eq('id', id).select('id').then((res) => {
   const rows = check(res);

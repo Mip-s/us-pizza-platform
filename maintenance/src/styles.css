@@ -290,3 +290,21 @@ html, body { overscroll-behavior-y: contain; }
 .closed-detail > td { background: var(--bg); border-top: none; padding: 12px 14px 16px; }
 .closed-detail .timeline-wrap { margin-top: 14px; }
 .period-select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+
+/* Fault photos (9/10): picker thumbnails, before / after gallery, full-size view */
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb { position: relative; width: 84px; height: 84px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #f1f4fa; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font: inherit; color: var(--muted); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb:disabled { cursor: default; }
+.thumb-add { flex-direction: column; gap: 2px; border-style: dashed; border-color: #aebbe6; color: var(--blue); font-weight: 700; }
+.thumb-add span:first-child { font-size: 24px; line-height: 1; }
+.thumb-add:hover:not(:disabled) { background: var(--blue-light); }
+.thumb-x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #14203fcc; color: #fff; font-size: 16px; line-height: 24px; padding: 0; cursor: pointer; }
+.photo-picker .photo-hint { font-weight: 400; }
+.photos { margin: 14px 0 4px; }
+.photos h3 { font-size: 13px; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.photo-group { margin-bottom: 10px; }
+.photo-group-title { font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+.lightbox { position: fixed; inset: 0; z-index: 1000; background: #0b1020e6; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 10px 40px #0008; }
+.lightbox-x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #ffffff22; color: #fff; font-size: 26px; line-height: 40px; padding: 0; cursor: pointer; }

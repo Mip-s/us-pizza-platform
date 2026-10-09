@@ -1,18 +1,26 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { reportFault } from './data.js';
+import { PhotoPicker, releasePhotos } from './Photos.jsx';
+import { uploadPhotos, MAX_PHOTOS } from './photos.js';
 import { shortName } from './format.js';
 import { t } from './i18n.js';
 
 // "Report a fault" form. Outlet managers: their outlet is preselected.
 // Picking a registered asset fills in the type; "Something else" lets them pick a type instead.
+// At least one photo of the problem is required (9/10) — also enforced by the database.
 export default function ReportFault({ data, session, defaultOutlet, onDone, onCancel }) {
   const { outlets, assets, types, open = [] } = data;
   const [outletId, setOutletId] = useState(defaultOutlet || (outlets.length === 1 ? outlets[0].outlet_id : ''));
   const [assetId, setAssetId] = useState('');
   const [otherType, setOtherType] = useState('');
   const [description, setDescription] = useState('');
+  const [photos, setPhotos] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState('');
   const [err, setErr] = useState('');
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => releasePhotos(photosRef.current), []);
 
   const typeOf = useMemo(() => Object.fromEntries(types.map((t) => [t.asset_type, t])), [types]);
   const outletAssets = assets.filter((a) => a.outlet_id === outletId);
@@ -32,21 +40,29 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
       setErr(t('Choose the outlet and the equipment, and describe the problem.'));
       return;
     }
+    if (!photos.length) {
+      setErr(t('Add at least one photo of the problem.'));
+      return;
+    }
     setBusy(true);
     setErr('');
     try {
+      const keys = await uploadPhotos(photos.map((p) => p.blob), (i, n) => setProgress(t('Uploading photo {i} of {n}…', { i, n })));
+      setProgress('');
       // everything else (reporter, urgency, fix-by time, technician) is set by the database
-      const row = await reportFault({
+      const faultNo = await reportFault({
         outlet_id: outletId,
         asset_id: isOther ? null : assetId,
         asset_type: chosenType.asset_type,
         description: description.trim(),
+        photos: keys,
       });
-      onDone(row.fault_no);
+      onDone(faultNo);
     } catch (e2) {
-      setErr(e2.message);
+      setErr(t(e2.message));
     } finally {
       setBusy(false);
+      setProgress('');
     }
   };
 
@@ -112,6 +128,14 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
             required
           />
         </label>
+
+        <PhotoPicker
+          label={t('Photos of the problem')}
+          hint={t('At least 1 photo, up to {n}. Take it with the camera or pick from the gallery.', { n: MAX_PHOTOS })}
+          value={photos}
+          onChange={setPhotos}
+          disabled={busy}
+        />
       </div>
 
       {chosenType && (
@@ -132,7 +156,7 @@ export default function ReportFault({ data, session, defaultOutlet, onDone, onCa
       )}
       {err && <div className="error">{err}</div>}
       <div className="buttons">
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Sending…') : t('Report fault')}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? progress || t('Sending…') : t('Report fault')}</button>
         <button type="button" className="btn" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
       </div>
     </form>

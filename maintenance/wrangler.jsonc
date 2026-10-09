@@ -24,5 +24,7 @@
   // The chaser (worker/chase.js). Secrets (Settings -> Variables and Secrets, type Secret):
   // SUPABASE_SERVICE_ROLE_KEY and VAPID_PRIVATE_KEY — same values as the GRN Chaser / Review Watcher Workers.
   "triggers": { "crons": ["*/5 * * * *"] },
+  // Fault photos (before / after), see worker/photos.js. Private: only served through /api/photos with a login.
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "us-pizza-maintenance-photos" }],
   "observability": { "enabled": true }
 }

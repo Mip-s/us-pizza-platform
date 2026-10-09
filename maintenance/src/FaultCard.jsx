@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { addNote, loadEvents, onNewHistory, updateFault } from './data.js';
+import { useEffect, useRef, useState } from 'react';
+import { addNote, loadEvents, markFixed, onNewHistory, updateFault } from './data.js';
+import { FaultPhotos, PhotoPicker, releasePhotos } from './Photos.jsx';
+import { uploadPhotos, MAX_PHOTOS } from './photos.js';
 import { STATUS, SOURCE, duration, hoursSince, slaState, when, money, shortName, toLocalInput, fromLocalInput } from './format.js';
 import { t } from './i18n.js';
 
@@ -57,6 +59,7 @@ export default function FaultCard({ fault: f, type, outlet, technicians, viewer,
           {viewer.role === 'operations_team' && <OpsActions fault={f} type={type} technicians={technicians} onChanged={onChanged} />}
           {isMine && <TechnicianActions fault={f} onChanged={onChanged} />}
           {['outlet_manager', 'area_manager'].includes(viewer.role) && <ManagerActions fault={f} role={viewer.role} onChanged={onChanged} />}
+          <FaultPhotos faultId={f.id} refreshKey={`${f.status}-${f.reopened_count}`} />
           <Timeline faultId={f.id} />
         </div>
       )}
@@ -129,9 +132,7 @@ function OpsActions({ fault: f, type, technicians, onChanged }) {
       </div>
 
       {mode === 'assign' && <AssignForm fault={f} technicians={technicians} busy={busy} onSubmit={run} />}
-      {mode === 'fixed' && (
-        <FixForm busy={busy} onSubmit={(text, cost) => run({ status: 'fixed', resolution_notes: text, repair_cost: cost })} />
-      )}
+      {mode === 'fixed' && <FixForm fault={f} onDone={async () => { setMode(null); await onChanged(); }} />}
       {mode === 'reopen' && (
         <TextForm label={t("What's still wrong?")} placeholder={t('e.g. Still not cooling below 8°C')} submitLabel={t('Reopen')} busy={busy}
           onSubmit={(text) => run({ status: 'assigned' }, `Reopened: ${text}`)} />
@@ -177,9 +178,7 @@ function TechnicianActions({ fault: f, onChanged }) {
         <TextForm label={t('Why on hold?')} placeholder={t('e.g. Waiting for spare part, ETA Friday')} submitLabel={t('Put on hold')} busy={busy}
           onSubmit={(text) => run({ status: 'on_hold' }, `On hold: ${text}`)} />
       )}
-      {mode === 'fixed' && (
-        <FixForm busy={busy} onSubmit={(text, cost) => run({ status: 'fixed', resolution_notes: text, repair_cost: cost })} />
-      )}
+      {mode === 'fixed' && <FixForm fault={f} onDone={async () => { setMode(null); await onChanged(); }} />}
       {err && <div className="error small">{err}</div>}
     </div>
   );
@@ -266,17 +265,60 @@ function EtaForm({ fault: f, busy, onSubmit }) {
   );
 }
 
-function FixForm({ busy, onSubmit }) {
+// Mark fixed: what was done, optional cost, and at least one photo of the repair (required since 9/10, also in the database)
+function FixForm({ fault: f, onDone }) {
+  const [text, setText] = useState('');
+  const [cost, setCost] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState('');
+  const [err, setErr] = useState('');
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => releasePhotos(photosRef.current), []);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    if (!photos.length) {
+      setErr(t('Add at least one photo of the repair before marking it fixed.'));
+      return;
+    }
+    setBusy(true);
+    setErr('');
+    try {
+      const keys = await uploadPhotos(photos.map((p) => p.blob), (i, n) => setProgress(t('Uploading photo {i} of {n}…', { i, n })));
+      setProgress('');
+      await markFixed(f.id, { notes: text.trim(), cost: cost === '' ? null : Number(cost), photos: keys });
+      await onDone();
+    } catch (e2) {
+      setErr(t(e2.message));
+      setBusy(false);
+      setProgress('');
+    }
+  };
+
   return (
-    <TextForm
-      label={t('What was done?')}
-      placeholder={t('e.g. Replaced compressor relay, fridge back to 3°C')}
-      withCost
-      submitLabel={t('Mark fixed')}
-      hint={t("The outlet confirms it's working before the fault closes.")}
-      busy={busy}
-      onSubmit={onSubmit}
-    />
+    <form className="inline-form" onSubmit={submit}>
+      <label className="field field-wide">
+        <span>{t('What was done?')}</span>
+        <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('e.g. Replaced compressor relay, fridge back to 3°C')} maxLength={1000} required />
+      </label>
+      <label className="field">
+        <span>{t('Repair cost (RM, optional)')}</span>
+        <input type="number" min="0" step="0.01" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
+      </label>
+      <PhotoPicker
+        label={t('Photos of the repair')}
+        hint={t('At least 1 photo of the finished repair, up to {n}.', { n: MAX_PHOTOS })}
+        value={photos}
+        onChange={setPhotos}
+        disabled={busy}
+      />
+      <button type="submit" className="btn btn-primary" disabled={busy || !text.trim()}>{busy ? progress || t('Sending…') : t('Mark fixed')}</button>
+      <p className="muted small field-wide form-hint">{t("The outlet confirms it's working before the fault closes.")}</p>
+      {err && <div className="error small field-wide">{err}</div>}
+    </form>
   );
 }
 
@@ -333,6 +375,8 @@ const EVENT_TEXT = {
     return d.to ? t('Notified {to}', { to: d.to }) : t('Notified');
   },
   cost_updated: (e) => t('Repair cost {cost}', { cost: money(e.data?.to) }),
+  photo: (e) =>
+    `${e.data?.kind === 'after' ? t('Photo of the repair added') : t('Photo of the problem added')}${e.data?.count > 1 ? ` ×${e.data.count}` : ''}`,
 };
 
 export function Timeline({ faultId, readOnly = false }) {

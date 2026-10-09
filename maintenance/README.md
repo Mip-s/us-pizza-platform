@@ -24,6 +24,8 @@ manager / HOD, Supply Chain + Finance notices for oven / fridge / freezer faults
 | `src/App.jsx` | Page: tiles, report button, filters, open faults, closed (14 days), technicians |
 | `src/ReportFault.jsx` | Report-a-fault form (outlet → equipment → description; shows urgency + fix-by target) |
 | `src/FaultCard.jsx` | One fault: details, operations actions, history timeline + notes |
+| `src/Photos.jsx`, `src/photos.js` | Photo picker (shrinks photos in the browser), before / after gallery, full-size view |
+| `worker/photos.js` | Photo upload / view in R2 (`/api/photos`), cleanup of unattached uploads (cron) |
 | `src/Technicians.jsx` | Technician list + add / edit (operations team) |
 | `src/data.js` | All Supabase reads / writes (schema `maintenance_tracker`) |
 | `src/hooks.js` | Push toggle, new-version check, pull-to-refresh (same as Review Watcher / uptime) |
@@ -81,3 +83,17 @@ oven / fridge / freezer faults (all outlets, read-only) and must tap **Enable al
 
 **Worker secrets** (Settings → Variables and Secrets, type Secret): `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`
 (same values as the GRN Chaser / Review Watcher Workers).
+
+## Photos (9/10) — before and after are always required
+- **Before:** reporting a fault needs at least 1 photo of the problem (up to 5). **After:** marking it fixed needs at least
+  1 photo of the repair — the technician, or operations when recording the fix for a technician without a login. After
+  "No, still broken" the next fix needs a new after photo. Enforced in the database too (`supabase/010_fault_photos.sql`):
+  `report_fault()` / `mark_fixed()` / `add_fault_photos()`; a report or fix without its photo is refused. Ingestion with
+  the service key is exempt.
+- Photos are shrunk in the browser (max 1600 px JPEG, ~200–500 KB) and stored in **Cloudflare R2** bucket
+  `us-pizza-maintenance-photos` (binding `PHOTOS`). Nothing is public: `/maintenance/api/photos/<key>` only returns a photo
+  to someone signed in who can see that fault (Supabase row-level security decides).
+- Upload first (`POST /api/photos` → key, recorded in `photo_uploads`), then attach: the database only accepts keys that the
+  same person uploaded. Uploads never attached are deleted after a day by the cron.
+- Shown on every fault (open and closed): After (newest fix first), then Before; tap for full size. History logs
+  "Photo of the problem added" / "Photo of the repair added".
