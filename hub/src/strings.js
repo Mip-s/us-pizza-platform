@@ -1,6 +1,11 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  "Tap to stop alerts (you will be signed out)": "Ketik untuk menghentikan makluman (anda akan dilog keluar)",
+  "Stop alerts?": "Hentikan makluman?",
+  "You'll stop getting alerts on this device from every dashboard, and you'll be signed out. To use the hub again you'll need to turn alerts back on.": "Anda tidak akan menerima makluman lagi pada peranti ini daripada mana-mana papan pemuka, dan anda akan dilog keluar. Untuk menggunakan hub semula, anda perlu menghidupkan makluman.",
+  "Stop alerts and sign out": "Hentikan makluman dan log keluar",
+  "Keep alerts on": "Kekalkan makluman",
   // Hub card counts + HOD faults signal (9/10)
   "1 outlet with a device down": "1 outlet dengan peranti rosak",
   "{n} outlets with a device down": "{n} outlet dengan peranti rosak",
@@ -209,6 +214,11 @@ const ms = {
 };
 
 const zh = {
+  "Tap to stop alerts (you will be signed out)": "点按以停止提醒（你将被登出）",
+  "Stop alerts?": "停止提醒？",
+  "You'll stop getting alerts on this device from every dashboard, and you'll be signed out. To use the hub again you'll need to turn alerts back on.": "此设备将不再收到任何面板的提醒，并且你将被登出。要再次使用中心，需要重新开启提醒。",
+  "Stop alerts and sign out": "停止提醒并登出",
+  "Keep alerts on": "保持提醒开启",
   // Hub card counts + HOD faults signal (9/10)
   "1 outlet with a device down": "1 家门店有设备故障",
   "{n} outlets with a device down": "{n} 家门店有设备故障",
@@ -412,6 +422,11 @@ const zh = {
 };
 
 const my = {
+  "Tap to stop alerts (you will be signed out)": "သတိပေးချက် ရပ်ရန် နှိပ်ပါ (သင် ထွက်သွားပါမည်)",
+  "Stop alerts?": "သတိပေးချက် ရပ်မလား?",
+  "You'll stop getting alerts on this device from every dashboard, and you'll be signed out. To use the hub again you'll need to turn alerts back on.": "ဤစက်ပေါ်တွင် dashboard အားလုံးမှ သတိပေးချက် မရတော့ဘဲ သင် ထွက်သွားပါမည်။ Hub ကို ပြန်သုံးရန် သတိပေးချက် ပြန်ဖွင့်ရပါမည်။",
+  "Stop alerts and sign out": "သတိပေးချက် ရပ်ပြီး ထွက်ရန်",
+  "Keep alerts on": "သတိပေးချက် ဆက်ဖွင့်ထားရန်",
   // Hub card counts + HOD faults signal (9/10)
   "1 outlet with a device down": "စက်ပစ္စည်း ပျက်နေသော ဆိုင် 1 ခု",
   "{n} outlets with a device down": "စက်ပစ္စည်း ပျက်နေသော ဆိုင် {n} ခု",

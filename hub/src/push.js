@@ -116,9 +116,11 @@ export function usePush(user) {
         await sub.unsubscribe();
       }
       setState('off');
+      return true;
     } catch (err) {
       console.error('disable alerts failed:', err);
       setError(t('Could not disable notifications. Please try again.'));
+      return false;
     } finally {
       setBusy(false);
     }
