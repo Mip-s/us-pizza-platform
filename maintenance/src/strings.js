@@ -1,6 +1,7 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  "Alerts stay on: they are required for the hub and every dashboard.": "Makluman sentiasa hidup: ia diperlukan untuk hub dan setiap papan pemuka.",
   // Fault photos (9/10)
   "Photos of the problem": "Gambar masalah",
   "Optional, up to {n}. Take it with the camera or pick from the gallery.": "Pilihan, maksimum {n}. Ambil dengan kamera atau pilih dari galeri.",
@@ -167,6 +168,7 @@ const ms = {
 };
 
 const zh = {
+  "Alerts stay on: they are required for the hub and every dashboard.": "提醒保持开启：中心和每个看板都需要提醒。",
   // Fault photos (9/10)
   "Photos of the problem": "故障照片",
   "Optional, up to {n}. Take it with the camera or pick from the gallery.": "可选，最多 {n} 张。可用相机拍摄或从相册选择。",
@@ -331,6 +333,7 @@ const zh = {
 };
 
 const my = {
+  "Alerts stay on: they are required for the hub and every dashboard.": "သတိပေးချက်များ ဖွင့်ထားမည်- hub နှင့် dashboard တိုင်းအတွက် လိုအပ်သည်။",
   // Fault photos (9/10)
   "Photos of the problem": "ပြဿနာ ဓာတ်ပုံများ",
   "Optional, up to {n}. Take it with the camera or pick from the gallery.": "မထည့်လည်းရသည်၊ အများဆုံး {n} ပုံ။ ကင်မရာဖြင့် ရိုက်ပါ သို့မဟုတ် ဓာတ်ပုံပြခန်းမှ ရွေးပါ။",

@@ -308,3 +308,6 @@ html, body { overscroll-behavior-y: contain; }
 .lightbox { position: fixed; inset: 0; z-index: 1000; background: #0b1020e6; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 10px 40px #0008; }
 .lightbox-x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #ffffff22; color: #fff; font-size: 26px; line-height: 40px; padding: 0; cursor: pointer; }
+
+/* 9/10: alerts can't be turned off from a module (required for the hub) — "Alerts on" is a status, not a switch */
+.push-toggle.push-on, .push-toggle.push-on:hover { cursor: default; color: #1c7d5b; border-color: #bfe9d5; }

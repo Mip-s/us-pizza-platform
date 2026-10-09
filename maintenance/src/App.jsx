@@ -240,9 +240,9 @@ export default function App() {
             <button
               type="button"
               className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`}
-              onClick={push.subscribed ? push.disable : push.enable}
+              onClick={push.subscribed ? undefined : push.enable} aria-disabled={push.subscribed || undefined}
               disabled={push.busy}
-              title={push.needsIosInstall ? t('Add to Home Screen first (iOS requirement)') : push.error || undefined}
+              title={push.subscribed ? t('Alerts stay on: they are required for the hub and every dashboard.') : push.needsIosInstall ? t('Add to Home Screen first (iOS requirement)') : push.error || undefined}
             >
               <span className="push-dot" aria-hidden="true" />
               {push.busy ? t('Working…') : push.subscribed ? t('Alerts on') : push.needsIosInstall ? t('Enable alerts (install first)') : t('Enable alerts')}
