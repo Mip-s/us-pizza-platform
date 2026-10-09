@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'react';
+import { MODULES } from '../modules.jsx';
+import { canSeeModule } from '../auth.jsx';
+import { t } from '../i18n.js';
+import { snoozeUntilTomorrow, clearSnooze } from '../push.js';
+
+// Full-screen "Turn on alerts" step after sign-in (9/10). One tap = alerts from every dashboard this user has
+// (one subscription per device, see push.js). "Not now" asks again tomorrow. Three cases:
+//   off     -> one big button (the browser then shows its own Allow box)
+//   install -> iPhone: alerts only work from the Home Screen app, so show how to add it
+//   blocked -> notifications were refused before: show how to allow them again in the browser / app settings
+export default function AlertsPrompt({ push, role, onClose }) {
+  const [done, setDone] = useState(false);
+  const btn = useRef(null);
+  const covers = MODULES.filter((m) => m.url && canSeeModule(m, role)).map((m) => t(m.name));
+
+  useEffect(() => {
+    btn.current?.focus();
+    const onKey = (e) => e.key === 'Escape' && later();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const later = () => {
+    snoozeUntilTomorrow();
+    onClose();
+  };
+  const turnOn = async () => {
+    if (await push.enable()) {
+      clearSnooze();
+      setDone(true);
+      setTimeout(onClose, 1500);
+    }
+  };
+  const retry = async () => {
+    await push.recheck();
+    if (typeof Notification !== 'undefined' && Notification.permission !== 'denied') await turnOn();
+  };
+
+  const state = push.state;
+  return (
+    <div className="alerts-overlay" role="dialog" aria-modal="true" aria-labelledby="alerts-title">
+      <div className="alerts-box">
+        <div className="alerts-bell" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+        </div>
+
+        {done ? (
+          <>
+            <h2 id="alerts-title">{t('Alerts are on')}</h2>
+            <p>{t("You'll get alerts on this device from every dashboard you use.")}</p>
+          </>
+        ) : state === 'install' ? (
+          <>
+            <h2 id="alerts-title">{t('Add the hub to your Home Screen')}</h2>
+            <p>{t('On iPhone, alerts only work from the Home Screen app.')}</p>
+            <ol className="alerts-steps">
+              <li>{t('Tap the Share button (square with an arrow) at the bottom of Safari.')}</li>
+              <li>{t('Choose "Add to Home Screen", then "Add".')}</li>
+              <li>{t('Open US Pizza from your Home Screen, sign in and tap "Turn on alerts".')}</li>
+            </ol>
+            <button ref={btn} type="button" className="alerts-main" onClick={later}>{t('OK')}</button>
+          </>
+        ) : state === 'blocked' ? (
+          <>
+            <h2 id="alerts-title">{t('Alerts are blocked on this device')}</h2>
+            <p>{t('Notifications for the hub were turned off. To allow them again:')}</p>
+            <ol className="alerts-steps">
+              <li>{t('In the browser: tap the icon next to the web address → Notifications (or Site settings → Notifications) → Allow.')}</li>
+              <li>{t('Installed app on Android: hold the US Pizza icon → App info → Notifications → On.')}</li>
+              <li>{t('Then come back and tap "Try again".')}</li>
+            </ol>
+            <button ref={btn} type="button" className="alerts-main" onClick={retry} disabled={push.busy}>
+              {push.busy ? t('Working…') : t('Try again')}
+            </button>
+            <button type="button" className="alerts-later" onClick={later}>{t('Not now')}</button>
+          </>
+        ) : (
+          <>
+            <h2 id="alerts-title">{t('Turn on alerts')}</h2>
+            <p>{t('Get told on this device when something needs you: a device goes down, a fault is assigned, a GRN is missing, a customer complains.')}</p>
+            {covers.length > 0 && (
+              <p className="alerts-covers">
+                <strong>{t('One tap covers:')}</strong> {covers.join(' · ')}
+              </p>
+            )}
+            <button ref={btn} type="button" className="alerts-main" onClick={turnOn} disabled={push.busy}>
+              {push.busy ? t('Working…') : t('Turn on alerts')}
+            </button>
+            <p className="alerts-hint">{t('Your browser will ask — tap "Allow".')}</p>
+            <button type="button" className="alerts-later" onClick={later}>{t('Not now')}</button>
+          </>
+        )}
+        {push.error && !done && <div className="alerts-error" role="alert">{push.error}</div>}
+      </div>
+    </div>
+  );
+}
