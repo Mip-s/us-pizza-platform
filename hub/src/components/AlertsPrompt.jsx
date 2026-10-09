@@ -44,7 +44,7 @@ export default function AlertsPrompt({ push, role, onClose, onSignOut }) {
   const state = push.state;
   return (
     <div className="alerts-overlay" role="dialog" aria-modal="true" aria-labelledby="alerts-title">
-      <div className="alerts-box">
+      <div className={`alerts-box ${state === 'install' && !done ? 'is-install' : ''}`}>
         <div className="alerts-bell" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -61,10 +61,20 @@ export default function AlertsPrompt({ push, role, onClose, onSignOut }) {
           <>
             <h2 id="alerts-title">{t('Add the hub to your Home Screen')}</h2>
             <p>{t('Alerts are required to use the hub. On iPhone, they only work from the Home Screen app.')}</p>
-            <ol className="alerts-steps">
-              <li>{t('Tap the Share button (square with an arrow) at the bottom of Safari.')}</li>
-              <li>{t('Choose "Add to Home Screen", then "Add".')}</li>
-              <li>{t('Open US Pizza from your Home Screen, sign in and tap "Turn on alerts".')}</li>
+            {/* Picture guide (9/10): screenshots with the button to tap marked in red; sized to fit one iPhone screen */}
+            <ol className="alerts-steps alerts-guide">
+              <li>
+                {t('Tap the Share button (square with an arrow) at the bottom of Safari.')}
+                <img className="alerts-shot" src="/alerts-step1.webp" width="900" height="328" alt="" aria-hidden="true" />
+              </li>
+              <li>
+                {t('Choose "Add to Home Screen", then "Add".')}
+                <img className="alerts-shot" src="/alerts-step2.webp" width="900" height="262" alt="" aria-hidden="true" />
+              </li>
+              <li>
+                {t('Open US Pizza from your Home Screen, sign in and tap "Turn on alerts".')}
+                <img className="alerts-shot" src="/alerts-step3.webp" width="900" height="238" alt="" aria-hidden="true" />
+              </li>
             </ol>
 
           </>
