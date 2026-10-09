@@ -1,6 +1,8 @@
 // The dashboards shown on the hub.
 //  - url: set it when a dashboard goes live; null = "Coming soon" placeholder page at /<key>
 //  - allowedRoles: which roles see the card. Always list them — a new role sees nothing until added here.
+//    (keep in sync with CAN in worker/stats.js)
+//  - hidden: true = not shown on the hub at all (e.g. not started yet)
 //    Roles: operations_team, area_manager, outlet_manager, customer_service, technician
 
 // Operations staff. Customer Service only uses Review Watcher; technicians only the Maintenance Tracker.
@@ -32,7 +34,7 @@ export const MODULES = [
   {
     key: 'maintenance',
     name: 'Maintenance Tracker',
-    desc: 'Report equipment faults, dispatch technicians and track SLA escalations.',
+    desc: 'Report equipment faults; a technician is assigned and chased automatically, the outlet confirms the fix.',
     url: '/maintenance', // served inside the hub (forwarded to the maintenance-tracker Worker)
     allowedRoles: [...OPS_STAFF, 'technician', 'central_kitchen'],
     icon: <Icon><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></Icon>,
@@ -40,7 +42,7 @@ export const MODULES = [
   {
     key: 'grn',
     name: 'GRN & Stock Chaser',
-    desc: 'Daily stock count compliance from Codemax: chases outlets in their language, flags repeat offenders.',
+    desc: 'Checks every purchase order from Codemax has a GRN; chases outlets in their language, flags repeat offenders.',
     url: '/grn', // served inside the hub (forwarded to the grn-chaser Worker)
     allowedRoles: OPS_STAFF,
     icon: (
@@ -56,6 +58,7 @@ export const MODULES = [
     name: 'Exception Agent',
     desc: 'Flags unusual activity for review: voids, refunds, discounts, cash variances and other exceptions.',
     url: null,
+    hidden: true, // not built yet (9/10): hidden instead of a "Coming soon" card
     allowedRoles: OPS_STAFF,
     icon: (
       <Icon>

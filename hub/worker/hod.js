@@ -9,7 +9,8 @@
 //
 // Signals per outlet (worst one wins):
 //   devices    — POS/KDS/kiosk/ODS from the uptime monitor          (live)
-//   z_report   — end-of-day Z report submitted                      (not connected yet)
+//   faults     — open equipment faults                               (live, Maintenance Tracker; added 9/10)
+//   (Z report dropped 6/10 — not needed)
 //   stock      — GRN repeat offenders (Codemax deliveries vs GRNs)  (live, GRN & Stock Chaser)
 //   complaints — open review alerts + negative-review spike         (live, Review Watcher)
 //
@@ -96,7 +97,50 @@ export function deviceSignal(stations) {
   return { status: 'green', text: 'All devices online' };
 }
 
-const NOT_CONNECTED = { status: 'grey', text: 'Not connected yet' };
+export const NOT_CONNECTED = { status: 'grey', text: 'Not connected yet' };
+
+// Open faults per outlet, from the Maintenance Tracker (schema maintenance_tracker), read with the USER's token
+// (row-level security: ops see every outlet, a technician only their jobs, Central Kitchen only urgent ones).
+//   red   = an urgent fault (oven / fridge / freezer) not fixed yet — overdue = past its fix-by time
+//   amber = a normal fault not fixed after 3+ days (stuck)
+//   green = nothing urgent (with the number still open)
+// "Fixed, waiting for the outlet to confirm" doesn't count: the equipment works again.
+// Texts are English; the hub translates them (signalText in HodPanel.jsx) — keep the wording in sync.
+const STUCK_DAYS = 3;
+export async function loadOpenFaults(env, auth) {
+  try {
+    const res = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/faults?select=outlet_id,urgency,status,technician_id,sla_due_at,reported_at&status=not.in.(resolved,cancelled)&limit=5000`,
+      { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth, 'Accept-Profile': 'maintenance_tracker' } }
+    );
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+export function faultSignals(faults, now) {
+  if (!faults) return null;
+  const by = {};
+  for (const f of faults) {
+    if (f.status === 'fixed') continue;
+    const o = (by[f.outlet_id] ||= { urgent: 0, overdue: 0, stuck: 0, open: 0, oldest: null });
+    o.open += 1;
+    const t = Date.parse(f.reported_at);
+    if (f.urgency === 'urgent') {
+      o.urgent += 1;
+      if (f.sla_due_at && Date.parse(f.sla_due_at) < now) o.overdue += 1;
+      if (t && (!o.oldest || t < o.oldest)) o.oldest = t;
+    } else if (t && now - t > STUCK_DAYS * 24 * 60 * MIN) o.stuck += 1;
+  }
+  return (id) => {
+    const o = by[id];
+    if (!o) return { status: 'green', text: 'No open faults' };
+    if (o.overdue) return { status: 'red', text: `Urgent fault overdue (${o.overdue})`, since: o.oldest };
+    if (o.urgent) return { status: 'red', text: `Urgent fault open (${o.urgent})`, since: o.oldest };
+    if (o.stuck) return { status: 'amber', text: `Fault waiting ${STUCK_DAYS}+ days (${o.stuck})` };
+    return { status: 'green', text: o.open === 1 ? '1 fault open' : `${o.open} faults open` };
+  };
+}
 
 // Complaints per outlet, from Review Watcher (schema review_watcher), read with the hub's service key
 // (only for the outlets this user can see — the outlet list above comes from their own token).
@@ -106,7 +150,7 @@ const NOT_CONNECTED = { status: 'grey', text: 'Not connected yet' };
 //   grey  = no reviews for this outlet yet
 // Texts are English; the hub translates them (signalText in HodPanel.jsx) — keep the wording in sync.
 const SPIKE_NEGATIVE = 3;
-async function complaintSignals(env, outletIds, now) {
+export async function complaintSignals(env, outletIds, now) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY || !outletIds.length) return null;
   const get = (path) =>
     fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
@@ -149,9 +193,9 @@ async function complaintSignals(env, outletIds, now) {
     for (const id of outletIds) {
       const o = by[id];
       const open = o ? o.critical + o.high + o.warning : 0;
-      if (o?.critical) out[id] = { status: 'red', text: `Food-safety complaint · ${open} open`, since: o.oldest };
-      else if (o?.high) out[id] = { status: 'red', text: `Low-rating review · ${open} open`, since: o.oldest };
-      else if (open) out[id] = { status: 'amber', text: `Complaint · ${open} open`, since: o.oldest };
+      if (o?.critical) out[id] = { status: 'red', text: `Food-safety complaint · ${open} open`, since: o.oldest, open };
+      else if (o?.high) out[id] = { status: 'red', text: `Low-rating review · ${open} open`, since: o.oldest, open };
+      else if (open) out[id] = { status: 'amber', text: `Complaint · ${open} open`, since: o.oldest, open };
       else if (o?.negative >= SPIKE_NEGATIVE) out[id] = { status: 'amber', text: `${o.negative} negative reviews in 7 days` };
       else if (seen.has(id) || o) out[id] = { status: 'green', text: 'No open complaints' };
       else out[id] = { status: 'grey', text: 'No reviews yet' };
@@ -167,21 +211,21 @@ async function complaintSignals(env, outletIds, now) {
 //   red   = repeat offender (outlet_compliance: 3+ missing GRNs, or 50%+ of its deliveries missing, in the repeat window)
 //   green = everything else (with its missed tally)
 //   grey  = no Codemax data for this outlet (not checked)
-async function stockSignals(env, auth) {
+export async function stockSignals(env, auth) {
   const get = (path) =>
     fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
       headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth, 'Accept-Profile': 'grn_chaser' },
     });
   try {
-    const res = await get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window,recent_deliveries,repeat_window_days&submission_type=eq.grn');
+    const res = await get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window,recent_deliveries,repeat_window_days,missing_now&submission_type=eq.grn');
     if (!res.ok) return null; // schema not exposed yet / not deployed: show "Not connected yet"
     const board = await res.json();
     const out = {};
     for (const b of board) {
       const tally = `${b.misses_in_window} of ${b.recent_deliveries || 0} missed, ${b.repeat_window_days || 14} days`;
       out[b.outlet_id] = b.is_repeat_offender
-        ? { status: 'red', text: `GRN repeat offender (${tally})` }
-        : { status: 'green', text: `GRN OK (${tally})` };
+        ? { status: 'red', text: `GRN repeat offender (${tally})`, missing: b.missing_now || 0 }
+        : { status: 'green', text: `GRN OK (${tally})`, missing: b.missing_now || 0 };
     }
     return out;
   } catch {
@@ -207,30 +251,17 @@ export async function handleHod(request, env) {
   if (!HOD_ROLES.includes(profile?.role)) return json({ error: 'not allowed' }, 403);
   const outlets = await outletsRes.json();
 
-  const db = env.UPTIME_DB;
-  const [stRows, hoursRows] = await db.batch([
-    db.prepare(
-      `SELECT s.outlet_id, s.channel, s.station, COALESCE(st.status, 'unknown') AS status,
-              st.suspected_since AS since, st.last_seen_at
-         FROM stations s
-         LEFT JOIN station_state st
-           ON st.outlet_id = s.outlet_id AND st.channel = s.channel AND st.station = s.station`
-    ),
-    db.prepare('SELECT outlet_id, operating_hours, opening_time, closing_time FROM outlets'),
-  ]);
-  const stationsBy = {};
-  for (const r of stRows.results) (stationsBy[r.outlet_id] ||= []).push(r);
-  const hoursBy = Object.fromEntries(hoursRows.results.map((r) => [r.outlet_id, r]));
-
   const now = Date.now();
-  const [stock, complaints] = await Promise.all([
+  const [{ stationsBy, hoursBy }, stock, complaints, faults] = await Promise.all([
+    loadStations(env),
     stockSignals(env, auth),
     complaintSignals(env, outlets.map((o) => o.outlet_id), now),
+    loadOpenFaults(env, auth).then((list) => faultSignals(list, now)),
   ]);
   const rows = outlets.map((o) => {
     const signals = {
       devices: deviceSignal(stationsBy[o.outlet_id] || []),
-      z_report: NOT_CONNECTED,
+      faults: faults ? faults(o.outlet_id) : NOT_CONNECTED,
       stock: stock ? stock[o.outlet_id] || { status: 'grey', text: 'No Codemax data yet' } : NOT_CONNECTED,
       complaints: complaints ? complaints[o.outlet_id] : NOT_CONNECTED,
     };
@@ -249,4 +280,23 @@ export async function handleHod(request, env) {
   });
 
   return json({ generated_at: now, outlets: rows });
+}
+
+// Live device state per outlet from the uptime monitor's D1 (binding UPTIME_DB).
+export async function loadStations(env) {
+  const db = env.UPTIME_DB;
+  const [stRows, hoursRows] = await db.batch([
+    db.prepare(
+      `SELECT s.outlet_id, s.channel, s.station, COALESCE(st.status, 'unknown') AS status,
+              st.suspected_since AS since, st.last_seen_at
+         FROM stations s
+         LEFT JOIN station_state st
+           ON st.outlet_id = s.outlet_id AND st.channel = s.channel AND st.station = s.station`
+    ),
+    db.prepare('SELECT outlet_id, operating_hours, opening_time, closing_time FROM outlets'),
+  ]);
+  const stationsBy = {};
+  for (const r of stRows.results) (stationsBy[r.outlet_id] ||= []).push(r);
+  const hoursBy = Object.fromEntries(hoursRows.results.map((r) => [r.outlet_id, r]));
+  return { stationsBy, hoursBy };
 }

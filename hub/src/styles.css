@@ -329,3 +329,10 @@ section + section { margin-top: 48px; }
 .alerts-later:hover { color: var(--ink); }
 .alerts-error { color: #bd3446; background: #fff0f1; border: 1px solid #f3c6cc; border-radius: 10px; font-size: 13px; padding: 10px 12px; margin-top: 12px; }
 @media (max-width: 520px) { .user-badge .alerts-toggle { flex: 1 1 0; margin-left: 0; justify-content: center; } }
+
+/* Live line on each hub card (9/10) */
+.card-stat { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; border-radius: 10px; padding: 8px 10px; background: #f5f6fa; color: var(--ink); }
+.card-stat .dot { width: 10px; height: 10px; vertical-align: 0; }
+.card-stat.stat-red { background: #fff0f1; color: #a3192c; }
+.card-stat.stat-amber { background: #fff7e3; color: #7a5200; }
+.card-stat.stat-green { background: var(--green-light); color: var(--green); }

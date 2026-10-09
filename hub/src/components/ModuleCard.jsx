@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { t } from '../i18n.js';
 
 // One dashboard button. Live modules open their own site; others open the placeholder page.
-// Later: a small stats line (e.g. "3 outlets down") can be passed in as `children`.
-export default function ModuleCard({ module, children }) {
+// stat: the live line under the description ({ level, text } from cardStats.js), e.g. "2 urgent faults".
+export default function ModuleCard({ module, stat, children }) {
   const live = Boolean(module.url);
   const body = (
     <>
@@ -13,6 +13,12 @@ export default function ModuleCard({ module, children }) {
       </div>
       <h2>{t(module.name)}</h2>
       <p>{t(module.desc)}</p>
+      {stat && (
+        <div className={`card-stat stat-${stat.level}`}>
+          <span className={`dot dot-${stat.level}`} aria-hidden="true" />
+          <span>{stat.text}</span>
+        </div>
+      )}
       {children}
       <span className="open">{live ? t('Open dashboard →') : t('Preview →')}</span>
     </>

@@ -1,4 +1,7 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { apiGet } from '../api.js';
+import { cardStat } from '../cardStats.js';
 import { useAuth, HOD_ROLES, canSeeModule } from '../auth.jsx';
 import { MODULES } from '../modules.jsx';
 import ModuleCard from '../components/ModuleCard.jsx';
@@ -6,12 +9,37 @@ import HodPanel from '../components/HodPanel.jsx';
 import { t } from '../i18n.js';
 
 // Home: HOD Operations (outlet health) first, then one card per dashboard —
-// both filtered by the signed-in user's role.
+// both filtered by the signed-in user's role. Each card shows a live line (/api/stats, refreshed every minute).
+// Someone with only one dashboard (technician, Central Kitchen, Customer Service) is taken straight into it —
+// once per browser session, after alerts are on, so "← Operations Hub" still brings them back here.
 export default function Hub() {
   const { profile } = useAuth();
   const role = profile?.role;
-  const modules = MODULES.filter((m) => canSeeModule(m, role));
+  const modules = MODULES.filter((m) => !m.hidden && canSeeModule(m, role));
   const showHod = HOD_ROLES.includes(role);
+  const { push } = useOutletContext() || {};
+  const [stats, setStats] = useState(null);
+
+  const loadStats = useCallback(() => apiGet('/api/stats').then(setStats, () => {}), []);
+  useEffect(() => {
+    loadStats();
+    const timer = setInterval(loadStats, 60 * 1000);
+    return () => clearInterval(timer);
+  }, [loadStats]);
+
+  // Only one dashboard: open it (alerts first — the hub's alerts step must be done)
+  const only = modules.length === 1 && !showHod && modules[0].url ? modules[0].url : null;
+  const ready = push && ['on', 'unsupported'].includes(push.state);
+  useEffect(() => {
+    if (!only || !ready) return;
+    try {
+      if (sessionStorage.getItem('ops.autoOpened')) return;
+      sessionStorage.setItem('ops.autoOpened', '1');
+    } catch {
+      return; // can't remember it: don't redirect (would loop)
+    }
+    window.location.replace(only);
+  }, [only, ready]);
 
   useEffect(() => {
     document.title = `US Pizza ${t('Operations')}`;
@@ -29,7 +57,7 @@ export default function Hub() {
         </div>
         <div className="grid">
           {modules.map((m) => (
-            <ModuleCard key={m.key} module={m} />
+            <ModuleCard key={m.key} module={m} stat={cardStat(m.key, stats, role)} />
           ))}
         </div>
       </section>

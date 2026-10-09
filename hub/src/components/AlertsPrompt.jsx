@@ -2,37 +2,40 @@ import { useEffect, useRef, useState } from 'react';
 import { MODULES } from '../modules.jsx';
 import { canSeeModule } from '../auth.jsx';
 import { t } from '../i18n.js';
-import { snoozeUntilTomorrow, clearSnooze } from '../push.js';
+import { clearSnooze } from '../push.js';
 
 // Full-screen "Turn on alerts" step after sign-in (9/10). One tap = alerts from every dashboard this user has
-// (one subscription per device, see push.js). "Not now" asks again tomorrow. Three cases:
+// (one subscription per device, see push.js). MANDATORY (Mip, 9/10): no "Not now" — the hub stays covered until
+// alerts are on for this device; the only way out is signing out. Devices that can't do web push at all
+// ('unsupported') are never blocked (see Layout.jsx). Three cases:
 //   off     -> one big button (the browser then shows its own Allow box)
 //   install -> iPhone: alerts only work from the Home Screen app, so show how to add it
 //   blocked -> notifications were refused before: show how to allow them again in the browser / app settings
-export default function AlertsPrompt({ push, role, onClose }) {
+export default function AlertsPrompt({ push, role, onClose, onSignOut }) {
   const [done, setDone] = useState(false);
   const btn = useRef(null);
   const covers = MODULES.filter((m) => m.url && canSeeModule(m, role)).map((m) => t(m.name));
 
   useEffect(() => {
     btn.current?.focus();
-    const onKey = (e) => e.key === 'Escape' && later();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  // iPhone: once they open it from the Home Screen and come back, check again
+  useEffect(() => {
+    const again = () => document.visibilityState === 'visible' && push.recheck();
+    document.addEventListener('visibilitychange', again);
+    return () => document.removeEventListener('visibilitychange', again);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const later = () => {
-    snoozeUntilTomorrow();
-    onClose();
-  };
   const turnOn = async () => {
-    if (await push.enable()) {
-      clearSnooze();
-      setDone(true);
-      setTimeout(onClose, 1500);
-    }
+    if (await push.enable()) clearSnooze();
   };
+  // On — from the tap here, or turned on in another tab / module: confirm briefly, then uncover the hub
+  useEffect(() => {
+    if (push.state !== 'on') return undefined;
+    setDone(true);
+    const timer = setTimeout(onClose, 1500);
+    return () => clearTimeout(timer);
+  }, [push.state, onClose]);
   const retry = async () => {
     await push.recheck();
     if (typeof Notification !== 'undefined' && Notification.permission !== 'denied') await turnOn();
@@ -57,13 +60,13 @@ export default function AlertsPrompt({ push, role, onClose }) {
         ) : state === 'install' ? (
           <>
             <h2 id="alerts-title">{t('Add the hub to your Home Screen')}</h2>
-            <p>{t('On iPhone, alerts only work from the Home Screen app.')}</p>
+            <p>{t('Alerts are required to use the hub. On iPhone, they only work from the Home Screen app.')}</p>
             <ol className="alerts-steps">
               <li>{t('Tap the Share button (square with an arrow) at the bottom of Safari.')}</li>
               <li>{t('Choose "Add to Home Screen", then "Add".')}</li>
               <li>{t('Open US Pizza from your Home Screen, sign in and tap "Turn on alerts".')}</li>
             </ol>
-            <button ref={btn} type="button" className="alerts-main" onClick={later}>{t('OK')}</button>
+
           </>
         ) : state === 'blocked' ? (
           <>
@@ -77,12 +80,11 @@ export default function AlertsPrompt({ push, role, onClose }) {
             <button ref={btn} type="button" className="alerts-main" onClick={retry} disabled={push.busy}>
               {push.busy ? t('Working…') : t('Try again')}
             </button>
-            <button type="button" className="alerts-later" onClick={later}>{t('Not now')}</button>
           </>
         ) : (
           <>
             <h2 id="alerts-title">{t('Turn on alerts')}</h2>
-            <p>{t('Get told on this device when something needs you: a device goes down, a fault is assigned, a GRN is missing, a customer complains.')}</p>
+            <p>{t('Alerts are required to use the hub. You get told on this device when something needs you: a device goes down, a fault is assigned, a GRN is missing, a customer complains.')}</p>
             {covers.length > 0 && (
               <p className="alerts-covers">
                 <strong>{t('One tap covers:')}</strong> {covers.join(' · ')}
@@ -92,8 +94,10 @@ export default function AlertsPrompt({ push, role, onClose }) {
               {push.busy ? t('Working…') : t('Turn on alerts')}
             </button>
             <p className="alerts-hint">{t('Your browser will ask — tap "Allow".')}</p>
-            <button type="button" className="alerts-later" onClick={later}>{t('Not now')}</button>
           </>
+        )}
+        {!done && (
+          <button type="button" className="alerts-later" onClick={onSignOut}>{t('Sign out')}</button>
         )}
         {push.error && !done && <div className="alerts-error" role="alert">{push.error}</div>}
       </div>

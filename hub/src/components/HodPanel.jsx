@@ -24,6 +24,12 @@ export function signalText(text) {
       if (m) return t(`${m[1]} · {n} open`, { n: m[2] });
       m = part.match(/^(\d+) negative reviews in 7 days$/);
       if (m) return t('{n} negative reviews in 7 days', { n: m[1] });
+      m = part.match(/^Urgent fault (overdue|open) \((\d+)\)$/);
+      if (m) return t(`Urgent fault ${m[1]} ({n})`, { n: m[2] });
+      m = part.match(/^Fault waiting (\d+)\+ days \((\d+)\)$/);
+      if (m) return t('Fault waiting {d}+ days ({n})', { d: m[1], n: m[2] });
+      m = part.match(/^(\d+) faults open$/);
+      if (m) return t('{n} faults open', { n: m[1] });
       m = part.match(/^(.+) down$/);
       if (m) return t('{x} down', { x: m[1] });
       return t(part);
@@ -48,21 +54,26 @@ export const HEALTH = {
 const ORDER = ['red', 'amber', 'green', 'grey'];
 
 // Where each signal is handled: clicking it opens that dashboard already filtered to the outlet.
-// (Z report has no dashboard yet.)
 const SIGNAL_LINK = {
   devices: (o) => `/uptime?q=${encodeURIComponent(o.code)}`,
+  faults: (o) => `/maintenance?q=${encodeURIComponent(o.code)}`,
   stock: (o) => `/grn?q=${encodeURIComponent(o.code)}`,
   // Open complaint -> outlet's alerts (Needs action). Negative-review spike, nothing open -> its Weekly trends row.
   complaints: (o) =>
     `/review?outlet=${encodeURIComponent(o.outlet_id)}&q=${encodeURIComponent(o.code)}` +
     (/negative reviews in 7 days/.test(o.signals.complaints?.text || '') ? '#trends' : ''),
 };
-const OPEN_IN = { devices: 'Open in POS Uptime Monitor', stock: 'Open in GRN & Stock Chaser', complaints: 'Open in Review Watcher' };
+const OPEN_IN = {
+  devices: 'Open in POS Uptime Monitor',
+  faults: 'Open in Maintenance Tracker',
+  stock: 'Open in GRN & Stock Chaser',
+  complaints: 'Open in Review Watcher',
+};
 const linkFor = (key, o) => SIGNAL_LINK[key]?.(o) || null;
 
 const SIGNALS = [
   { key: 'devices', label: 'Devices' },
-  { key: 'z_report', label: 'Z report' },
+  { key: 'faults', label: 'Faults' }, // Maintenance Tracker (9/10); Z report dropped 6/10
   { key: 'stock', label: 'GRN' },
   { key: 'complaints', label: 'Complaints' },
 ];
@@ -208,7 +219,7 @@ export default function HodPanel({ scoped = false }) {
           <p className="section-sub">
             {data ? t('Updated {time} · refreshes every minute', { time: clock(data.generated_at) }) : t('Loading…')}
             {' · '}
-            {t('Live: devices, GRN, complaints. Not connected yet: Z report.')}
+            {t('Live: devices, faults, GRN, complaints.')}
           </p>
         </div>
         <button type="button" className="ghost-button" onClick={load} disabled={loading}>
