@@ -236,7 +236,8 @@ export default function App() {
             <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
             {refreshing ? t('Refreshing…') : t('Refresh')}
           </button>
-          {(push.supported || push.needsIosInstall) && (
+          {/* 12/10: the hub owns alerts — this button only shows while they're off here */}
+          {(push.supported || push.needsIosInstall) && !push.subscribed && (
             <button
               type="button"
               className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`}
