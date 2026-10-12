@@ -47,6 +47,12 @@ export default function Hub() {
     document.title = `US Pizza ${t('Operations')}`;
   }, []);
 
+  // 12/10: cards that need attention first (red, then amber), otherwise the usual order
+  const RANK = { red: 0, amber: 1 };
+  const cards = modules
+    .map((m, i) => ({ m, i, stat: cardStat(m.key, stats, role) }))
+    .sort((a, b) => (RANK[a.stat?.level] ?? 2) - (RANK[b.stat?.level] ?? 2) || a.i - b.i);
+
   return (
     <>
       {showHod && <HodPanel scoped={role !== 'operations_team'} />}
@@ -58,8 +64,8 @@ export default function Hub() {
           </div>
         </div>
         <div className="grid">
-          {modules.map((m) => (
-            <ModuleCard key={m.key} module={m} stat={cardStat(m.key, stats, role)} />
+          {cards.map(({ m, stat }) => (
+            <ModuleCard key={m.key} module={m} stat={stat} />
           ))}
         </div>
       </section>

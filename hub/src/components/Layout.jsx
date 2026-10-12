@@ -1,5 +1,5 @@
-import { Link, Outlet } from 'react-router-dom';
-import { useCallback, useEffect, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth, ROLE_LABELS } from '../auth.jsx';
 import { t } from '../i18n.js';
 import LangSelect from './LangSelect.jsx';
@@ -45,6 +45,22 @@ export default function Layout() {
   }, [push.state]);
   const banner = isAdmin ? null : skippedHere ? 'skipped' : push.state === 'unsupported' ? 'unsupported' : null;
   const showToggle = !isAdmin && !['checking', 'unsupported'].includes(push.state);
+  // Account menu: closes on a tap outside it, on Escape and when the page changes
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const location = useLocation();
+  useEffect(() => setMenuOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const away = (e) => menuRef.current && !menuRef.current.contains(e.target) && setMenuOpen(false);
+    const esc = (e) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menuOpen]);
   const [stopping, setStopping] = useState(false); // "Stop alerts?" dialog open
   const [leaving, setLeaving] = useState(false); // turning off + signing out: don't flash the alerts step
   const stopAndSignOut = async () => {
@@ -70,36 +86,70 @@ export default function Layout() {
             </h1>
           </div>
         </div>
-        <div className="user-badge">
-          <div className="user-avatar" aria-hidden="true">{name.charAt(0).toUpperCase() || '?'}</div>
-          <div className="user-text">
-            <strong>{name}</strong>
-            <small>{ROLE_LABELS[profile?.role] ? t(ROLE_LABELS[profile.role]) : ''}</small>
-          </div>
-          {showToggle && (
-            <button
-              type="button"
-              className={`alerts-toggle ${push.state === 'on' ? 'is-on' : ''}`}
-              onClick={() => (push.state === 'on' ? setStopping(true) : skippedHere ? askAgain() : push.enable())}
-              disabled={push.busy}
-              title={push.state === 'on' ? t('Tap to stop alerts (you will be signed out)') : push.error || undefined}
-            >
-              <span className="alerts-dot" aria-hidden="true" />
-              {push.busy ? t('Working…') : push.state === 'on' ? t('Alerts on') : push.state === 'blocked' ? t('Alerts blocked') : t('Turn on alerts')}
-            </button>
-          )}
-          {profile?.role && profile.role !== 'admin' && (
-            <LangSelect
-              onChange={(lang) => setLanguage(lang).then(() => setLangError(''), (err) => setLangError(err.message))}
-              title={langError || undefined}
-            />
-          )}
-          <Link to="/account/password" className="logout-button account-link" title={t('Change password')}>
-            {t('Change password')}
-          </Link>
-          <button type="button" className="logout-button" onClick={signOut}>
-            {t('Sign out')}
+        {/* 12/10: one account button instead of five controls in the header — opens a menu with alerts,
+            language, change password and sign out. The dot shows the alerts state at a glance. */}
+        <div className="account" ref={menuRef}>
+          <button
+            type="button"
+            className="account-button"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-controls="account-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <span className="user-avatar" aria-hidden="true">
+              {name.charAt(0).toUpperCase() || '?'}
+              {showToggle && <span className={`avatar-dot ${push.state === 'on' ? 'is-on' : ''}`} />}
+            </span>
+            <span className="user-text">
+              <strong>{name}</strong>
+              <small>{ROLE_LABELS[profile?.role] ? t(ROLE_LABELS[profile.role]) : ''}</small>
+            </span>
+            <span className="account-chevron" aria-hidden="true">▾</span>
           </button>
+          {menuOpen && (
+            <div className="account-menu" id="account-menu" role="menu" aria-label={t('Account')}>
+              {showToggle && (
+                <div className="menu-row">
+                  <span className="menu-label">
+                    <span className={`menu-dot ${push.state === 'on' ? 'is-on' : ''}`} aria-hidden="true" />
+                    {push.state === 'on' ? t('Alerts on') : push.state === 'blocked' ? t('Alerts blocked') : t('Alerts off')}
+                  </span>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`menu-action ${push.state === 'on' ? '' : 'is-primary'}`}
+                    disabled={push.busy}
+                    title={push.state === 'on' ? t('Tap to stop alerts (you will be signed out)') : push.error || undefined}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      if (push.state === 'on') setStopping(true);
+                      else if (skippedHere) askAgain();
+                      else push.enable();
+                    }}
+                  >
+                    {push.busy ? t('Working…') : push.state === 'on' ? t('Stop alerts') : t('Turn on alerts')}
+                  </button>
+                </div>
+              )}
+              {profile?.role && profile.role !== 'admin' && (
+                <label className="menu-row">
+                  <span className="menu-label">{t('Language')}</span>
+                  <LangSelect
+                    onChange={(lang) => setLanguage(lang).then(() => setLangError(''), (err) => setLangError(err.message))}
+                    title={langError || undefined}
+                  />
+                </label>
+              )}
+              {langError && <div className="menu-error" role="alert">{langError}</div>}
+              <Link to="/account/password" role="menuitem" className="menu-item" onClick={() => setMenuOpen(false)}>
+                {t('Change password')}
+              </Link>
+              <button type="button" role="menuitem" className="menu-item is-danger" onClick={signOut}>
+                {t('Sign out')}
+              </button>
+            </div>
+          )}
         </div>
       </header>
       {banner && (

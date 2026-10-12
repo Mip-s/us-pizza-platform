@@ -109,6 +109,9 @@ const ms = {
   'Language for screens and the messages you receive': 'Bahasa untuk skrin dan mesej yang anda terima',
   'Change password': 'Tukar kata laluan',
   'Sign out': 'Log keluar',
+  // 12/10: account menu
+  "Alerts off": "Makluman dimatikan",
+  "Stop alerts": "Hentikan makluman",
   'Operations Team': 'Pasukan Operasi',
   'Area Manager': 'Pengurus Kawasan',
   'Outlet Manager': 'Pengurus Cawangan',
@@ -333,6 +336,9 @@ const zh = {
   'Language for screens and the messages you receive': '界面及所收消息的语言',
   'Change password': '修改密码',
   'Sign out': '退出登录',
+  // 12/10: account menu
+  "Alerts off": "提醒已关闭",
+  "Stop alerts": "停止提醒",
   'Operations Team': '运营团队',
   'Area Manager': '区域经理',
   'Outlet Manager': '分店经理',
@@ -552,6 +558,9 @@ const my = {
   'Language for screens and the messages you receive': 'မျက်နှာပြင်နှင့် သင်လက်ခံရရှိသော မက်ဆေ့ချ်များအတွက် ဘာသာစကား',
   'Change password': 'စကားဝှက် ပြောင်းရန်',
   'Sign out': 'ထွက်ရန်',
+  // 12/10: account menu
+  "Alerts off": "သတိပေးချက် ပိတ်ထား",
+  "Stop alerts": "သတိပေးချက် ရပ်ရန်",
   'Operations Team': 'လုပ်ငန်းအဖွဲ့',
   'Area Manager': 'ဒေသမန်နေဂျာ',
   'Outlet Manager': 'ဆိုင်ခွဲမန်နေဂျာ',

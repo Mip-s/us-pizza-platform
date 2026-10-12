@@ -51,6 +51,11 @@ h1 span { color: var(--accent); }
 .badge.live { color: var(--green); background: var(--green-light); }
 .badge.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green-dot); }
 .badge.soon { color: var(--muted); background: #f1f4fa; }
+.badge.attn { color: #bd3446; background: #fff0f1; }
+.badge.attn::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #d64553; }
+.badge.warn { color: #8a5a00; background: #fff6e0; }
+.badge.warn::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e0a100; }
+.card-top { min-height: 44px; }
 .card h2 { font-size: 19px; letter-spacing: -.02em; margin: 0; }
 .card p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; flex: 1; }
 .open { font-size: 13px; font-weight: 800; color: var(--blue); }
@@ -362,3 +367,36 @@ section + section { margin-top: 48px; }
 .login-forgot { display: block; margin: 14px auto 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--blue); background: none; border: 0; cursor: pointer; padding: 6px; }
 .login-forgot:hover { text-decoration: underline; }
 .login-forgot-help { margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--blue-light); color: var(--ink); font-size: 13px; line-height: 1.45; text-align: center; }
+
+/* 12/10: account button + menu in the header (alerts, language, change password, sign out) */
+.account { position: relative; max-width: 100%; }
+.account-button { display: flex; align-items: center; gap: 10px; max-width: 100%; font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px 8px 8px; box-shadow: 0 8px 24px #203a6410; }
+.account-button:hover { border-color: #aebbe6; }
+.account-button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.account-button .user-avatar { position: relative; }
+.avatar-dot { position: absolute; right: -3px; top: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
+.avatar-dot.is-on { background: var(--green-dot); }
+.account-chevron { color: var(--muted); font-size: 12px; margin-left: 2px; }
+.account-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 950; width: 280px; max-width: calc(100vw - 32px); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 44px #14203f2e; padding: 8px; display: grid; gap: 2px; }
+.menu-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; }
+.menu-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.menu-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.menu-dot.is-on { background: var(--green-dot); }
+.menu-action { font: inherit; font-size: 12px; font-weight: 700; color: #65738a; background: #f1f4fa; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+.menu-action:hover:not(:disabled) { color: #bd3446; border-color: #f3c6cc; background: #fff0f1; }
+.menu-action.is-primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+.menu-action.is-primary:hover:not(:disabled) { color: #fff; background: #9c0d24; }
+.menu-row .lang-select { margin-left: 0; max-width: 150px; }
+.menu-item { display: block; width: 100%; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); text-align: left; text-decoration: none;
+  background: none; border: 0; border-radius: 10px; padding: 10px; cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: #f1f4fa; outline: none; }
+.menu-item.is-danger { color: #bd3446; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; margin-top: 4px; padding-top: 12px; }
+.menu-item.is-danger:hover { background: #fff0f1; }
+.menu-error { color: #bd3446; font-size: 12px; padding: 0 10px 6px; }
+@media (max-width: 520px) {
+  .account, .account-button { width: 100%; }
+  .account-button .user-text { flex: 1 1 auto; }
+  .account-menu { left: 0; right: 0; width: auto; max-width: none; }
+}

@@ -9,7 +9,14 @@ export default function ModuleCard({ module, stat, children }) {
     <>
       <div className="card-top">
         <div className="icon">{module.icon}</div>
-        <span className={`badge ${live ? 'live' : 'soon'}`}>{live ? t('Live') : t('Coming soon')}</span>
+        {/* 12/10: no "Live" badge any more (every card is live) — the badge now only flags a card that needs you */}
+        {!live ? (
+          <span className="badge soon">{t('Coming soon')}</span>
+        ) : stat?.level === 'red' ? (
+          <span className="badge attn">{t('Needs attention')}</span>
+        ) : stat?.level === 'amber' ? (
+          <span className="badge warn">{t('Warning')}</span>
+        ) : null}
       </div>
       <h2>{t(module.name)}</h2>
       <p>{t(module.desc)}</p>
