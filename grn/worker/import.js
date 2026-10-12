@@ -30,6 +30,28 @@ export function branchResolver(outlets, settings) {
   };
 }
 
+// Outlets the GRN Chaser leaves out: not monitored on the hub (outlets.monitored = false), or switched off in
+// grn_chaser.outlet_settings.is_active (017 franchises, 018 MFM). -> Set of outlet ids
+export function excludedOutlets(outlets, settings) {
+  const out = new Set(outlets.filter((o) => o.monitored === false).map((o) => o.outlet_id));
+  for (const s of settings) if (s.is_active === false) out.add(s.outlet_id);
+  return out;
+}
+
+// Two lines of one file for the same outlet + PO + requisition -> one PO with the GRNs of both (by GRN number)
+export function mergePO(prev, next) {
+  if (!prev) return next;
+  const grns = [...(prev.grns || [])];
+  for (const g of next.grns || []) if (!grns.some((x) => x.grn_no === g.grn_no)) grns.push(g);
+  return {
+    ...prev,
+    delivery_date: prev.delivery_date || next.delivery_date,
+    supplier: prev.supplier || next.supplier,
+    status: prev.status || next.status,
+    grns,
+  };
+}
+
 export async function handleImport(body, user, env) {
   const purchaseOrders = Array.isArray(body?.purchase_orders) ? body.purchase_orders : [];
   if (!purchaseOrders.length) throw new HttpError(400, 'no purchase orders in this file');
@@ -38,12 +60,16 @@ export async function handleImport(body, user, env) {
   const db = sb(env);
   const pub = sbPublic(env);
   const [outlets, settings] = await Promise.all([
-    pub.get('outlets?select=outlet_id,code,name'),
-    db.get('outlet_settings?select=outlet_id,codemax_branch'),
+    pub.get('outlets?select=outlet_id,code,name,monitored'),
+    db.get('outlet_settings?select=outlet_id,codemax_branch,is_active'),
   ]);
   const resolve = branchResolver(outlets, settings);
+  // Left out of the GRN Chaser (franchises 5/10, MFM kiosks 6/10, anything not monitored on the hub): their POs are
+  // skipped here, so an upload can never enrol them (12/10: it used to, if a franchise ever showed up in Codemax).
+  const excluded = excludedOutlets(outlets, settings);
   const learnt = {};
   const unmatched = new Set();
+  const skipped = new Set();
   const byKey = new Map(); // one row per outlet + PO + requisition (Postgres refuses an upsert that touches a row twice)
   for (const p of purchaseOrders) {
     const { id, learnt: isNew } = resolve(p.branch_name);
@@ -51,12 +77,19 @@ export async function handleImport(body, user, env) {
       unmatched.add(p.branch_name || '?');
       continue;
     }
+    if (excluded.has(id)) {
+      skipped.add(p.branch_name);
+      continue;
+    }
     if (isNew) learnt[id] = p.branch_name;
-    byKey.set(`${id}|${p.po_no}|${p.req_no || ''}`, { ...p, outlet_id: id });
+    const key = `${id}|${p.po_no}|${p.req_no || ''}`;
+    // The same branch spelled two ways in one file lands on the same PO: keep the GRNs of both lines (12/10: the
+    // last line used to replace the first, dropping its GRNs)
+    byKey.set(key, mergePO(byKey.get(key), { ...p, outlet_id: id }));
   }
   const pos = [...byKey.values()];
 
-  // An outlet that raises POs in Codemax is checked from now on (franchises / Singapore never appear here)
+  // An outlet that raises POs in Codemax is checked from now on (unless it is excluded above)
   const learntRows = Object.entries(learnt).map(([outlet_id, codemax_branch]) => ({ outlet_id, codemax_branch }));
   if (learntRows.length) await db.upsert('outlet_settings', learntRows, 'outlet_id');
 
@@ -66,7 +99,11 @@ export async function handleImport(body, user, env) {
     business_date: null,
     row_count: pos.length,
     imported_by: user.email || user.id,
-    notes: [body.from && `${body.from} – ${body.to}`, unmatched.size && `unmatched: ${[...unmatched].join(', ')}`].filter(Boolean).join(' · ') || null,
+    notes: [
+      body.from && `${body.from} – ${body.to}`,
+      unmatched.size && `unmatched: ${[...unmatched].join(', ')}`,
+      skipped.size && `not checked (excluded): ${[...skipped].join(', ')}`,
+    ].filter(Boolean).join(' · ') || null,
   }]);
   const now = new Date().toISOString();
   const poRows = pos.map((p) => ({
@@ -105,6 +142,7 @@ export async function handleImport(body, user, env) {
     grns: grnRows.length,
     linked: learntRows.length,
     unmatched: [...unmatched],
+    not_checked: [...skipped],
     stale,
   };
 }

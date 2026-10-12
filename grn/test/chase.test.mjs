@@ -1,7 +1,7 @@
 // Full chaser run against a fake Supabase (fetch stub): who gets what, in which language, what is logged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runChaser } from '../worker/chase.js';
+import { runChaser, sendSummaries } from '../worker/chase.js';
 
 const NOW = Date.parse('2026-09-28T14:30:00+08:00');
 const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
@@ -67,7 +67,7 @@ test('chases first-time missers, escalates repeat offenders, in each person\'s l
   const send = async (_env, uid, msg) => { sent.push({ uid, ...msg }); return uid === 'u-hod' ? 0 : 1; };
   const r = await runChaser(env, NOW, { send });
 
-  assert.deepEqual(r, { missing: 2, chased: 2, escalated: 1, messages: 4, delivered: 3 });
+  assert.deepEqual(r, { missing: 2, chased: 2, escalated: 1, messages: 4, delivered: 3, remaining: 0 });
   const to = (uid) => sent.filter((s) => s.uid === uid);
   assert.equal(to('u-om81')[0].title, 'MY chase 081', 'Burmese for the 081 manager');
   assert.equal(to('u-om02')[0].title, 'EN chase 002', 'no setting -> outlet default English');
@@ -136,3 +136,91 @@ test('6/10: the timer no longer chases', async () => {
   assert.ok(!scheduled.includes('runChaser('), 'scheduled() must not call runChaser');
   assert.ok(scheduled.includes("rpc('run_compliance'"));
 });
+
+// 12/10: pushes cost one request per DEVICE. What doesn't fit in one run (50-request cap) is left untouched — not marked
+// as reminded — and reported as `remaining`, so the board's next /api/run call sends it.
+test('12/10: a run only takes the checks whose pushes fit; the rest stay unmarked and are reported as remaining', async () => {
+  const calls = fakeSupabase();
+  // 30 outlets, each with its own outlet manager who has 2 phones -> 2 requests per outlet
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: 900 + i, outlet_id: `x${i}`, business_date: '2026-09-25', submission_type: 'grn',
+    due_at: '2026-09-25T23:59:59+08:00', status: 'pending', chase_count: 0, last_chased_at: null, escalated_at: null, uploads_seen: 1, missing_refs: [`PO-${i}`] }));
+  const realGet = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    if (u.includes('compliance_checks?select=*')) return (calls.push({ method: 'GET', u }), new Response(JSON.stringify(many)));
+    if (u.includes('/rest/v1/outlet_managers?')) return (calls.push({ method: 'GET', u }), new Response(JSON.stringify(many.map((c) => ({ outlet_id: c.outlet_id, user_id: `om-${c.outlet_id}` })))));
+    return realGet(url, init);
+  };
+  const sent = [];
+  const send = Object.assign(async (_env, uid) => { sent.push(uid); return 2; }, { devices: () => 2 });
+  const r = await runChaser(env, NOW, { send });
+  const pushRequests = sent.length * 2;
+  assert.ok(r.remaining > 0, 'some left for the next call');
+  assert.equal(r.chased + r.remaining, 30);
+  assert.equal(sent.length, r.chased, 'everyone marked as chased got their push');
+  const marked = calls.filter((c) => c.method === 'PATCH').flatMap((c) => decodeURIComponent(c.u).match(/id=in\.\(([^)]*)\)/)[1].split(','));
+  assert.equal(marked.length, r.chased, 'only the checks that were sent are marked');
+  assert.ok(calls.length + pushRequests + 2 <= 50, `requests incl. pushes + sign-in: ${calls.length + pushRequests + 2}`);
+});
+
+test('12/10: phones the push service says are gone (404/410) are removed in one request', async () => {
+  const { pushSender } = await import('../worker/push.js');
+  const b64 = (buf) => Buffer.from(buf).toString('base64url');
+  const vapid = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const device = async (endpoint) => {
+    const k = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    return { user_id: 'u1', endpoint, p256dh: b64(await crypto.subtle.exportKey('raw', k.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16))) };
+  };
+  const pushEnv = {
+    SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc',
+    VAPID_PUBLIC_KEY: b64(await crypto.subtle.exportKey('raw', vapid.publicKey)),
+    VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey('jwk', vapid.privateKey)).d,
+  };
+  const subs = [await device('https://push.example/alive'), await device('https://push.example/gone?x=1,2'), await device('https://push.example/expired')];
+  const deleted = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    const method = init.method || 'GET';
+    if (u.includes('/rest/v1/push_subscriptions') && method === 'GET') return new Response(JSON.stringify(subs));
+    if (u.includes('/rest/v1/push_subscriptions') && method === 'DELETE') return (deleted.push(decodeURIComponent(u)), new Response(''));
+    if (u === 'https://push.example/alive') return new Response('', { status: 201 });
+    if (u === 'https://push.example/gone?x=1,2') return new Response('gone', { status: 410 });
+    if (u === 'https://push.example/expired') return new Response('nope', { status: 404 });
+    throw new Error(`unexpected ${u}`);
+  };
+  const send = pushSender();
+  await send.load(pushEnv);
+  assert.equal(send.devices('u1'), 3);
+  assert.equal(send.devices('nobody'), 0);
+  assert.equal(await send(pushEnv, 'u1', { title: 't', body: 'b' }), 1, 'one phone reached');
+  assert.equal(await send.cleanup(pushEnv), 2);
+  assert.equal(deleted.length, 1, 'one DELETE for all dead phones');
+  assert.ok(deleted[0].includes('"https://push.example/gone?x=1,2"') && deleted[0].includes('"https://push.example/expired"'));
+  assert.ok(!deleted[0].includes('alive'));
+});
+
+test('12/10: area manager summaries run on their own and leave who does not fit for the next call', async () => {
+  const calls = [];
+  const ams = Array.from({ length: 40 }, (_, i) => ({ id: `am${i}`, user_id: `u-am${i}` }));
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    const method = init.method || 'GET';
+    calls.push({ method, u });
+    const ok = (b) => new Response(b === undefined ? '' : JSON.stringify(b), { status: 200 });
+    if (method !== 'GET') return ok();
+    if (u.includes('/area_managers?')) return ok(ams);
+    if (u.includes('/outlets?')) return ok(ams.map((a, i) => ({ outlet_id: `o${i}`, code: String(i).padStart(3, '0'), area_manager_id: a.id })));
+    if (u.includes('/compliance_checks?')) return ok(ams.map((a, i) => ({ outlet_id: `o${i}`, business_date: '2026-09-25', status: 'missing', uploads_seen: 3 })));
+    if (u.includes('/outlet_compliance?')) return ok([]);
+    if (u.includes('/message_templates?')) return ok([{ template_key: 'summary', language: 'en', title: 'GRN {date}', body: '{missing}' }]);
+    if (u.includes('/chase_log?')) return ok([]);
+    if (u.includes('/profiles?')) return ok([]);
+    throw new Error(`unexpected ${u}`);
+  };
+  const send = Object.assign(async () => 1, { devices: () => 1 });
+  const r = await sendSummaries(env, NOW, { send });
+  assert.equal(r.summaries + r.remaining, 40);
+  assert.ok(r.remaining > 0);
+  assert.ok(calls.length + r.summaries + 2 <= 50, `requests: ${calls.length + r.summaries + 2}`);
+});
+

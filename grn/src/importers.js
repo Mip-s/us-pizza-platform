@@ -89,7 +89,11 @@ export function parsePurchaseOrders(rows) {
       pos: purchase_orders.length,
       received: purchase_orders.filter((p) => p.grns.length).length,
       grns: purchase_orders.reduce((n, p) => n + p.grns.length, 0),
-      cancelled: purchase_orders.filter((p) => /cancel/i.test(p.status || '')).length,
+      cancelled: purchase_orders.filter((p) => isCancelled(p.status)).length,
     },
   };
 }
+
+// Same rule as Supabase grn_chaser.po_cancelled(): the status STARTS with "cancel" (any case, spaces trimmed),
+// e.g. CANCELLED. (12/10: the page used to count "cancel" anywhere in the status, so its count could differ.)
+export const isCancelled = (status) => /^\s*cancel/i.test(status || '');

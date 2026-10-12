@@ -4,12 +4,14 @@
 // (Supabase grn_chaser.run_compliance). This Worker does the chasing:
 //
 //   after an upload     (POST /api/run) remind outlet managers (their language), escalate repeat offenders
-//                       (area manager + HOD), area manager summary; every message logged in grn_chaser.chase_log
+//                       (area manager + HOD); then (POST /api/summaries) the area manager summary; every message
+//                       logged in grn_chaser.chase_log. Each call stays under Cloudflare's 50-request cap.
 //   cron */30 * * * *   re-check only (board stays current) + remind ops to upload (11:00 / 16:00). No chasing.
 //
 // Web (mounted in the Operations hub at /grn, which forwards /grn/* here):
 //   GET  /api/health
-//   POST /api/run      run the check + chaser now (operations team only)
+//   POST /api/run        run the check + chaser now (operations team only); `remaining` > 0 = call again
+//   POST /api/summaries  area managers' daily summary (after /api/run); `remaining` > 0 = call again
 //   POST /api/import   upload a Purchases Analysis (parsed in the page) — operations team only
 //   everything else    the compliance board (./dist) — reads Supabase directly with the user's login (RLS)
 
@@ -47,16 +49,18 @@ export default {
       if (pathname === '/api/health') return json({ ok: true });
       if (pathname === '/api/run' && request.method === 'POST') {
         if (!(await opsUser(request, env))) return json({ error: 'operations team only' }, 403);
-        // Run after an upload ("Upload and chase"): reminders + escalations, then the area managers' daily summary
+        // Run after an upload ("Upload and chase"): reminders + escalations. As much as fits in one Worker run's
+        // request cap; `remaining` > 0 -> the board calls again. The area managers' summary is its own request below.
         const r = await runChaser(env);
-        let s = { summaries: 0, summaries_delivered: 0 };
-        try {
-          s = await sendSummaries(env);
-        } catch (err) {
-          console.error('summaries failed:', err.stack || err.message);
-        }
-        console.log('run after upload:', JSON.stringify({ ...r, ...s }));
-        return json({ ok: true, ...r, ...s });
+        console.log('run after upload:', JSON.stringify(r));
+        return json({ ok: true, ...r });
+      }
+      if (pathname === '/api/summaries' && request.method === 'POST') {
+        if (!(await opsUser(request, env))) return json({ error: 'operations team only' }, 403);
+        // The area managers' daily summary, after the chasing above (same "Upload and chase")
+        const s = await sendSummaries(env);
+        console.log('summaries after upload:', JSON.stringify(s));
+        return json({ ok: true, ...s });
       }
       if (pathname === '/api/import' && request.method === 'POST') {
         const user = await opsUser(request, env);

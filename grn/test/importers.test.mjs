@@ -1,7 +1,7 @@
 // Purchases Analysis General parser (src/importers.js) — the only Codemax report the GRN Chaser uses.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readWorkbook, parsePurchaseOrders, ymd, docRef } from '../src/importers.js';
+import { readWorkbook, parsePurchaseOrders, ymd, docRef, isCancelled } from '../src/importers.js';
 
 const PO_HEAD = ['P.O. No.', 'P.O. Date', 'Delivery Date', 'Requisition No.', 'GRN No.', 'GRN Date', 'Branch', 'Department', 'Supplier Code',
   'Supplier Name', 'Status', 'Grand Total (w/ Tax)'];
@@ -78,4 +78,12 @@ test('export period is read from the report title (8/10)', async () => {
   ]);
   assert.equal(r.period_from, '2026-10-01');
   assert.equal(r.period_to, '2026-10-31');
+});
+
+test('12/10: cancelled = status starts with "cancel" (same rule as grn_chaser.po_cancelled)', () => {
+  assert.equal(isCancelled('CANCELLED'), true);
+  assert.equal(isCancelled(' cancelled '), true);
+  assert.equal(isCancelled('COMPLETED (PARTIAL)'), false);
+  assert.equal(isCancelled('NOT CANCELLED'), false);
+  assert.equal(isCancelled(null), false);
 });

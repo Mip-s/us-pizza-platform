@@ -66,8 +66,31 @@ async function post(path, payload) {
   return body;
 }
 
-// Run the compliance check + chaser now
-export const runNow = () => post('run');
+// Run the compliance check + chaser now. One Worker call may only make 50 requests (Cloudflare free plan), so the
+// chaser does what fits and reports `remaining` — keep calling until it's done (a few rounds at most). -> totals
+export async function runNow(maxRounds = 8) {
+  const total = { chased: 0, escalated: 0, messages: 0, delivered: 0, remaining: 0 };
+  for (let i = 0; i < maxRounds; i++) {
+    const r = await post('run');
+    for (const k of ['chased', 'escalated', 'messages', 'delivered']) total[k] += r[k] || 0;
+    total.remaining = r.remaining || 0;
+    if (!total.remaining || !(r.chased || r.escalated)) break; // done, or no progress
+  }
+  return total;
+}
+
+// The area managers' daily summary (after runNow), same "call again while remaining" rule. -> totals
+export async function runSummaries(maxRounds = 4) {
+  const total = { summaries: 0, summaries_delivered: 0, remaining: 0 };
+  for (let i = 0; i < maxRounds; i++) {
+    const r = await post('summaries');
+    total.summaries += r.summaries || 0;
+    total.summaries_delivered += r.summaries_delivered || 0;
+    total.remaining = r.remaining || 0;
+    if (!total.remaining || !r.summaries) break;
+  }
+  return total;
+}
 
 // Upload one parsed Codemax export (src/importers.js)
 export const importReport = (payload) => post('import', payload);

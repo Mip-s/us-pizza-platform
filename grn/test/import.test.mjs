@@ -2,7 +2,7 @@
 // by branch name, stores it with every GRN on it, then re-checks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleImport, branchResolver, nameKey } from '../worker/import.js';
+import { handleImport, branchResolver, nameKey, excludedOutlets, mergePO } from '../worker/import.js';
 
 const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
 const user = { id: 'u1', email: 'ops@uspizza.com' };
@@ -114,3 +114,41 @@ test('stale open POs: still missing a GRN but dated before the uploaded file -> 
   const none = { get: async (path) => (path.startsWith('compliance_checks') ? [{ outlet_id: 'o4', missing_refs: ['PO-17001'] }] : []) };
   assert.equal(await (await import('../worker/import.js')).staleOpenPOs(none, ['o4'], '2026-10-01', '2026-09-03', outlets), null);
 });
+
+test('12/10: excluded outlets (not monitored / switched off) are never enrolled by an upload', async () => {
+  const writes = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    const path = u.pathname.replace('/rest/v1/', '');
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    const reply = (x, status = 200) => new Response(x === null ? '' : JSON.stringify(x), { status });
+    if (init.method === 'GET' && path === 'outlets') {
+      return reply([
+        { outlet_id: 'o30', code: '030', name: 'US Pizza Dpulze Shopping Centre', monitored: true },
+        { outlet_id: 'o65', code: '065', name: 'US Pizza Melawati Mall', monitored: false }, // franchise
+        { outlet_id: 'o81a', code: '081A', name: 'MFM Kota Damansara', monitored: true },
+      ]);
+    }
+    if (init.method === 'GET' && path === 'outlet_settings') return reply([{ outlet_id: 'o81a', codemax_branch: 'MFM Kota Damansara', is_active: false }]);
+    if (init.method === 'POST' && path === 'import_batches') return reply([{ id: 8 }], 201);
+    if (init.method === 'GET') return reply([]);
+    writes.push({ method: init.method, path, body });
+    return reply(null, 201);
+  };
+  const r = await handleImport({ file_name: 'x.xlsx', purchase_orders: [po('PO-1', 'Dpulze Shopping Centre'), po('PO-2', 'Melawati Mall'), po('PO-3', 'MFM Kota Damansara')] }, user, env);
+  assert.equal(r.purchase_orders, 1);
+  assert.deepEqual(r.not_checked.sort(), ['MFM Kota Damansara', 'Melawati Mall']);
+  assert.deepEqual(r.unmatched, []);
+  const settings = writes.filter((w) => w.path === 'outlet_settings').flatMap((w) => w.body);
+  assert.ok(!settings.some((s) => s.outlet_id === 'o65' || s.outlet_id === 'o81a'), 'no settings row written for excluded outlets');
+  const pos = writes.filter((w) => w.path === 'purchase_orders').flatMap((w) => w.body);
+  assert.deepEqual(pos.map((p) => p.outlet_id), ['o30']);
+  assert.deepEqual([...excludedOutlets([{ outlet_id: 'a', monitored: false }, { outlet_id: 'b' }], [{ outlet_id: 'b', is_active: true }])], ['a']);
+});
+
+test('12/10: one PO under two spellings of its branch keeps the GRNs of both lines', () => {
+  const a = { ...po('PO-9', 'Dpulze Shopping Centre', [{ grn_no: 'G1', grn_date: '2026-09-17' }]), outlet_id: 'o30' };
+  const b = { ...po('PO-9', 'DPULZE  SHOPPING CENTRE', [{ grn_no: 'G2', grn_date: '2026-09-18' }, { grn_no: 'G1', grn_date: '2026-09-17' }]), outlet_id: 'o30' };
+  assert.deepEqual(mergePO(mergePO(undefined, a), b).grns.map((g) => g.grn_no), ['G1', 'G2']);
+});
+

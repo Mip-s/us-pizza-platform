@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import readXlsxFile from 'read-excel-file/browser';
 import { readWorkbook } from './importers.js';
-import { importReport, clearAllData, runNow } from './data.js';
+import { importReport, clearAllData, runNow, runSummaries } from './data.js';
 import { t } from './i18n.js';
 
 // Operations: drop the Codemax Purchases Analysis General export(s) (.xlsx) here — one per Codemax company (direct /
@@ -111,7 +111,13 @@ export default function Upload({ onImported }) {
     try {
       const r = await runNow();
       msg = `${msg} ${t('Chased {chased} outlets, escalated {escalated} · {delivered}/{messages} messages reached a phone.', r)}`;
-      if (r.summaries) msg = `${msg} ${t('Summary sent to {n} area managers.', { n: r.summaries })}`;
+      if (r.remaining) msg = `${msg} ${t('{n} more will be sent with the next upload.', { n: r.remaining })}`;
+      try {
+        const s = await runSummaries();
+        if (s.summaries) msg = `${msg} ${t('Summary sent to {n} area managers.', { n: s.summaries })}`;
+      } catch (err) {
+        console.error('area manager summaries failed:', err.message);
+      }
     } catch (err) {
       msg = `${msg} ${t("Chasing didn't run: {error} — it runs again within 30 minutes.", { error: err.message })}`;
     }

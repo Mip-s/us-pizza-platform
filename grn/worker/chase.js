@@ -1,4 +1,4 @@
-// The chaser (re-check -> decide -> compose -> send + log). Runs every 30 minutes, and right after an upload.
+// The chaser (re-check -> decide -> compose -> send + log). Runs right after an upload ("Upload and chase").
 // Only GRN checks exist: one per outlet per PO delivery date (SQL run_compliance).
 
 import { sb, sbPublic } from './supabase.js';
@@ -6,13 +6,29 @@ import { pushSender } from './push.js';
 import { decide, compose, pickLanguage, localDate, STALE_DAYS, buildSummary, fill, shortDate, decideUploadReminder, uploadReminderText } from './rules.js';
 
 const DAY = 24 * 3600 * 1000;
-// Pushes per chaser run (each is one request; Cloudflare Free allows 50 per run, ~15 go to Supabase)
-const MAX_PUSHES_PER_RUN = 25;
+// Cloudflare caps the requests one Worker run may make (50 on the free plan). A push costs one request PER DEVICE, so
+// the pushes are budgeted by device: one run takes as many checks as fit, leaves the rest untouched and reports them
+// as `remaining` — the board calls /api/run again until nothing is left (12/10: the old fixed cap of 25 pushes marked
+// people past the cap as reminded without ever sending their push, and the area-manager summaries in the same run
+// went over the cap). Summaries now run in their own request (POST /api/summaries).
+export const REQUEST_CAP = 50;
+// Requests of one /api/run that are not pushes: sign-in check 2, run_compliance 1, reads 5 + 4 + area managers 1 +
+// profiles 1 + miss history 1, push subscriptions 1, chase log insert 1, dead-device cleanup 1, + a margin of 4.
+// (The check PATCHes are counted per run below.)
+const RUN_OVERHEAD = 22;
+const SUMMARY_OVERHEAD = 16; // sign-in 2, reads 6 + profiles 1, subscriptions 1, log insert 1, cleanup 1, margin 4
 
-// Cloudflare caps the requests one Worker run may make (50 on the free plan): everything is read up front, the
-// chase log is written in one insert and the checks in a few grouped updates — the only per-message requests are
-// the pushes themselves.
-export async function runChaser(env, now = Date.now(), { send = pushSender() } = {}) {
+// The PATCH a check gets when it is chased / escalated (same change -> one PATCH for all those checks)
+const patchFor = (c, act, now) => {
+  const patch = {};
+  if (act.chase) Object.assign(patch, { chase_count: c.chase_count + 1, last_chased_at: new Date(now).toISOString() });
+  if (act.escalate) patch.escalated_at = new Date(now).toISOString();
+  return patch;
+};
+
+// Everything is read up front, the chase log is written in one insert and the checks in a few grouped updates — the
+// only per-message requests are the pushes themselves.
+export async function runChaser(env, now = Date.now(), { send = pushSender(), cap = REQUEST_CAP } = {}) {
   const db = sb(env);
   const pub = sbPublic(env);
 
@@ -28,7 +44,7 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
     db.get('message_templates?select=*'),
     db.get('type_labels?select=*'),
   ]);
-  const result = { missing: open.filter((c) => c.status === 'missing').length, chased: 0, escalated: 0, messages: 0, delivered: 0 };
+  const result = { missing: open.filter((c) => c.status === 'missing').length, chased: 0, escalated: 0, messages: 0, delivered: 0, remaining: 0 };
   if (!open.length) return result;
 
   const ruleBy = Object.fromEntries(rules.map((r) => [r.submission_type, r]));
@@ -58,16 +74,46 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
   const outletLang = Object.fromEntries(settings.map((s) => [s.outlet_id, s.default_language]));
   const profileBy = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
   const amUserBy = Object.fromEntries(ams.map((a) => [a.id, a.user_id]));
-  const history = await missHistories(db, todo.filter((x) => x.act.escalate));
+
+  // Who each check goes to. Reminders are for the outlet managers only (they key the GRN); the area manager is NOT
+  // reminded — they hear about repeat offenders (escalation, together with the operations team / HOD).
+  for (const x of todo) {
+    const outlet = outletBy[x.c.outlet_id];
+    const areaManager = outlet?.area_manager_id ? amUserBy[outlet.area_manager_id] : null;
+    x.toOutlet = x.act.chase ? [...new Set(oms.filter((r) => r.outlet_id === x.c.outlet_id).map((r) => r.user_id))] : [];
+    x.toEscalate = x.act.escalate ? [...new Set([areaManager, ...ops.map((r) => r.user_id)].filter(Boolean))] : [];
+    x.patchKey = JSON.stringify(patchFor(x.c, x.act, now));
+  }
+
+  // Pick the checks that fit in this run's request budget (oldest due first). One push per person per level covers
+  // all their checks, so a check only costs the devices of people not already being pushed, plus a new PATCH shape.
+  if (send.load) await send.load(env);
+  const devicesOf = (uid) => (send.devices ? send.devices(uid) : 1);
+  const budget = cap - RUN_OVERHEAD;
+  const groupsTaken = new Set();
+  const patchesTaken = new Set();
+  let cost = 0;
+  const picked = [];
+  for (const x of todo) {
+    const groups = [...x.toOutlet.map((u) => `${u}|chase`), ...x.toEscalate.map((u) => `${u}|escalation`)].filter((g) => !groupsTaken.has(g));
+    const add = groups.reduce((n, g) => n + devicesOf(g.split('|')[0]), 0) + (patchesTaken.has(x.patchKey) ? 0 : 1);
+    if (picked.length && cost + add > budget) continue; // doesn't fit: left as it is for the next call
+    picked.push(x);
+    cost += add;
+    groups.forEach((g) => groupsTaken.add(g));
+    patchesTaken.add(x.patchKey);
+  }
+  result.remaining = todo.length - picked.length;
+  const history = await missHistories(db, picked.filter((x) => x.act.escalate));
 
   const logRows = [];
   const outbox = []; // { uid, level, check, msg, row } — sent after the checks are marked
   const patches = new Map(); // same change -> one PATCH for all those checks
-  for (const { c, off, act } of todo) {
+  for (const { c, off, act, toOutlet, toEscalate, patchKey } of picked) {
     const outlet = outletBy[c.outlet_id] || { name: 'Unknown outlet', code: '' };
     // Queue the message — nothing is sent inside this loop (see "Send" below)
     const deliver = (key, userIds, level) => {
-      for (const uid of [...new Set(userIds)]) {
+      for (const uid of userIds) {
         const p = profileBy[uid];
         const lang = pickLanguage(p?.preferred_language, outletLang[c.outlet_id]);
         const msg = compose({ templates: tpl, typeLabels: lbl, key, lang, outlet, check: { ...c, late_days: ruleBy.grn?.match_after_days ?? 2 }, offender: off, history: key === 'escalation' ? history(c, off) : [] });
@@ -82,12 +128,9 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
       }
     };
 
-    const areaManager = outlet.area_manager_id ? amUserBy[outlet.area_manager_id] : null;
     if (act.chase) {
-      // Reminders are for the outlet managers only (they key the GRN). The area manager is NOT reminded — they
-      // hear about repeat offenders (escalation below). No outlet manager login -> nobody is reminded; the gap is
-      // logged so ops see it under "Messages sent" and can add the login.
-      const toOutlet = oms.filter((r) => r.outlet_id === c.outlet_id).map((r) => r.user_id);
+      // No outlet manager login -> nobody is reminded; the gap is logged so ops see it under "Messages sent" and can
+      // add the login.
       if (toOutlet.length) {
         deliver('chase', toOutlet, 'chase');
       } else {
@@ -103,19 +146,15 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
       result.chased += 1;
     }
     if (act.escalate) {
-      deliver('escalation', [areaManager, ...ops.map((r) => r.user_id)].filter(Boolean), 'escalation');
+      deliver('escalation', toEscalate, 'escalation');
       result.escalated += 1;
     }
-
-    const patch = {};
-    if (act.chase) Object.assign(patch, { chase_count: c.chase_count + 1, last_chased_at: new Date(now).toISOString() });
-    if (act.escalate) patch.escalated_at = new Date(now).toISOString();
-    const k = JSON.stringify(patch);
-    patches.set(k, [...(patches.get(k) || []), c.id]);
+    patches.set(patchKey, [...(patches.get(patchKey) || []), c.id]);
   }
-  // 1) Mark the checks as chased / escalated BEFORE anything is sent. If the run dies half way (e.g. Cloudflare's
-  //    request cap), nobody gets the same chase again on the next upload. (6/10: the old order — send, log, then
-  //    mark — crashed on the log insert after ~50 requests and re-sent the same chases every 30 min, all night.)
+  // 1) Mark the checks as chased / escalated BEFORE anything is sent. If the run dies half way, nobody gets the same
+  //    chase again on the next upload. (6/10: the old order — send, log, then mark — crashed on the log insert after
+  //    ~50 requests and re-sent the same chases every 30 min, all night.) Only the checks that fit in this run are
+  //    marked, and every one of them is sent below — nobody is marked as reminded without their push.
   for (const [k, ids] of patches) await db.patch(`compliance_checks?id=in.(${ids.join(',')})`, JSON.parse(k));
 
   // 2) Send: ONE push per person per level, however many outlets/dates it covers (an ops person used to get one push
@@ -125,25 +164,19 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
     const k = `${m.uid}|${m.level}`;
     groups.set(k, [...(groups.get(k) || []), m]);
   }
-  let pushes = 0;
   for (const items of groups.values()) {
     const [first] = items;
     const more = items.length - 1;
-    const outlets = [...new Set(items.map((m) => outletBy[m.check.outlet_id]?.code).filter(Boolean))];
+    const codes = [...new Set(items.map((m) => outletBy[m.check.outlet_id]?.code).filter(Boolean))];
     const msg = more
-      ? { title: first.msg.title, body: `${first.msg.body}\n+${more} more (${outlets.slice(1, 8).join(', ')}${outlets.length > 8 ? '…' : ''}) — see the GRN board` }
+      ? { title: first.msg.title, body: `${first.msg.body}\n+${more} more (${codes.slice(1, 8).join(', ')}${codes.length > 8 ? '…' : ''}) — see the GRN board` }
       : first.msg;
     let devices = 0;
     let error = null;
-    if (pushes >= MAX_PUSHES_PER_RUN) {
-      error = 'not sent: push limit for one run reached';
-    } else {
-      pushes += 1;
-      try {
-        devices = await send(env, first.uid, { ...msg, tag: `grn-${first.level}-${localDate(now)}`, urgency: first.level === 'escalation' ? 'high' : 'normal' });
-      } catch (err) {
-        error = err.message;
-      }
+    try {
+      devices = await send(env, first.uid, { ...msg, tag: `grn-${first.level}-${localDate(now)}`, urgency: first.level === 'escalation' ? 'high' : 'normal' });
+    } catch (err) {
+      error = err.message;
     }
     for (const m of items) {
       m.row.delivered = devices > 0;
@@ -152,8 +185,9 @@ export async function runChaser(env, now = Date.now(), { send = pushSender() } =
     if (devices) result.delivered += items.length;
   }
 
-  // 3) Log every message (one insert)
+  // 3) Log every message (one insert), then forget the phones that dropped their alerts
   if (logRows.length) await db.insert('chase_log', logRows);
+  if (send.cleanup) result.removed_devices = await send.cleanup(env);
   return result;
 }
 
@@ -176,7 +210,9 @@ async function missHistories(db, escalations) {
 
 // Area manager summary: after an upload (not the 30-min timer), each area manager gets ONE push a day about their
 // outlets — missing GRNs, how many are not keyed yet, repeat offenders. Nothing to report -> nothing sent.
-export async function sendSummaries(env, now = Date.now(), { send = pushSender() } = {}) {
+// Own request (POST /api/summaries), budgeted by device like runChaser: who doesn't fit is not logged, so they are
+// counted in `remaining` and picked up by the next call (the board calls again until nothing is left).
+export async function sendSummaries(env, now = Date.now(), { send = pushSender(), cap = REQUEST_CAP } = {}) {
   const db = sb(env);
   const pub = sbPublic(env);
   const today = localDate(now);
@@ -190,7 +226,7 @@ export async function sendSummaries(env, now = Date.now(), { send = pushSender()
     db.get('message_templates?select=*&template_key=eq.summary'),
     db.get(`chase_log?select=recipient_user_id&level=eq.summary&sent_at=gte.${encodeURIComponent(dayStart)}`),
   ]);
-  const result = { summaries: 0, summaries_delivered: 0 };
+  const result = { summaries: 0, summaries_delivered: 0, remaining: 0 };
   if (!ams.length) return result;
   const offenders = new Set(board.map((b) => b.outlet_id));
   const already = new Set(sent.map((r) => r.recipient_user_id));
@@ -198,12 +234,22 @@ export async function sendSummaries(env, now = Date.now(), { send = pushSender()
   const userIds = [...new Set(ams.map((a) => a.user_id))];
   const profiles = await pub.get(`profiles?select=user_id,role,preferred_language&user_id=in.(${userIds.join(',')})`);
   const profileBy = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
+  if (send.load) await send.load(env);
+  const devicesOf = (uid) => (send.devices ? send.devices(uid) : 1);
+  const budget = cap - SUMMARY_OVERHEAD;
+  let cost = 0;
   const logRows = [];
   for (const am of ams) {
     if (already.has(am.user_id)) continue; // once a day
     const mine = outlets.filter((o) => o.area_manager_id === am.id);
     const s = buildSummary(mine, checks, offenders);
     if (!s) continue;
+    const add = devicesOf(am.user_id);
+    if (result.summaries && cost + add > budget) {
+      result.remaining += 1; // next call
+      continue;
+    }
+    cost += add;
     const p = profileBy[am.user_id];
     const lang = pickLanguage(p?.preferred_language, null);
     const t = tpl[lang] || tpl.en;
@@ -226,6 +272,7 @@ export async function sendSummaries(env, now = Date.now(), { send = pushSender()
     if (devices) result.summaries_delivered += 1;
   }
   if (logRows.length) await db.insert('chase_log', logRows);
+  if (send.cleanup) result.removed_devices = await send.cleanup(env);
   return result;
 }
 
@@ -266,5 +313,6 @@ export async function remindUploads(env, now = Date.now(), { send = pushSender()
     if (devices) result.upload_reminders_delivered += 1;
   }
   if (logRows.length) await db.insert('chase_log', logRows);
+  if (send.cleanup) await send.cleanup(env);
   return result;
 }

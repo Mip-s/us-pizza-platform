@@ -32,6 +32,7 @@ export function sb(env, { schema = 'grn_chaser' } = {}) {
         Prefer: `return=minimal,resolution=${ignore ? 'ignore-duplicates' : 'merge-duplicates'}`,
       }),
     patch: (path, body) => call('PATCH', path, body, { Prefer: 'return=minimal' }),
+    del: (path) => call('DELETE', path, undefined, { Prefer: 'return=minimal' }),
   };
 }
 
