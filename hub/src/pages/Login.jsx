@@ -9,6 +9,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [forgot, setForgot] = useState(false);
 
   useEffect(() => {
     document.title = `${t('Sign in')} · US Pizza ${t('Operations')}`;
@@ -64,6 +65,17 @@ export default function Login() {
         <button type="submit" className="login-button" disabled={busy}>
           {busy ? t('Signing in…') : t('Sign in')}
         </button>
+
+        {/* 12/10: no self-service reset (the @uspizza.com logins aren't necessarily real mailboxes) — the admin
+            sets a new password on the Users page, then the person can change it themselves. */}
+        <button type="button" className="login-forgot" aria-expanded={forgot} onClick={() => setForgot((v) => !v)}>
+          {t('Forgot password?')}
+        </button>
+        {forgot && (
+          <p className="login-forgot-help" role="status">
+            {t('Ask the operations team to set a new password for you. Once you are signed in, you can change it under "Change password".')}
+          </p>
+        )}
       </form>
     </div>
   );

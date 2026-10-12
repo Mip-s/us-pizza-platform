@@ -1,9 +1,15 @@
 {
+  "id": "/",
   "name": "US Pizza Operations",
   "short_name": "US Pizza Ops",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#f5f6fa",
   "theme_color": "#14203f",
-  "icons": [{ "src": "/logo.jpeg", "sizes": "447x447", "type": "image/jpeg" }]
+  "icons": [
+    { "src": "/logo192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/logo512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

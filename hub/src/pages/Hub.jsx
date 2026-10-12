@@ -7,6 +7,7 @@ import { MODULES } from '../modules.jsx';
 import ModuleCard from '../components/ModuleCard.jsx';
 import HodPanel from '../components/HodPanel.jsx';
 import { t } from '../i18n.js';
+import { isDesktop, isAlertsSkipped } from '../push.js';
 
 // Home: HOD Operations (outlet health) first, then one card per dashboard —
 // both filtered by the signed-in user's role. Each card shows a live line (/api/stats, refreshed every minute).
@@ -29,7 +30,8 @@ export default function Hub() {
 
   // Only one dashboard: open it (alerts first — the hub's alerts step must be done)
   const only = modules.length === 1 && !showHod && modules[0].url ? modules[0].url : null;
-  const ready = push && ['on', 'unsupported'].includes(push.state);
+  // ready = alerts on, or this device can't / chose not to (computer, 12/10) — the alerts step is out of the way
+  const ready = push && (['on', 'unsupported'].includes(push.state) || (isDesktop() && isAlertsSkipped()));
   useEffect(() => {
     if (!only || !ready) return;
     try {

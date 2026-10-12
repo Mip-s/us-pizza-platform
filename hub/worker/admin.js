@@ -18,7 +18,8 @@
 //   outlet_manager  -> outlet_managers row per outlet + outlets.outlet_manager_id
 //   area_manager    -> one area_managers row + outlets.area_manager_id on each of their outlets
 //   operations_team / customer_service -> profile only (they see every outlet)
-//   technician      -> linked row in maintenance_tracker.technician_pool (matched by email, created if missing)
+//   technician      -> linked row in maintenance_tracker.technician_pool (matched by email, created if missing);
+//                      moving them to another role (or deleting the login) sets that row inactive
 
 // Keep in sync with ADMIN_EMAILS in src/auth.jsx
 export const ADMIN_EMAILS = ['admin@uspizza.com'];
@@ -160,7 +161,10 @@ async function syncAssignments(sb, userId, { role, email, phone, outlet_ids, ful
       await sb.mt.insert('technician_pool', { name: full_name, email, phone, user_id: userId });
     }
   } else if (linked.length) {
-    await sb.mt.patch(`technician_pool?user_id=eq.${userId}`, { user_id: null }); // keep the technician, drop the login link
+    // Moved to another role: keep the technician row (history) but take them off the list so they
+    // stop getting auto-assigned jobs — is_active=false sends their open jobs back to the queue.
+    // The admin can re-activate them under Technicians if they're still a phone-only vendor.
+    await sb.mt.patch(`technician_pool?user_id=eq.${userId}`, { user_id: null, is_active: false });
   }
 }
 
@@ -312,6 +316,9 @@ export async function handleAdmin(request, env, pathname) {
 
     if (id && !pw && method === 'DELETE') {
       await getTarget(sb, id);
+      // Same as a role change: a deleted technician login must not keep getting auto-assigned jobs
+      // (the FK only nulls user_id). Inactive -> their open jobs go back to the queue.
+      await sb.mt.patch(`technician_pool?user_id=eq.${id}`, { is_active: false });
       await sb.auth('DELETE', `users/${id}`);
       return json({ ok: true });
     }

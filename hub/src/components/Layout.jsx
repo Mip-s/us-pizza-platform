@@ -4,7 +4,7 @@ import { useAuth, ROLE_LABELS } from '../auth.jsx';
 import { t } from '../i18n.js';
 import LangSelect from './LangSelect.jsx';
 import AlertsPrompt from './AlertsPrompt.jsx';
-import { usePush } from '../push.js';
+import { usePush, isDesktop, isAlertsSkipped, setAlertsSkipped } from '../push.js';
 
 // Page frame: brand header (with signed-in user + sign out) and footer.
 // Alerts (9/10): one switch for every module on this device. Turning them on is MANDATORY: the full-screen step
@@ -12,19 +12,38 @@ import { usePush } from '../push.js';
 // can't do web push at all (they'd be locked out).
 // Stopping alerts (9/10): tap "Alerts on" -> confirm -> alerts are turned off on this device AND the user is signed
 // out (the hub can't be used without alerts; signing back in shows the alerts step again).
+// Computers (12/10): the alerts step offers "Continue without alerts on this computer" (an office PC with notifications
+// blocked must not lock ops out). A banner then says alerts are off here, with a button to turn them on. Browsers
+// that can't do push at all (e.g. some in-app browsers) get the same banner instead of nothing.
 export default function Layout() {
   const { user, profile, signOut, setLanguage } = useAuth();
   const [langError, setLangError] = useState('');
   const name = profile?.full_name || user?.email || '';
   const isAdmin = profile?.role === 'admin';
   const push = usePush(isAdmin ? null : user);
-  const mustTurnOn = !isAdmin && ['off', 'blocked', 'install'].includes(push.state);
+  const desktop = isDesktop();
+  const [skipped, setSkipped] = useState(isAlertsSkipped);
+  const skipAlerts = () => {
+    setAlertsSkipped(true);
+    setSkipped(true);
+    setConfirming(false);
+  };
+  const askAgain = () => {
+    setAlertsSkipped(false);
+    setSkipped(false);
+  };
+  const skippedHere = desktop && skipped && ['off', 'blocked'].includes(push.state);
+  const mustTurnOn = !isAdmin && ['off', 'blocked', 'install'].includes(push.state) && !skippedHere;
   // keep the "Alerts are on" confirmation visible for a moment after the tap
   const [confirming, setConfirming] = useState(false);
   const closeConfirm = useCallback(() => setConfirming(false), []);
   useEffect(() => {
     if (mustTurnOn) setConfirming(true);
   }, [mustTurnOn]);
+  useEffect(() => {
+    if (push.state === 'on') setSkipped(false); // turned on (here or in a module): the skip is cleared in push.js
+  }, [push.state]);
+  const banner = isAdmin ? null : skippedHere ? 'skipped' : push.state === 'unsupported' ? 'unsupported' : null;
   const showToggle = !isAdmin && !['checking', 'unsupported'].includes(push.state);
   const [stopping, setStopping] = useState(false); // "Stop alerts?" dialog open
   const [leaving, setLeaving] = useState(false); // turning off + signing out: don't flash the alerts step
@@ -61,7 +80,7 @@ export default function Layout() {
             <button
               type="button"
               className={`alerts-toggle ${push.state === 'on' ? 'is-on' : ''}`}
-              onClick={() => (push.state === 'on' ? setStopping(true) : push.enable())}
+              onClick={() => (push.state === 'on' ? setStopping(true) : skippedHere ? askAgain() : push.enable())}
               disabled={push.busy}
               title={push.state === 'on' ? t('Tap to stop alerts (you will be signed out)') : push.error || undefined}
             >
@@ -83,6 +102,18 @@ export default function Layout() {
           </button>
         </div>
       </header>
+      {banner && (
+        <div className="alerts-banner" role="status">
+          <span>
+            {banner === 'skipped'
+              ? t("Alerts are off on this computer, so you won't be told when something needs you. Use your phone for alerts, or turn them on here.")
+              : t("This browser can't show alerts, so you won't be told when something needs you. On Android use Chrome; on iPhone add the hub to your Home Screen.")}
+          </span>
+          {banner === 'skipped' && (
+            <button type="button" className="alerts-banner-btn" onClick={askAgain}>{t('Turn on alerts')}</button>
+          )}
+        </div>
+      )}
       <main>
         <Outlet context={{ push }} />
       </main>
@@ -102,7 +133,7 @@ export default function Layout() {
         </div>
       )}
       {(mustTurnOn || confirming) && !isAdmin && !leaving && (
-        <AlertsPrompt push={push} role={profile?.role} onClose={closeConfirm} onSignOut={signOut} />
+        <AlertsPrompt push={push} role={profile?.role} onClose={closeConfirm} onSignOut={signOut} canSkip={desktop} onSkip={skipAlerts} />
       )}
       <footer>US Pizza Operations</footer>
     </div>

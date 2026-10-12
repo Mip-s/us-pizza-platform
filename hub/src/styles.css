@@ -349,3 +349,16 @@ section + section { margin-top: 48px; }
   margin: 6px auto 0; border-radius: 10px; border: 1px solid var(--line); }
 .alerts-box.is-install .alerts-later { padding: 8px; margin-top: 0; }
 @media (max-height: 620px) { .alerts-shot { max-height: 10vh; max-height: 10dvh; } .alerts-guide li { margin-bottom: 6px; } }
+
+/* 12/10: "alerts are off on this computer" / "this browser can't show alerts" banner */
+.alerts-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; padding: 12px 14px; border-radius: 14px;
+  background: #fff8e6; border: 1px solid #f1d58a; color: #6b4e00; font-size: 13px; line-height: 1.45; }
+.alerts-banner span { flex: 1 1 260px; }
+.alerts-banner-btn { flex: 0 0 auto; font: inherit; font-size: 12px; font-weight: 800; color: #fff; background: var(--accent); border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+.alerts-banner-btn:hover { background: #9c0d24; }
+.alerts-skip { color: var(--blue); }
+.alerts-inapp { margin-bottom: 8px !important; }
+/* 12/10: "Forgot password?" on the sign-in page */
+.login-forgot { display: block; margin: 14px auto 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--blue); background: none; border: 0; cursor: pointer; padding: 6px; }
+.login-forgot:hover { text-decoration: underline; }
+.login-forgot-help { margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--blue-light); color: var(--ink); font-size: 13px; line-height: 1.45; text-align: center; }

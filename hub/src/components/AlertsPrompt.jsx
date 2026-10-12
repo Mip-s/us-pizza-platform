@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MODULES } from '../modules.jsx';
 import { canSeeModule } from '../auth.jsx';
 import { t } from '../i18n.js';
-import { clearSnooze } from '../push.js';
+import { clearSnooze, devicePlatform } from '../push.js';
 
 // Full-screen "Turn on alerts" step after sign-in (9/10). One tap = alerts from every dashboard this user has
 // (one subscription per device, see push.js). MANDATORY (Mip, 9/10): no "Not now" — the hub stays covered until
@@ -10,8 +10,11 @@ import { clearSnooze } from '../push.js';
 // ('unsupported') are never blocked (see Layout.jsx). Three cases:
 //   off     -> one big button (the browser then shows its own Allow box)
 //   install -> iPhone: alerts only work from the Home Screen app, so show how to add it
-//   blocked -> notifications were refused before: show how to allow them again in the browser / app settings
-export default function AlertsPrompt({ push, role, onClose, onSignOut }) {
+//   blocked -> notifications were refused before: show how to allow them again, with the steps for THIS kind of
+//              device (computer / Android / iPhone Home Screen app) (12/10)
+// canSkip (12/10, desktops only): "Continue without alerts on this computer" — an office PC whose notifications are
+// blocked must not lock ops out; their phone gets the alerts. Phones still have to turn alerts on.
+export default function AlertsPrompt({ push, role, onClose, onSignOut, canSkip = false, onSkip }) {
   const [done, setDone] = useState(false);
   const btn = useRef(null);
   const covers = MODULES.filter((m) => m.url && canSeeModule(m, role)).map((m) => t(m.name));
@@ -42,6 +45,7 @@ export default function AlertsPrompt({ push, role, onClose, onSignOut }) {
   };
 
   const state = push.state;
+  const platform = devicePlatform();
   return (
     <div className="alerts-overlay" role="dialog" aria-modal="true" aria-labelledby="alerts-title">
       <div className={`alerts-box ${state === 'install' && !done ? 'is-install' : ''}`}>
@@ -61,6 +65,7 @@ export default function AlertsPrompt({ push, role, onClose, onSignOut }) {
           <>
             <h2 id="alerts-title">{t('Add the hub to your Home Screen')}</h2>
             <p>{t('Alerts are required to use the hub. On iPhone, they only work from the Home Screen app.')}</p>
+            <p className="alerts-hint alerts-inapp">{t('Opened this link from WhatsApp, Telegram or email? Open it in Safari first, then follow the steps.')}</p>
             {/* Picture guide (9/10): screenshots with the button to tap marked in red; sized to fit one iPhone screen */}
             <ol className="alerts-steps alerts-guide">
               <li>
@@ -82,11 +87,27 @@ export default function AlertsPrompt({ push, role, onClose, onSignOut }) {
           <>
             <h2 id="alerts-title">{t('Alerts are blocked on this device')}</h2>
             <p>{t('Notifications for the hub were turned off. To allow them again:')}</p>
-            <ol className="alerts-steps">
-              <li>{t('In the browser: tap the icon next to the web address → Notifications (or Site settings → Notifications) → Allow.')}</li>
-              <li>{t('Installed app on Android: hold the US Pizza icon → App info → Notifications → On.')}</li>
-              <li>{t('Then come back and tap "Try again".')}</li>
-            </ol>
+            {platform === 'desktop' ? (
+              <ol className="alerts-steps">
+                <li>{t('Click the icon to the left of the web address (a lock or sliders icon).')}</li>
+                <li>{t('Find Notifications and set it to Allow, then reload the page.')}</li>
+                <li>{t('Then come back and tap "Try again".')}</li>
+              </ol>
+            ) : platform === 'ios-app' ? (
+              <ol className="alerts-steps">
+                <li>{t('Open iPhone Settings → Notifications → US Pizza Ops → turn on Allow Notifications.')}</li>
+                <li>{t('Then come back and tap "Try again".')}</li>
+              </ol>
+            ) : (
+              <ol className="alerts-steps">
+                <li>{t('In the browser: tap the icon next to the web address → Notifications (or Site settings → Notifications) → Allow.')}</li>
+                <li>{t('Installed app on Android: hold the US Pizza icon → App info → Notifications → On.')}</li>
+                <li>{t('Then come back and tap "Try again".')}</li>
+              </ol>
+            )}
+            {platform === 'desktop' && (
+              <p className="alerts-hint">{t('On a work computer, IT may have turned notifications off. You can continue without alerts here and get them on your phone instead.')}</p>
+            )}
             <button ref={btn} type="button" className="alerts-main" onClick={retry} disabled={push.busy}>
               {push.busy ? t('Working…') : t('Try again')}
             </button>
@@ -105,6 +126,9 @@ export default function AlertsPrompt({ push, role, onClose, onSignOut }) {
             </button>
             <p className="alerts-hint">{t('Your browser will ask — tap "Allow".')}</p>
           </>
+        )}
+        {!done && canSkip && (state === 'off' || state === 'blocked') && (
+          <button type="button" className="alerts-later alerts-skip" onClick={onSkip}>{t('Continue without alerts on this computer')}</button>
         )}
         {!done && (
           <button type="button" className="alerts-later" onClick={onSignOut}>{t('Sign out')}</button>

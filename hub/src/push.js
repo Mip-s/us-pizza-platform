@@ -28,6 +28,38 @@ function sameKey(sub) {
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
+// Which kind of device this is, for the right "how to allow alerts" steps (12/10):
+//   'ios-app' (iPhone Home Screen app) | 'ios' (iPhone browser) | 'android' | 'mobile' (other phone) | 'desktop'
+export function devicePlatform() {
+  if (isIos()) return isStandalone() ? 'ios-app' : 'ios';
+  const ua = navigator.userAgent || '';
+  if (/android/i.test(ua)) return 'android';
+  return /mobi|tablet/i.test(ua) ? 'mobile' : 'desktop';
+}
+export const isDesktop = () => devicePlatform() === 'desktop';
+
+// "Continue without alerts on this computer" (12/10). Only offered on desktops: an office PC where notifications are
+// blocked (by IT or an old "Block" tap) must not lock ops out of the hub. Phones still have to turn alerts on.
+// Remembered per device; turning alerts on clears it.
+const SKIP_KEY = 'ops.alertsSkipped';
+let memorySkip = false; // private mode: remember for this tab at least
+export function isAlertsSkipped() {
+  try {
+    return localStorage.getItem(SKIP_KEY) === '1';
+  } catch {
+    return memorySkip;
+  }
+}
+export function setAlertsSkipped(on) {
+  memorySkip = on;
+  try {
+    if (on) localStorage.setItem(SKIP_KEY, '1');
+    else localStorage.removeItem(SKIP_KEY);
+  } catch {
+    /* private mode */
+  }
+}
+
 async function save(userId, sub) {
   const json = sub.toJSON();
   const { error } = await supabase
@@ -94,6 +126,7 @@ export function usePush(user) {
       }
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
       await save(user.id, sub);
+      setAlertsSkipped(false);
       setState('on');
       return true;
     } catch (err) {
