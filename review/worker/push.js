@@ -48,7 +48,16 @@ export function pushText(review, row, severity, outletName, lang = 'en') {
 
 // Sends to every device of every recipient (each person once, even if in two groups).
 // Returns delivered-device counts per group, e.g. { outlet: 2, cs: 1, ops: 0, total: 3 }.
-export async function sendReviewPush(env, review, row, severity, route) {
+// alertId (12/10): tapping the alert opens Review Watcher on that alert (?outlet=…&alert=…#needs-action).
+export function alertUrl(review, alertId) {
+  const q = new URLSearchParams();
+  if (review?.outlet_id) q.set('outlet', review.outlet_id);
+  if (alertId) q.set('alert', alertId);
+  const qs = q.toString();
+  return `/review${qs ? `?${qs}` : ''}#needs-action`;
+}
+
+export async function sendReviewPush(env, review, row, severity, route, alertId = null) {
   const none = { outlet: 0, cs: 0, ops: 0, total: 0 };
   if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !route?.length) return none;
   const db = sbPublic(env);
@@ -66,7 +75,7 @@ export async function sendReviewPush(env, review, row, severity, route) {
   const dataBy = Object.fromEntries(
     LANGS.map((l) => {
       const { title, body } = pushText(review, row, severity, outletName, l);
-      return [l, JSON.stringify({ title, body, tag: `review-${review.id}`, url: '/review' })];
+      return [l, JSON.stringify({ title, body, tag: `review-${review.id}`, url: alertUrl(review, alertId) })];
     })
   );
   const vapid = {

@@ -75,7 +75,7 @@ async function classifyBatch(env) {
   for (const d of toAlert) {
     const [alert] = await db.insert('review_alerts', [{ review_id: d.review.id, outlet_id: d.review.outlet_id, status: 'pending' }]);
     try {
-      const sent = await sendReviewPush(env, d.review, d.row, d.severity, d.route);
+      const sent = await sendReviewPush(env, d.review, d.row, d.severity, d.route, alert.id);
       if (sent.total > 0) {
         pushed += sent.total;
         // sent_to_ops = the outlet side (outlet/area manager or HOD) got it; sent_to_cs = CS got it

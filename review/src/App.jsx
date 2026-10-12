@@ -84,7 +84,7 @@ function SentimentPill({ s }) {
   );
 }
 
-function AlertCard({ alert, outletName, role, onUpdate }) {
+function AlertCard({ alert, outletName, role, onUpdate, focused = false }) {
   const r = alert.review || {};
   const cls = r.classification || {};
   const sev = SEVERITY[severityOf(cls, r.rating)];
@@ -107,7 +107,7 @@ function AlertCard({ alert, outletName, role, onUpdate }) {
   };
 
   return (
-    <li className={`alert alert-${sev.cls} ${done ? 'is-done' : ''}`}>
+    <li id={`alert-${alert.id}`} className={`alert alert-${sev.cls} ${done ? 'is-done' : ''} ${focused ? 'is-focus' : ''}`}>
       <div className="alert-top">
         <span className={`pill pill-${sev.cls}`}>
           <span className="pill-icon" aria-hidden="true">{sev.icon}</span>
@@ -224,8 +224,18 @@ export default function App() {
   const pullDistance = usePullToRefresh(handleRefresh);
   const signOut = () => supabase.auth.signOut({ scope: 'local' }); // this device only
 
+  // Opened from a push alert (12/10): ?outlet=<id>&alert=<id>#needs-action -> that outlet's alerts, this one marked
+  const [focusAlert] = useState(() => new URLSearchParams(window.location.search).get('alert') || '');
   // Opened from the HOD panel with #trends: scroll to Weekly trends once the data is there
   const hasData = Boolean(data);
+  useEffect(() => {
+    if (!hasData || !focusAlert) return;
+    const a = (data.alerts || []).find((x) => x.id === focusAlert);
+    if (a?.status === 'resolved') setF((p) => (p.showResolved ? p : { ...p, showResolved: true })); // already handled: still show it
+    // after the list renders (and the resolved toggle applies)
+    setTimeout(() => document.getElementById(`alert-${focusAlert}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasData, focusAlert]);
   useEffect(() => {
     if (hasData && window.location.hash === '#trends') document.getElementById('trends')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [hasData]);
@@ -334,7 +344,8 @@ export default function App() {
             <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
             {refreshing ? t('Refreshing…') : t('Refresh')}
           </button>
-          {(push.supported || push.needsIosInstall) && (
+          {/* 12/10: the hub owns alerts — this button only shows while they're off here */}
+          {(push.supported || push.needsIosInstall) && !push.subscribed && (
             <button
               type="button"
               className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`}
@@ -409,7 +420,7 @@ export default function App() {
         <div className={`tile ${openAlerts.length ? 'tile-alert' : ''}`}><span className="tile-label">{t('Open alerts')}</span><span className="tile-value">{data ? openAlerts.length : '–'}</span><span className="muted small">{t('need follow-up')}</span></div>
       </div>
 
-      <PagedSection id="rw-needs-action" title={t('Needs action')} items={alerts} loading={!data}
+      <PagedSection id="rw-needs-action" anchor="needs-action" title={t('Needs action')} items={alerts} loading={!data}
         actions={(
           <label className="check small">
             <input type="checkbox" checked={f.showResolved} onChange={set('showResolved')} /> {t('Show resolved (7 days)')}
@@ -419,7 +430,7 @@ export default function App() {
         {(shown) => (
           <ul className="alerts">
             {shown.map((a) => (
-              <AlertCard key={a.id} alert={a} outletName={outletName[a.outlet_id]} role={data.role} onUpdate={update} />
+              <AlertCard key={a.id} alert={a} outletName={outletName[a.outlet_id]} role={data.role} onUpdate={update} focused={a.id === focusAlert} />
             ))}
           </ul>
         )}
