@@ -174,7 +174,9 @@ export async function runChaser(env, now = Date.now(), { send = pushSender(), ca
     let devices = 0;
     let error = null;
     try {
-      devices = await send(env, first.uid, { ...msg, tag: `grn-${first.level}-${localDate(now)}`, urgency: first.level === 'escalation' ? 'high' : 'normal' });
+      // tap -> the board searched to that outlet when the push is about one outlet, else the whole board
+      const url = codes.length === 1 ? `/grn?q=${encodeURIComponent(codes[0])}` : '/grn';
+      devices = await send(env, first.uid, { ...msg, url, tag: `grn-${first.level}-${localDate(now)}`, urgency: first.level === 'escalation' ? 'high' : 'normal' });
     } catch (err) {
       error = err.message;
     }

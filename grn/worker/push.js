@@ -49,9 +49,10 @@ export async function pushToUser(env, userId, msg) {
 }
 
 // dead (optional Set): endpoints the push service says no longer exist (404 / 410) are added to it
-async function pushTo(env, subs, { title, body, tag, urgency = 'normal' }, dead = null) {
+// url (12/10): where tapping the notification goes — e.g. /grn?q=081 for one outlet's POs; default the board
+async function pushTo(env, subs, { title, body, tag, urgency = 'normal', url = '/grn' }, dead = null) {
   if (!subs.length) return 0;
-  const data = JSON.stringify({ title, body, tag, url: '/grn' });
+  const data = JSON.stringify({ title, body, tag, url });
   const vapid = { subject: env.VAPID_SUBJECT || 'mailto:admin@uspizza.com', publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
   let sent = 0;
   await Promise.all(

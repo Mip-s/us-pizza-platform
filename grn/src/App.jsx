@@ -234,7 +234,8 @@ export default function App() {
             <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
             {refreshing ? t('Refreshing…') : t('Refresh')}
           </button>
-          {(push.supported || push.needsIosInstall) && (
+          {/* 12/10: the hub owns alerts — this button only shows while they're off here */}
+          {(push.supported || push.needsIosInstall) && !push.subscribed && (
             <button type="button" className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`} onClick={push.subscribed ? undefined : push.enable} aria-disabled={push.subscribed || undefined} disabled={push.busy}
               title={push.subscribed ? t('Alerts stay on: they are required for the hub and every dashboard.') : push.needsIosInstall ? t('Add to Home Screen first (iOS requirement)') : push.error || undefined}>
               <span className="push-dot" aria-hidden="true" />
