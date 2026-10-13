@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { supabase } from './supabase.js';
+import { supabase, signOutHere } from './supabase.js';
 import { setLang, syncLangFromProfile } from './i18n.js';
 
 // Roles that can sign in to the hub. What each role SEES is decided per section:
@@ -72,7 +72,7 @@ export function AuthProvider({ children }) {
 
   const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password });
   // 'local' = this device only (the default would end the session on every device, incl. phones)
-  const signOut = () => supabase.auth.signOut({ scope: 'local' });
+  const signOut = () => signOutHere(); // also takes this device off their alerts (12/10)
   // Language for the screens (hub + every module, via i18n.js) and for messages the user receives
   // (e.g. GRN chases). Saved with a database function: users can't edit their profile directly.
   const setLanguage = async (lang) => {
