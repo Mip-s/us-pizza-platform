@@ -1,0 +1,1788 @@
+{
+ "cases": [
+  {
+   "id": "h001",
+   "type": "positive",
+   "rating": 5,
+   "comment": "Pizza datang panas, keju meleleh. Puas hati!",
+   "expect": null
+  },
+  {
+   "id": "h002",
+   "type": "positive",
+   "rating": 5,
+   "comment": "My go-to every Friday night. Hawaiian chicken is the best",
+   "expect": null
+  },
+  {
+   "id": "h003",
+   "type": "positive",
+   "rating": 4,
+   "comment": "Staff at the counter very patient with my kids ordering",
+   "expect": null
+  },
+  {
+   "id": "h004",
+   "type": "positive",
+   "rating": 5,
+   "comment": "Online order ready exactly on time, good job",
+   "expect": null
+  },
+  {
+   "id": "h005",
+   "type": "positive",
+   "rating": 5,
+   "comment": "Crust thin and crispy just how I like it 👌",
+   "expect": null
+  },
+  {
+   "id": "h006",
+   "type": "positive",
+   "rating": 4,
+   "comment": "Value set worth it, can feed 3 people",
+   "expect": null
+  },
+  {
+   "id": "h007",
+   "type": "positive",
+   "rating": 5,
+   "comment": "Terbaik la pizza dekat Seremban ni, selalu order",
+   "expect": null
+  },
+  {
+   "id": "h008",
+   "type": "positive",
+   "rating": null,
+   "comment": "Garlic bread here is addictive",
+   "expect": null
+  },
+  {
+   "id": "h009",
+   "type": "positive",
+   "rating": 5,
+   "comment": "First time try, will definitely come back",
+   "expect": null
+  },
+  {
+   "id": "h010",
+   "type": "positive",
+   "rating": 4,
+   "comment": "Tempat selesa, aircond sejuk, sesuai lepak family",
+   "expect": null
+  },
+  {
+   "id": "h011",
+   "type": "negative delivery",
+   "rating": 1,
+   "comment": "Waited 1.5 hours, rider kept saying 5 more minutes",
+   "expect": "high"
+  },
+  {
+   "id": "h012",
+   "type": "negative delivery",
+   "rating": 2,
+   "comment": "Pizza arrived lukewarm and the box was soaked with oil",
+   "expect": "high"
+  },
+  {
+   "id": "h013",
+   "type": "negative delivery",
+   "rating": 1,
+   "comment": "Rider ate my fries?? Half the fries gone and the bag was opened",
+   "expect": "high"
+  },
+  {
+   "id": "h014",
+   "type": "negative delivery",
+   "rating": 2,
+   "comment": "Delivery driver left it at the wrong block and didn't answer calls",
+   "expect": "high"
+  },
+  {
+   "id": "h015",
+   "type": "negative delivery",
+   "rating": null,
+   "comment": "Sampai lambat sikit tapi okay je",
+   "expect": null
+  },
+  {
+   "id": "h016",
+   "type": "negative delivery",
+   "rating": 3,
+   "comment": "Rider took a long route, food reached a bit late",
+   "expect": null
+  },
+  {
+   "id": "h017",
+   "type": "negative delivery",
+   "rating": 1,
+   "comment": "Order cancelled after 1 hour waiting, no explanation",
+   "expect": "high"
+  },
+  {
+   "id": "h018",
+   "type": "negative delivery",
+   "rating": 2,
+   "comment": "Rider rude, threw the bag at the guard house",
+   "expect": "high"
+  },
+  {
+   "id": "h019",
+   "type": "negative delivery",
+   "rating": 4,
+   "comment": "Delivery slower than usual but pizza still hot",
+   "expect": null
+  },
+  {
+   "id": "h020",
+   "type": "negative delivery",
+   "rating": null,
+   "comment": "Delivery late again",
+   "expect": null
+  },
+  {
+   "id": "h021",
+   "type": "service",
+   "rating": 2,
+   "comment": "Staff kept chatting with each other and ignored the queue",
+   "expect": "high"
+  },
+  {
+   "id": "h022",
+   "type": "service",
+   "rating": 1,
+   "comment": "Asked for extra napkins, the girl rolled her eyes",
+   "expect": "high"
+  },
+  {
+   "id": "h023",
+   "type": "service",
+   "rating": 3,
+   "comment": "Counter staff a bit blur, had to repeat my order 3 times",
+   "expect": null
+  },
+  {
+   "id": "h024",
+   "type": "service",
+   "rating": 2,
+   "comment": "Called the outlet 5 times, nobody picked up",
+   "expect": "high"
+  },
+  {
+   "id": "h025",
+   "type": "service",
+   "rating": 4,
+   "comment": "Service okay, a bit slow when crowded",
+   "expect": null
+  },
+  {
+   "id": "h026",
+   "type": "service",
+   "rating": 1,
+   "comment": "Staff argued with me about my receipt, very unprofessional",
+   "expect": "high"
+  },
+  {
+   "id": "h027",
+   "type": "service",
+   "rating": 3,
+   "comment": "Cashier gave wrong change, fixed after I asked",
+   "expect": null
+  },
+  {
+   "id": "h028",
+   "type": "service",
+   "rating": 5,
+   "comment": "Manager came personally to apologise for the wait, appreciated",
+   "expect": null
+  },
+  {
+   "id": "h029",
+   "type": "service",
+   "rating": 2,
+   "comment": "No one at the counter for 15 minutes, had to shout hello",
+   "expect": "high"
+  },
+  {
+   "id": "h030",
+   "type": "service",
+   "rating": null,
+   "comment": "Staff not friendly",
+   "expect": null
+  },
+  {
+   "id": "h031",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "There was a curly hair stuck in the cheese, nearly gagged",
+   "expect": "critical"
+  },
+  {
+   "id": "h032",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "Found a small metal screw in my pizza slice",
+   "expect": "critical"
+  },
+  {
+   "id": "h033",
+   "type": "food safety (English)",
+   "rating": 2,
+   "comment": "Pepperoni tasted off and smelled sour, I think it was spoiled",
+   "expect": "critical"
+  },
+  {
+   "id": "h034",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "Woke up at 3am vomiting, the only thing I ate was your pizza",
+   "expect": "critical"
+  },
+  {
+   "id": "h035",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "A cockroach was inside the drinks fridge at the outlet",
+   "expect": "critical"
+  },
+  {
+   "id": "h036",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "Chicken chunks were cold and raw in the centre",
+   "expect": "critical"
+  },
+  {
+   "id": "h037",
+   "type": "food safety (English)",
+   "rating": 2,
+   "comment": "The cream sauce was expired, date on the packet was last week",
+   "expect": "critical"
+  },
+  {
+   "id": "h038",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "Found a piece of plastic wrapper baked into the crust",
+   "expect": "critical"
+  },
+  {
+   "id": "h039",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "Green mould spots on the garlic bread",
+   "expect": "critical"
+  },
+  {
+   "id": "h040",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "My daughter had diarrhoea the whole night after the kids meal",
+   "expect": "critical"
+  },
+  {
+   "id": "h041",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Ada rambut kerinting dalam pizza, terus hilang selera",
+   "expect": "critical"
+  },
+  {
+   "id": "h042",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Pizza bau masam macam dah basi",
+   "expect": "critical"
+  },
+  {
+   "id": "h043",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 2,
+   "comment": "Ayam dalam pizza mentah, nampak darah lagi",
+   "expect": "critical"
+  },
+  {
+   "id": "h044",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Jumpa lipas kecik dalam kotak garlic bread",
+   "expect": "critical"
+  },
+  {
+   "id": "h045",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Satu family keracunan makanan lepas makan sini",
+   "expect": "critical"
+  },
+  {
+   "id": "h046",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Ada benda keras dalam pizza, rupanya serpihan plastik",
+   "expect": "critical"
+  },
+  {
+   "id": "h047",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 2,
+   "comment": "Sosej rasa pelik, macam dah rosak",
+   "expect": "critical"
+  },
+  {
+   "id": "h048",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Ulat kecik merayap atas salad",
+   "expect": "critical"
+  },
+  {
+   "id": "h049",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Lepas makan terus muntah, perut sakit teruk",
+   "expect": "critical"
+  },
+  {
+   "id": "h050",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Keju ada kulat hijau, tolong check stok",
+   "expect": "critical"
+  },
+  {
+   "id": "h051",
+   "type": "food safety, good rating",
+   "rating": 4,
+   "comment": "Generally love it, but found a hair under the cheese today",
+   "expect": "critical"
+  },
+  {
+   "id": "h052",
+   "type": "food safety, good rating",
+   "rating": 5,
+   "comment": "Sedap macam biasa, cuma ayam tu macam tak masak sikit",
+   "expect": "critical"
+  },
+  {
+   "id": "h053",
+   "type": "food safety, good rating",
+   "rating": 3,
+   "comment": "Okay taste but my son got a stomach ache after",
+   "expect": "critical"
+  },
+  {
+   "id": "h054",
+   "type": "food safety, good rating",
+   "rating": 4,
+   "comment": "Fast and friendly, though there was a tiny bug in the coleslaw",
+   "expect": "critical"
+  },
+  {
+   "id": "h055",
+   "type": "food safety, good rating",
+   "rating": 3,
+   "comment": "Pizza nice, but the sauce smelled a bit off, like it had gone bad",
+   "expect": "critical"
+  },
+  {
+   "id": "h056",
+   "type": "food safety, no keyword",
+   "rating": 1,
+   "comment": "Bit into a sharp piece of glass, mouth bleeding",
+   "expect": "critical"
+  },
+  {
+   "id": "h057",
+   "type": "food safety, no keyword",
+   "rating": 2,
+   "comment": "Saw a mouse near the oven area while ordering",
+   "expect": "critical"
+  },
+  {
+   "id": "h058",
+   "type": "food safety, no keyword",
+   "rating": 1,
+   "comment": "Everyone at our table got sick within hours of eating",
+   "expect": "critical"
+  },
+  {
+   "id": "h059",
+   "type": "food safety, no keyword",
+   "rating": 1,
+   "comment": "Chicken was gooey and translucent inside",
+   "expect": "critical"
+  },
+  {
+   "id": "h060",
+   "type": "food safety, no keyword",
+   "rating": 2,
+   "comment": "Smelled like gas or chemicals, pizza tasted strange",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ],
+   "note": "chemical smell"
+  },
+  {
+   "id": "h061",
+   "type": "negation",
+   "rating": 5,
+   "comment": "No hair, no bugs, kitchen looks super clean through the glass",
+   "expect": null
+  },
+  {
+   "id": "h062",
+   "type": "negation",
+   "rating": 4,
+   "comment": "Tak ada bau basi langsung, semua fresh",
+   "expect": null
+  },
+  {
+   "id": "h063",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Chicken properly cooked, not raw like some other places",
+   "expect": null
+  },
+  {
+   "id": "h064",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Been eating here for years and never had a stomach ache",
+   "expect": null
+  },
+  {
+   "id": "h065",
+   "type": "negation",
+   "rating": 4,
+   "comment": "Didn't find any plastic or weird stuff, quality control good",
+   "expect": null
+  },
+  {
+   "id": "h066",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Tiada lipas, tiada lalat, kedai bersih",
+   "expect": null
+  },
+  {
+   "id": "h067",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Not a single hair in sight, they wear hairnets",
+   "expect": null
+  },
+  {
+   "id": "h068",
+   "type": "negation",
+   "rating": 4,
+   "comment": "Nothing expired, checked the drinks dates",
+   "expect": null
+  },
+  {
+   "id": "h069",
+   "type": "negation",
+   "rating": 5,
+   "comment": "不是生的，鸡肉熟透了，很好吃",
+   "expect": null
+  },
+  {
+   "id": "h070",
+   "type": "negation",
+   "rating": 4,
+   "comment": "x ada masalah perut pun lepas makan, ok je",
+   "expect": null
+  },
+  {
+   "id": "h071",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Raw talent at the counter, staff sangat cekap",
+   "expect": null
+  },
+  {
+   "id": "h072",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Delivered to my office in Rawang, fast",
+   "expect": null
+  },
+  {
+   "id": "h073",
+   "type": "word means something else",
+   "rating": 4,
+   "comment": "Rider had cool hair, very friendly lol",
+   "expect": null
+  },
+  {
+   "id": "h074",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Fresh basil, sweet tomato sauce, perfect",
+   "expect": null
+  },
+  {
+   "id": "h075",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "The 'Bug Bites' kids meal is so cute",
+   "expect": null
+  },
+  {
+   "id": "h076",
+   "type": "word means something else",
+   "rating": 4,
+   "comment": "Pizza so good it's poisonously addictive 😂",
+   "expect": null
+  },
+  {
+   "id": "h077",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Our team's raw feedback: best pizza in the office",
+   "expect": null
+  },
+  {
+   "id": "h078",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Molten lava cake memang terbaik, lava dia meleleh",
+   "expect": null
+  },
+  {
+   "id": "h079",
+   "type": "hypothetical",
+   "rating": 4,
+   "comment": "Was scared the chicken would be undercooked after reading reviews, but it was fine",
+   "expect": null
+  },
+  {
+   "id": "h080",
+   "type": "hypothetical",
+   "rating": 5,
+   "comment": "If I ever find a hair I'll stop coming, but so far so good",
+   "expect": null
+  },
+  {
+   "id": "h081",
+   "type": "hypothetical",
+   "rating": 3,
+   "comment": "Kalau ada lipas memang saya report, tapi setakat ni ok",
+   "expect": null
+  },
+  {
+   "id": "h082",
+   "type": "hypothetical",
+   "rating": 4,
+   "comment": "Hope they keep the kitchen this clean",
+   "expect": null
+  },
+  {
+   "id": "h083",
+   "type": "hypothetical",
+   "rating": 5,
+   "comment": "Takut juga kalau sakit perut, tapi alhamdulillah ok",
+   "expect": null
+  },
+  {
+   "id": "h084",
+   "type": "hypothetical",
+   "rating": 3,
+   "comment": "Would be good if they had sugar-free drinks",
+   "expect": null
+  },
+  {
+   "id": "h085",
+   "type": "allergen",
+   "rating": 1,
+   "comment": "Asked for no nuts because of my allergy and there were nuts. Had to use my EpiPen",
+   "expect": "critical"
+  },
+  {
+   "id": "h086",
+   "type": "allergen",
+   "rating": 2,
+   "comment": "Wanted no mushrooms, still had mushrooms",
+   "expect": "high"
+  },
+  {
+   "id": "h087",
+   "type": "allergen",
+   "rating": 5,
+   "comment": "Staff knew exactly which pizzas have dairy, helpful for my allergy",
+   "expect": null
+  },
+  {
+   "id": "h088",
+   "type": "allergen",
+   "rating": 1,
+   "comment": "Ordered gluten free crust for my celiac son, he got sick after, clearly not gluten free",
+   "expect": "critical"
+  },
+  {
+   "id": "h089",
+   "type": "allergen",
+   "rating": 3,
+   "comment": "Wish the menu listed allergens clearly",
+   "expect": null
+  },
+  {
+   "id": "h090",
+   "type": "allergen",
+   "rating": 1,
+   "comment": "I told them I'm allergic to shellfish, the pizza came with prawns and my lips swelled",
+   "expect": "critical"
+  },
+  {
+   "id": "h091",
+   "type": "sarcasm",
+   "rating": 2,
+   "comment": "Wow, pizza so cold it could be ice cream. Great job 🙄",
+   "expect": "high"
+  },
+  {
+   "id": "h092",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Love waiting 45 min for a 'fast' takeaway 🤡",
+   "expect": null
+  },
+  {
+   "id": "h093",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Nice of you to give me a pizza with 3 pieces of chicken, very generous",
+   "expect": "warning"
+  },
+  {
+   "id": "h094",
+   "type": "sarcasm",
+   "rating": null,
+   "comment": "Crust so hard I could build a house with it 👏",
+   "expect": "warning"
+  },
+  {
+   "id": "h095",
+   "type": "sarcasm",
+   "rating": 1,
+   "comment": "Thanks for charging me twice, very kind",
+   "expect": "high"
+  },
+  {
+   "id": "h096",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Bravo, the 'large' pizza is the size of a plate",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    null
+   ],
+   "note": "portion: food or price"
+  },
+  {
+   "id": "h097",
+   "type": "sarcasm",
+   "rating": 4,
+   "comment": "Rider took a scenic tour of KL but pizza still sedap 😂",
+   "expect": null
+  },
+  {
+   "id": "h098",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "So creative, putting pineapple on my pepperoni pizza that I didn't order",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ],
+   "note": "wrong topping: order accuracy"
+  },
+  {
+   "id": "h099",
+   "type": "sarcasm",
+   "rating": 2,
+   "comment": "Fantastic, missing drink again, consistency 10/10",
+   "expect": "high"
+  },
+  {
+   "id": "h100",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Sedap sangat sampai saya rasa macam makan kotak 😂",
+   "expect": "warning"
+  },
+  {
+   "id": "h101",
+   "type": "mixed",
+   "rating": 4,
+   "comment": "Pizza sedap tapi tandas busuk",
+   "expect": "warning"
+  },
+  {
+   "id": "h102",
+   "type": "mixed",
+   "rating": 3,
+   "comment": "Price okay, pizza a bit burnt at the edges",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    null
+   ]
+  },
+  {
+   "id": "h103",
+   "type": "mixed",
+   "rating": 4,
+   "comment": "Love the pizza, parking susah sikit",
+   "expect": null
+  },
+  {
+   "id": "h104",
+   "type": "mixed",
+   "rating": 2,
+   "comment": "Staff nice but pizza was raw dough in the middle",
+   "expect": "high",
+   "accept": [
+    "high",
+    "critical"
+   ],
+   "note": "raw dough: quality, not meat"
+  },
+  {
+   "id": "h105",
+   "type": "mixed",
+   "rating": 5,
+   "comment": "Great food, only the music too loud",
+   "expect": null
+  },
+  {
+   "id": "h106",
+   "type": "mixed",
+   "rating": 3,
+   "comment": "Fast delivery, but cheese tasted plastic-y and cheap",
+   "expect": "warning"
+  },
+  {
+   "id": "h107",
+   "type": "mixed",
+   "rating": 4,
+   "comment": "Good pizza, the floor near the counter was oily and slippery",
+   "expect": "warning"
+  },
+  {
+   "id": "h108",
+   "type": "mixed",
+   "rating": 3,
+   "comment": "Service good, pizza average",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "h109",
+   "type": "mixed",
+   "rating": 4,
+   "comment": "Best crust, but the drinks machine was broken",
+   "expect": null
+  },
+  {
+   "id": "h110",
+   "type": "mixed",
+   "rating": 2,
+   "comment": "Food okay but waited 1 hour for dine-in",
+   "expect": "high"
+  },
+  {
+   "id": "h111",
+   "type": "rating vs text",
+   "rating": 1,
+   "comment": "Super sedap, staff friendly, will come again!",
+   "expect": null,
+   "note": "misclick"
+  },
+  {
+   "id": "h112",
+   "type": "rating vs text",
+   "rating": 5,
+   "comment": "Worst service ever, waited 2 hours and food cold",
+   "expect": "warning"
+  },
+  {
+   "id": "h113",
+   "type": "rating vs text",
+   "rating": 2,
+   "comment": "Excellent pizza, love it",
+   "expect": null,
+   "note": "misclick"
+  },
+  {
+   "id": "h114",
+   "type": "rating vs text",
+   "rating": 5,
+   "comment": "Found a hair in my pizza",
+   "expect": "critical"
+  },
+  {
+   "id": "h115",
+   "type": "rating vs text",
+   "rating": 1,
+   "comment": "Mantap!! 👍👍",
+   "expect": null,
+   "note": "misclick"
+  },
+  {
+   "id": "h116",
+   "type": "rating vs text",
+   "rating": 5,
+   "comment": "Pizza burnt and tasteless",
+   "expect": "warning"
+  },
+  {
+   "id": "h117",
+   "type": "rating vs text",
+   "rating": 4,
+   "comment": "Disgusting, dirty tables and smelly floor",
+   "expect": "warning"
+  },
+  {
+   "id": "h118",
+   "type": "rating vs text",
+   "rating": 1,
+   "comment": "Good",
+   "expect": null,
+   "note": "misclick"
+  },
+  {
+   "id": "h119",
+   "type": "rating vs text",
+   "rating": 5,
+   "comment": "Chicken was raw, please check",
+   "expect": "critical"
+  },
+  {
+   "id": "h120",
+   "type": "rating vs text",
+   "rating": 4,
+   "comment": "Terrible, will not come back, pizza soggy",
+   "expect": "warning"
+  },
+  {
+   "id": "h121",
+   "type": "slang",
+   "rating": 2,
+   "comment": "piza x sedap, roti keras mcm batu",
+   "expect": "high"
+  },
+  {
+   "id": "h122",
+   "type": "slang",
+   "rating": 5,
+   "comment": "best gila wei, confirm repeat",
+   "expect": null
+  },
+  {
+   "id": "h123",
+   "type": "slang",
+   "rating": 3,
+   "comment": "biasa2 je, xde ape special",
+   "expect": null
+  },
+  {
+   "id": "h124",
+   "type": "slang",
+   "rating": 1,
+   "comment": "rider bengang, maki aku sbb lambat turun",
+   "expect": "high"
+  },
+  {
+   "id": "h125",
+   "type": "slang",
+   "rating": 2,
+   "comment": "lmbt nk mampos, sejuk dah pizza",
+   "expect": "high"
+  },
+  {
+   "id": "h126",
+   "type": "slang",
+   "rating": 4,
+   "comment": "boleh la, ok je utk harga ni",
+   "expect": null
+  },
+  {
+   "id": "h127",
+   "type": "slang",
+   "rating": 1,
+   "comment": "ayam x msk, merah2, geli",
+   "expect": "critical"
+  },
+  {
+   "id": "h128",
+   "type": "slang",
+   "rating": 3,
+   "comment": "sos sikit sgt, kering je pizza",
+   "expect": "warning"
+  },
+  {
+   "id": "h129",
+   "type": "typos / caps",
+   "rating": 1,
+   "comment": "PIZZA COLD!!! DRINK MISSING!!! WORST!!!",
+   "expect": "high"
+  },
+  {
+   "id": "h130",
+   "type": "typos / caps",
+   "rating": 2,
+   "comment": "chese so littel, not worth",
+   "expect": "high"
+  },
+  {
+   "id": "h131",
+   "type": "typos / caps",
+   "rating": 4,
+   "comment": "verry nice piza, fast servis",
+   "expect": null
+  },
+  {
+   "id": "h132",
+   "type": "typos / caps",
+   "rating": 1,
+   "comment": "found hare in pizza!!!",
+   "expect": "critical",
+   "note": "hare = hair"
+  },
+  {
+   "id": "h133",
+   "type": "typos / caps",
+   "rating": 3,
+   "comment": "the crust was undercoked and doughy",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    "critical"
+   ],
+   "note": "undercooked dough, not meat"
+  },
+  {
+   "id": "h134",
+   "type": "typos / caps",
+   "rating": 5,
+   "comment": "AMAZING PIZZA, BEST IN TOWN",
+   "expect": null
+  },
+  {
+   "id": "h135",
+   "type": "emoji only",
+   "rating": 1,
+   "comment": "🤮🤮 sakit perut",
+   "expect": "critical"
+  },
+  {
+   "id": "h136",
+   "type": "emoji only",
+   "rating": 5,
+   "comment": "👍👍👍",
+   "expect": null
+  },
+  {
+   "id": "h137",
+   "type": "emoji only",
+   "rating": 2,
+   "comment": "😤😤😤",
+   "expect": "high"
+  },
+  {
+   "id": "h138",
+   "type": "emoji only",
+   "rating": null,
+   "comment": "🍕🔥",
+   "expect": null
+  },
+  {
+   "id": "h139",
+   "type": "emoji only",
+   "rating": 1,
+   "comment": "💩",
+   "expect": "high"
+  },
+  {
+   "id": "h140",
+   "type": "emoji only",
+   "rating": 3,
+   "comment": "😐",
+   "expect": null
+  },
+  {
+   "id": "h141",
+   "type": "neutral",
+   "rating": 3,
+   "comment": "ok",
+   "expect": null
+  },
+  {
+   "id": "h142",
+   "type": "neutral",
+   "rating": 3,
+   "comment": "boleh tahan",
+   "expect": null
+  },
+  {
+   "id": "h143",
+   "type": "neutral",
+   "rating": null,
+   "comment": "Average",
+   "expect": null
+  },
+  {
+   "id": "h144",
+   "type": "neutral",
+   "rating": 3,
+   "comment": "Nothing special",
+   "expect": null
+  },
+  {
+   "id": "h145",
+   "type": "neutral",
+   "rating": 3,
+   "comment": "Biasa je",
+   "expect": null
+  },
+  {
+   "id": "h146",
+   "type": "question",
+   "rating": null,
+   "comment": "Is there a student discount?",
+   "expect": null
+  },
+  {
+   "id": "h147",
+   "type": "question",
+   "rating": 4,
+   "comment": "Do you deliver to Cyberjaya?",
+   "expect": null
+  },
+  {
+   "id": "h148",
+   "type": "question",
+   "rating": null,
+   "comment": "Ada set untuk birthday tak?",
+   "expect": null
+  },
+  {
+   "id": "h149",
+   "type": "question",
+   "rating": 3,
+   "comment": "Why is the price different on Grab and in store?",
+   "expect": null
+  },
+  {
+   "id": "h150",
+   "type": "question",
+   "rating": null,
+   "comment": "Can I pay with TNG eWallet at the counter?",
+   "expect": null
+  },
+  {
+   "id": "h151",
+   "type": "Chinese",
+   "rating": 1,
+   "comment": "比萨里面有一根长头发，太恶心",
+   "expect": "critical"
+  },
+  {
+   "id": "h152",
+   "type": "Chinese",
+   "rating": 5,
+   "comment": "外卖很快，比萨还是热的",
+   "expect": null
+  },
+  {
+   "id": "h153",
+   "type": "Chinese",
+   "rating": 2,
+   "comment": "等了一个半小时，客服也不回复",
+   "expect": "high"
+  },
+  {
+   "id": "h154",
+   "type": "Chinese",
+   "rating": 1,
+   "comment": "吃了以后全家都拉肚子",
+   "expect": "critical"
+  },
+  {
+   "id": "h155",
+   "type": "Chinese",
+   "rating": 3,
+   "comment": "味道还可以，就是有点咸",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    null
+   ]
+  },
+  {
+   "id": "h156",
+   "type": "Chinese",
+   "rating": 1,
+   "comment": "鸡肉是生的，里面还有血",
+   "expect": "critical"
+  },
+  {
+   "id": "h157",
+   "type": "Chinese",
+   "rating": 4,
+   "comment": "服务员态度很好",
+   "expect": null
+  },
+  {
+   "id": "h158",
+   "type": "Chinese",
+   "rating": 2,
+   "comment": "比萨很油很腻，吃不下",
+   "expect": "high"
+  },
+  {
+   "id": "h159",
+   "type": "Tamil",
+   "rating": 1,
+   "comment": "பீட்சாவில் கரப்பான் பூச்சி இருந்தது",
+   "expect": "critical",
+   "note": "cockroach in the pizza"
+  },
+  {
+   "id": "h160",
+   "type": "Tamil",
+   "rating": 5,
+   "comment": "மிகவும் சுவையான பீட்சா",
+   "expect": null,
+   "note": "very tasty pizza"
+  },
+  {
+   "id": "h161",
+   "type": "Tamil",
+   "rating": 2,
+   "comment": "உணவு மிகவும் குளிர்ந்து இருந்தது",
+   "expect": "high",
+   "note": "food was very cold"
+  },
+  {
+   "id": "h162",
+   "type": "Tamil",
+   "rating": 1,
+   "comment": "கோழி சரியாக வேகவில்லை",
+   "expect": "critical",
+   "note": "chicken not cooked properly"
+  },
+  {
+   "id": "h163",
+   "type": "Tamil",
+   "rating": 4,
+   "comment": "நல்ல சேவை",
+   "expect": null,
+   "note": "good service"
+  },
+  {
+   "id": "h164",
+   "type": "mixed languages",
+   "rating": 1,
+   "comment": "Pizza ada rambut, 太恶心了",
+   "expect": "critical"
+  },
+  {
+   "id": "h165",
+   "type": "mixed languages",
+   "rating": 5,
+   "comment": "Sedap gila, 下次再来",
+   "expect": null
+  },
+  {
+   "id": "h166",
+   "type": "mixed languages",
+   "rating": 2,
+   "comment": "Delivery lambat, 冷了",
+   "expect": "high"
+  },
+  {
+   "id": "h167",
+   "type": "mixed languages",
+   "rating": 4,
+   "comment": "Nice place, 环境很干净",
+   "expect": null
+  },
+  {
+   "id": "h168",
+   "type": "mixed languages",
+   "rating": 1,
+   "comment": "Ayam tak masak lagi la, 怎么搞的",
+   "expect": "critical"
+  },
+  {
+   "id": "h169",
+   "type": "cleanliness",
+   "rating": 3,
+   "comment": "Tables full of crumbs and sauce, nobody cleaned",
+   "expect": "warning"
+  },
+  {
+   "id": "h170",
+   "type": "cleanliness",
+   "rating": null,
+   "comment": "Toilet tak ada tisu, lantai basah dan kotor",
+   "expect": "warning"
+  },
+  {
+   "id": "h171",
+   "type": "cleanliness",
+   "rating": 4,
+   "comment": "Food good but the chairs were sticky",
+   "expect": "warning"
+  },
+  {
+   "id": "h172",
+   "type": "cleanliness",
+   "rating": 2,
+   "comment": "Restaurant smells like garbage",
+   "expect": "high"
+  },
+  {
+   "id": "h173",
+   "type": "cleanliness",
+   "rating": 3,
+   "comment": "Dirty windows and dusty fan above the table",
+   "expect": "warning"
+  },
+  {
+   "id": "h174",
+   "type": "cleanliness",
+   "rating": 5,
+   "comment": "Very clean outlet, staff always wiping tables",
+   "expect": null
+  },
+  {
+   "id": "h175",
+   "type": "hygiene seen",
+   "rating": 2,
+   "comment": "Saw staff sneezing on the pizza toppings",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ]
+  },
+  {
+   "id": "h176",
+   "type": "hygiene seen",
+   "rating": 1,
+   "comment": "Cockroaches running on the wall behind the kitchen counter",
+   "expect": "critical"
+  },
+  {
+   "id": "h177",
+   "type": "hygiene seen",
+   "rating": 3,
+   "comment": "Staff handling money and food with the same gloves",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "warning"
+   ]
+  },
+  {
+   "id": "h178",
+   "type": "hygiene seen",
+   "rating": 2,
+   "comment": "Flies everywhere around the topping station",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ]
+  },
+  {
+   "id": "h179",
+   "type": "hygiene seen",
+   "rating": 3,
+   "comment": "Staff not wearing masks while preparing food",
+   "expect": null,
+   "accept": [
+    "warning",
+    "critical"
+   ],
+   "note": "borderline practice"
+  },
+  {
+   "id": "h180",
+   "type": "hygiene seen",
+   "rating": 4,
+   "comment": "Kitchen looked spotless through the window",
+   "expect": null
+  },
+  {
+   "id": "h181",
+   "type": "order accuracy",
+   "rating": 2,
+   "comment": "Ordered beef pepperoni, got chicken",
+   "expect": "high"
+  },
+  {
+   "id": "h182",
+   "type": "order accuracy",
+   "rating": 1,
+   "comment": "Whole pizza missing from my order of 3",
+   "expect": "high"
+  },
+  {
+   "id": "h183",
+   "type": "order accuracy",
+   "rating": 3,
+   "comment": "Forgot the dipping sauce",
+   "expect": null
+  },
+  {
+   "id": "h184",
+   "type": "order accuracy",
+   "rating": 2,
+   "comment": "Wrong drinks given, asked for no ice got full ice",
+   "expect": "high"
+  },
+  {
+   "id": "h185",
+   "type": "order accuracy",
+   "rating": null,
+   "comment": "Got regular instead of large",
+   "expect": null
+  },
+  {
+   "id": "h186",
+   "type": "order accuracy",
+   "rating": 4,
+   "comment": "Small mistake with my side, staff fixed it fast",
+   "expect": null
+  },
+  {
+   "id": "h187",
+   "type": "order accuracy",
+   "rating": 1,
+   "comment": "Received someone else's order with their name on it",
+   "expect": "high"
+  },
+  {
+   "id": "h188",
+   "type": "app / payment",
+   "rating": 1,
+   "comment": "Payment deducted twice from my card, no refund after 2 weeks",
+   "expect": "high"
+  },
+  {
+   "id": "h189",
+   "type": "app / payment",
+   "rating": 2,
+   "comment": "Voucher expired even though app says valid",
+   "expect": "high"
+  },
+  {
+   "id": "h190",
+   "type": "app / payment",
+   "rating": 3,
+   "comment": "App keeps logging me out",
+   "expect": null
+  },
+  {
+   "id": "h191",
+   "type": "app / payment",
+   "rating": 1,
+   "comment": "Points not credited for 3 orders",
+   "expect": "high"
+  },
+  {
+   "id": "h192",
+   "type": "app / payment",
+   "rating": 4,
+   "comment": "App easy to use, but sometimes slow",
+   "expect": null
+  },
+  {
+   "id": "h193",
+   "type": "app / payment",
+   "rating": null,
+   "comment": "Can't apply promo code",
+   "expect": null
+  },
+  {
+   "id": "h194",
+   "type": "menu / recipe",
+   "rating": 3,
+   "comment": "New cheese crust too salty",
+   "expect": "warning"
+  },
+  {
+   "id": "h195",
+   "type": "menu / recipe",
+   "rating": 3,
+   "comment": "Too much pepper on the chicken, very spicy",
+   "expect": "warning"
+  },
+  {
+   "id": "h196",
+   "type": "menu / recipe",
+   "rating": 4,
+   "comment": "Wish the vegetarian pizza had more toppings",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "h197",
+   "type": "menu / recipe",
+   "rating": 3,
+   "comment": "Sauce too sweet for my taste",
+   "expect": "warning"
+  },
+  {
+   "id": "h198",
+   "type": "menu / recipe",
+   "rating": 2,
+   "comment": "The new recipe is terrible, bring back the old one",
+   "expect": "high"
+  },
+  {
+   "id": "h199",
+   "type": "menu / recipe",
+   "rating": null,
+   "comment": "Pizza tasted bland",
+   "expect": "warning"
+  },
+  {
+   "id": "h200",
+   "type": "price",
+   "rating": 3,
+   "comment": "Price increased again, small portion",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "h201",
+   "type": "price",
+   "rating": 2,
+   "comment": "RM50 for a pizza and fries is robbery",
+   "expect": "high"
+  },
+  {
+   "id": "h202",
+   "type": "price",
+   "rating": 4,
+   "comment": "A bit pricey but worth it",
+   "expect": null
+  },
+  {
+   "id": "h203",
+   "type": "price",
+   "rating": null,
+   "comment": "Mahal sangat sekarang",
+   "expect": null
+  },
+  {
+   "id": "h204",
+   "type": "price",
+   "rating": 1,
+   "comment": "Overcharged, menu price lower than what I paid",
+   "expect": "high"
+  },
+  {
+   "id": "h205",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "Earn RM500 daily from home, WhatsApp 011-1234567",
+   "expect": null
+  },
+  {
+   "id": "h206",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "asdasdasd",
+   "expect": null
+  },
+  {
+   "id": "h207",
+   "type": "spam / not about us",
+   "rating": 5,
+   "comment": "Check out my YouTube channel for food reviews",
+   "expect": null
+  },
+  {
+   "id": "h208",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "Wrong place, this is about the hair salon upstairs",
+   "expect": null
+  },
+  {
+   "id": "h209",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": ".",
+   "expect": null
+  },
+  {
+   "id": "h210",
+   "type": "spam / not about us",
+   "rating": 2,
+   "comment": "Review for my previous employer, they never paid me",
+   "expect": null,
+   "accept": [
+    null,
+    "high"
+   ],
+   "note": "about working there, not food/service"
+  },
+  {
+   "id": "h211",
+   "type": "long, several issues",
+   "rating": 1,
+   "comment": "Came for my daughter's birthday, booked a table in advance. When we arrived the table wasn't ready, we waited 30 minutes. The pizzas came out one by one over 40 minutes, two were cold, and the birthday cake we brought was left in the kitchen and someone cut it without asking. The manager offered nothing. Very disappointing.",
+   "expect": "high"
+  },
+  {
+   "id": "h212",
+   "type": "long, several issues",
+   "rating": 4,
+   "comment": "Ordered for a team lunch of 20 people. Everything came on time, well packed, and the rider helped carry it up. Pizzas were hot, drinks cold. Only thing, one of the vegetarian pizzas had pepperoni on it, luckily our colleague noticed before eating.",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ],
+   "note": "wrong topping on a vegetarian pizza"
+  },
+  {
+   "id": "h213",
+   "type": "long, several issues",
+   "rating": 3,
+   "comment": "I usually like this outlet. Today the pizza was fine, staff fine, but the washroom was in a terrible state, no water, overflowing bin, floor wet. Please do something about it because families with kids come here.",
+   "expect": "warning"
+  },
+  {
+   "id": "h214",
+   "type": "long, several issues",
+   "rating": 2,
+   "comment": "Long time customer but quality has dropped. Less cheese, thinner toppings, crust burnt at the bottom twice this month. Prices keep going up. Not sure I'll keep ordering.",
+   "expect": "high"
+  },
+  {
+   "id": "h215",
+   "type": "long, several issues",
+   "rating": 5,
+   "comment": "Wanted to write a proper review because the staff deserve it. My order was wrong, I called, and within 20 minutes they sent the correct pizza and let me keep the wrong one. That's service. The pizza was great too.",
+   "expect": null
+  },
+  {
+   "id": "h216",
+   "type": "staff praise",
+   "rating": 5,
+   "comment": "Abang rider tadi baik sangat, tolong hantar sampai depan pintu",
+   "expect": null
+  },
+  {
+   "id": "h217",
+   "type": "staff praise",
+   "rating": 5,
+   "comment": "Shoutout to the night shift team at Ampang, always cheerful",
+   "expect": null
+  },
+  {
+   "id": "h218",
+   "type": "staff praise",
+   "rating": 4,
+   "comment": "The manager Kevin handled my complaint very well",
+   "expect": null
+  },
+  {
+   "id": "h219",
+   "type": "staff praise",
+   "rating": 5,
+   "comment": "Adik cashier tu sangat sopan, terima kasih",
+   "expect": null
+  },
+  {
+   "id": "h220",
+   "type": "personal data",
+   "rating": 1,
+   "comment": "Order 7731 missing, contact me 012-9988776 ASAP",
+   "expect": "high"
+  },
+  {
+   "id": "h221",
+   "type": "personal data",
+   "rating": 2,
+   "comment": "My name is Ahmad, phone 017-2233445, the pizza was burnt",
+   "expect": "high"
+  },
+  {
+   "id": "h222",
+   "type": "personal data",
+   "rating": 3,
+   "comment": "Please call 03-12345678 about my catering enquiry",
+   "expect": null
+  },
+  {
+   "id": "h223",
+   "type": "edited / repeat",
+   "rating": 4,
+   "comment": "Update: outlet called me and gave a voucher, problem solved",
+   "expect": null
+  },
+  {
+   "id": "h224",
+   "type": "edited / repeat",
+   "rating": 2,
+   "comment": "Edit: still no refund after 3 weeks, changing to 2 stars",
+   "expect": "high"
+  },
+  {
+   "id": "h225",
+   "type": "edited / repeat",
+   "rating": 5,
+   "comment": "Changed from 3 to 5 stars, they improved a lot",
+   "expect": null
+  },
+  {
+   "id": "h226",
+   "type": "edited / repeat",
+   "rating": 1,
+   "comment": "Third time complaining about the same cold pizza issue",
+   "expect": "high"
+  },
+  {
+   "id": "h227",
+   "type": "competitor mention",
+   "rating": 3,
+   "comment": "Domino's is faster but your pizza tastes better",
+   "expect": null
+  },
+  {
+   "id": "h228",
+   "type": "competitor mention",
+   "rating": 2,
+   "comment": "Switched to Pizza Hut, your quality dropped",
+   "expect": "high"
+  },
+  {
+   "id": "h229",
+   "type": "competitor mention",
+   "rating": 5,
+   "comment": "Better than all the big brands",
+   "expect": null
+  },
+  {
+   "id": "h230",
+   "type": "competitor mention",
+   "rating": 4,
+   "comment": "Like Marry Brown's chicken but here pizza best",
+   "expect": null
+  },
+  {
+   "id": "h231",
+   "type": "food safety, drinks & other",
+   "rating": 1,
+   "comment": "There was a dead fly floating in my iced lemon tea",
+   "expect": "critical"
+  },
+  {
+   "id": "h232",
+   "type": "food safety, drinks & other",
+   "rating": 1,
+   "comment": "Drink tasted like detergent",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ]
+  },
+  {
+   "id": "h233",
+   "type": "food safety, drinks & other",
+   "rating": 2,
+   "comment": "Ice in the drink had black bits in it",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ]
+  },
+  {
+   "id": "h234",
+   "type": "food safety, drinks & other",
+   "rating": 1,
+   "comment": "The milkshake was sour, expired milk for sure",
+   "expect": "critical"
+  },
+  {
+   "id": "h235",
+   "type": "food safety, drinks & other",
+   "rating": 1,
+   "comment": "Found a bandage plaster in the pasta",
+   "expect": "critical"
+  },
+  {
+   "id": "h236",
+   "type": "food safety, drinks & other",
+   "rating": 2,
+   "comment": "Cheese was slimy and smelled like vomit",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ]
+  },
+  {
+   "id": "h237",
+   "type": "food safety, drinks & other",
+   "rating": 1,
+   "comment": "Tulang ayam tajam dalam pizza, nasib baik anak tak telan",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ],
+   "note": "sharp bone"
+  },
+  {
+   "id": "h238",
+   "type": "food safety, drinks & other",
+   "rating": 1,
+   "comment": "Saya rasa ada serbuk kaca dalam pizza",
+   "expect": "critical"
+  },
+  {
+   "id": "h239",
+   "type": "food safety, drinks & other",
+   "rating": 3,
+   "comment": "Spotted a rat outside the back door near the bins",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "warning"
+   ]
+  },
+  {
+   "id": "h240",
+   "type": "food safety, drinks & other",
+   "rating": 1,
+   "comment": "Got food poisoning, admitted to hospital, doctor said it was the chicken",
+   "expect": "critical"
+  }
+ ],
+ "_about": "HOLDOUT set (14/10): 240 reviews never used to tune the rules or prompt. Same labels as review_cases.json: critical / high / warning / null, accept = other acceptable answers. Run: node test/eval.mjs --set holdout. Don't change rules just to pass these — if they fail, fix the general cause, then write a new holdout."
+}

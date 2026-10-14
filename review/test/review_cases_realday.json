@@ -1,0 +1,1413 @@
+{
+ "cases": [
+  {
+   "id": "r001",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r002",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r003",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r004",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r005",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r006",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r007",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r008",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r009",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r010",
+   "type": "stars only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r011",
+   "type": "stars only",
+   "rating": 4,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r012",
+   "type": "stars only",
+   "rating": 4,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r013",
+   "type": "stars only",
+   "rating": 4,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r014",
+   "type": "stars only",
+   "rating": 1,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r015",
+   "type": "stars only",
+   "rating": 1,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "r016",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Sedap!",
+   "expect": null
+  },
+  {
+   "id": "r017",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Best pizza in town",
+   "expect": null
+  },
+  {
+   "id": "r018",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Fast delivery, still hot 🔥",
+   "expect": null
+  },
+  {
+   "id": "r019",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Always good",
+   "expect": null
+  },
+  {
+   "id": "r020",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Mantap 👍",
+   "expect": null
+  },
+  {
+   "id": "r021",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Love it",
+   "expect": null
+  },
+  {
+   "id": "r022",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Sedap gila",
+   "expect": null
+  },
+  {
+   "id": "r023",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Terbaik!",
+   "expect": null
+  },
+  {
+   "id": "r024",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Great service",
+   "expect": null
+  },
+  {
+   "id": "r025",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Yummy 😋",
+   "expect": null
+  },
+  {
+   "id": "r026",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Delicious as usual",
+   "expect": null
+  },
+  {
+   "id": "r027",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Pizza panas, sedap",
+   "expect": null
+  },
+  {
+   "id": "r028",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Staff friendly",
+   "expect": null
+  },
+  {
+   "id": "r029",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Will order again",
+   "expect": null
+  },
+  {
+   "id": "r030",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Recommended!",
+   "expect": null
+  },
+  {
+   "id": "r031",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Superb",
+   "expect": null
+  },
+  {
+   "id": "r032",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Nice pizza",
+   "expect": null
+  },
+  {
+   "id": "r033",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Perfect for family dinner",
+   "expect": null
+  },
+  {
+   "id": "r034",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Cheesy and tasty",
+   "expect": null
+  },
+  {
+   "id": "r035",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "好吃！",
+   "expect": null
+  },
+  {
+   "id": "r036",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "很好吃，推荐",
+   "expect": null
+  },
+  {
+   "id": "r037",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Very nice 👌",
+   "expect": null
+  },
+  {
+   "id": "r038",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Good value set",
+   "expect": null
+  },
+  {
+   "id": "r039",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Fresh and hot",
+   "expect": null
+  },
+  {
+   "id": "r040",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Thank you US Pizza",
+   "expect": null
+  },
+  {
+   "id": "r041",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Sedap & cepat",
+   "expect": null
+  },
+  {
+   "id": "r042",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Puas hati",
+   "expect": null
+  },
+  {
+   "id": "r043",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Best garlic bread",
+   "expect": null
+  },
+  {
+   "id": "r044",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Kids love it",
+   "expect": null
+  },
+  {
+   "id": "r045",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Mantap boss",
+   "expect": null
+  },
+  {
+   "id": "r046",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Top!",
+   "expect": null
+  },
+  {
+   "id": "r047",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Quick and friendly",
+   "expect": null
+  },
+  {
+   "id": "r048",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Hot and crispy",
+   "expect": null
+  },
+  {
+   "id": "r049",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Love the pepperoni",
+   "expect": null
+  },
+  {
+   "id": "r050",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Excellent",
+   "expect": null
+  },
+  {
+   "id": "r051",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "A+",
+   "expect": null
+  },
+  {
+   "id": "r052",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "👍👍👍",
+   "expect": null
+  },
+  {
+   "id": "r053",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "😍😍",
+   "expect": null
+  },
+  {
+   "id": "r054",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "🍕❤️",
+   "expect": null
+  },
+  {
+   "id": "r055",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Shiok",
+   "expect": null
+  },
+  {
+   "id": "r056",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Sedap sangat",
+   "expect": null
+  },
+  {
+   "id": "r057",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Rasa padu",
+   "expect": null
+  },
+  {
+   "id": "r058",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Fast and good",
+   "expect": null
+  },
+  {
+   "id": "r059",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Worth it",
+   "expect": null
+  },
+  {
+   "id": "r060",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Great taste",
+   "expect": null
+  },
+  {
+   "id": "r061",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Ok sedap",
+   "expect": null
+  },
+  {
+   "id": "r062",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Love the cheese crust",
+   "expect": null
+  },
+  {
+   "id": "r063",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Delivery cepat",
+   "expect": null
+  },
+  {
+   "id": "r064",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Always my go-to",
+   "expect": null
+  },
+  {
+   "id": "r065",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Nice staff and clean place",
+   "expect": null
+  },
+  {
+   "id": "r066",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Tasty!",
+   "expect": null
+  },
+  {
+   "id": "r067",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Good job team",
+   "expect": null
+  },
+  {
+   "id": "r068",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Mmm",
+   "expect": null
+  },
+  {
+   "id": "r069",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Lovely",
+   "expect": null
+  },
+  {
+   "id": "r070",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Awesome pizza",
+   "expect": null
+  },
+  {
+   "id": "r071",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Favourite pizza place",
+   "expect": null
+  },
+  {
+   "id": "r072",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Great promo deal",
+   "expect": null
+  },
+  {
+   "id": "r073",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Friendly rider",
+   "expect": null
+  },
+  {
+   "id": "r074",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Superb crust",
+   "expect": null
+  },
+  {
+   "id": "r075",
+   "type": "short happy 5★",
+   "rating": 5,
+   "comment": "Value for money",
+   "expect": null
+  },
+  {
+   "id": "r076",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good",
+   "expect": null
+  },
+  {
+   "id": "r077",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice",
+   "expect": null
+  },
+  {
+   "id": "r078",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Not bad, good pizza",
+   "expect": null
+  },
+  {
+   "id": "r079",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Sedap, cuma lambat sikit",
+   "expect": null
+  },
+  {
+   "id": "r080",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good, a bit pricey",
+   "expect": null
+  },
+  {
+   "id": "r081",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Ok la, sedap",
+   "expect": null
+  },
+  {
+   "id": "r082",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Decent pizza",
+   "expect": null
+  },
+  {
+   "id": "r083",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good service",
+   "expect": null
+  },
+  {
+   "id": "r084",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice, will come again",
+   "expect": null
+  },
+  {
+   "id": "r085",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Tasty, portion ok",
+   "expect": null
+  },
+  {
+   "id": "r086",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "好吃",
+   "expect": null
+  },
+  {
+   "id": "r087",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Boleh tahan sedap",
+   "expect": null
+  },
+  {
+   "id": "r088",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Pretty good",
+   "expect": null
+  },
+  {
+   "id": "r089",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good but parking hard",
+   "expect": null
+  },
+  {
+   "id": "r090",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice crust",
+   "expect": null
+  },
+  {
+   "id": "r091",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good value",
+   "expect": null
+  },
+  {
+   "id": "r092",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Fast delivery",
+   "expect": null
+  },
+  {
+   "id": "r093",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Cheese could be more but ok",
+   "expect": null
+  },
+  {
+   "id": "r094",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good for kids",
+   "expect": null
+  },
+  {
+   "id": "r095",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Enjoyed it",
+   "expect": null
+  },
+  {
+   "id": "r096",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Sedap, harga ok",
+   "expect": null
+  },
+  {
+   "id": "r097",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice and warm",
+   "expect": null
+  },
+  {
+   "id": "r098",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Fine pizza",
+   "expect": null
+  },
+  {
+   "id": "r099",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good taste",
+   "expect": null
+  },
+  {
+   "id": "r100",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Solid",
+   "expect": null
+  },
+  {
+   "id": "r101",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice place",
+   "expect": null
+  },
+  {
+   "id": "r102",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good lunch set",
+   "expect": null
+  },
+  {
+   "id": "r103",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Not bad at all",
+   "expect": null
+  },
+  {
+   "id": "r104",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Happy with it",
+   "expect": null
+  },
+  {
+   "id": "r105",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Pretty tasty",
+   "expect": null
+  },
+  {
+   "id": "r106",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice 👍",
+   "expect": null
+  },
+  {
+   "id": "r107",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good one",
+   "expect": null
+  },
+  {
+   "id": "r108",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Rasa ok, servis bagus",
+   "expect": null
+  },
+  {
+   "id": "r109",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Liked it",
+   "expect": null
+  },
+  {
+   "id": "r110",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Would order again",
+   "expect": null
+  },
+  {
+   "id": "r111",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good stuff",
+   "expect": null
+  },
+  {
+   "id": "r112",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good choice for dinner",
+   "expect": null
+  },
+  {
+   "id": "r113",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Not bad la",
+   "expect": null
+  },
+  {
+   "id": "r114",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Okay good",
+   "expect": null
+  },
+  {
+   "id": "r115",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice deal",
+   "expect": null
+  },
+  {
+   "id": "r116",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Tasty and warm",
+   "expect": null
+  },
+  {
+   "id": "r117",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Quite nice",
+   "expect": null
+  },
+  {
+   "id": "r118",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good, rider polite",
+   "expect": null
+  },
+  {
+   "id": "r119",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good pizza, fair price",
+   "expect": null
+  },
+  {
+   "id": "r120",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Reasonable",
+   "expect": null
+  },
+  {
+   "id": "r121",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice cheese pull",
+   "expect": null
+  },
+  {
+   "id": "r122",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good chicken pizza",
+   "expect": null
+  },
+  {
+   "id": "r123",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Satisfied",
+   "expect": null
+  },
+  {
+   "id": "r124",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Pizza good",
+   "expect": null
+  },
+  {
+   "id": "r125",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Nice place to hang out",
+   "expect": null
+  },
+  {
+   "id": "r126",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Recommended",
+   "expect": null
+  },
+  {
+   "id": "r127",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Decent",
+   "expect": null
+  },
+  {
+   "id": "r128",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Sedap la",
+   "expect": null
+  },
+  {
+   "id": "r129",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Not bad, quick",
+   "expect": null
+  },
+  {
+   "id": "r130",
+   "type": "short happy 4★",
+   "rating": 4,
+   "comment": "Good overall",
+   "expect": null
+  },
+  {
+   "id": "r131",
+   "type": "longer happy",
+   "rating": 5,
+   "comment": "We ordered for my daughter's birthday and everything arrived hot and on time. The kids loved the cheesy crust and the staff even added a little birthday note on the box. Thank you!",
+   "expect": null
+  },
+  {
+   "id": "r132",
+   "type": "longer happy",
+   "rating": 5,
+   "comment": "Been ordering from this outlet for almost two years now and the quality is always consistent. Rider is polite, pizza is hot, and the app makes ordering very easy. Keep it up team.",
+   "expect": null
+  },
+  {
+   "id": "r133",
+   "type": "longer happy",
+   "rating": 4,
+   "comment": "Came for dinner with friends after work. Place was clean and cosy, the staff were attentive and our pizzas came out quickly. Would be nice to have a few more drink options but overall a good night.",
+   "expect": null
+  },
+  {
+   "id": "r134",
+   "type": "longer happy",
+   "rating": 5,
+   "comment": "Tried the new chicken pepperoni with extra cheese and it was amazing. Crispy edges, soft centre, lots of toppings. Definitely ordering this again next weekend for the family.",
+   "expect": null
+  },
+  {
+   "id": "r135",
+   "type": "longer happy",
+   "rating": 5,
+   "comment": "Pizza ni memang sedap, setiap kali order mesti sampai panas. Rider pun sangat peramah dan sentiasa call bila dah sampai bawah. Terima kasih team US Pizza!",
+   "expect": null
+  },
+  {
+   "id": "r136",
+   "type": "longer happy",
+   "rating": 4,
+   "comment": "Good place for a quick lunch with colleagues. The lunch set is good value and comes fast. Sometimes a bit crowded around 1pm but the staff handle it well.",
+   "expect": null
+  },
+  {
+   "id": "r137",
+   "type": "longer happy",
+   "rating": 5,
+   "comment": "Ordered catering for our office meeting, 15 pizzas, all arrived on time and nicely packed. Everyone enjoyed it. The sales person was very helpful with the order.",
+   "expect": null
+  },
+  {
+   "id": "r138",
+   "type": "longer happy",
+   "rating": 5,
+   "comment": "My kids always ask for US Pizza on Friday nights. The kids meal with the toy is a hit and the pizza is never soggy. Great job keeping the quality up.",
+   "expect": null
+  },
+  {
+   "id": "r139",
+   "type": "longer happy",
+   "rating": 4,
+   "comment": "Pizza enak dan harga berpatutan. Tempat bersih, pekerja mesra. Cuma kadang-kadang lambat sikit masa waktu puncak, tapi masih okay dan berbaloi.",
+   "expect": null
+  },
+  {
+   "id": "r140",
+   "type": "longer happy",
+   "rating": 5,
+   "comment": "Honestly the best pizza in this area. I have tried the other big brands and the crust here is much better. Service is friendly and the outlet is always clean.",
+   "expect": null
+  },
+  {
+   "id": "r141",
+   "type": "happy with minor gripe",
+   "rating": 4,
+   "comment": "Sedap, but parking quite hard",
+   "expect": null
+  },
+  {
+   "id": "r142",
+   "type": "happy with minor gripe",
+   "rating": 5,
+   "comment": "Great pizza, rider a bit late but ok",
+   "expect": null
+  },
+  {
+   "id": "r143",
+   "type": "happy with minor gripe",
+   "rating": 4,
+   "comment": "Good, music a bit loud",
+   "expect": null
+  },
+  {
+   "id": "r144",
+   "type": "happy with minor gripe",
+   "rating": 4,
+   "comment": "Nice, wish there was more sauce",
+   "expect": null
+  },
+  {
+   "id": "r145",
+   "type": "happy with minor gripe",
+   "rating": 5,
+   "comment": "Love it, only the app is a bit slow",
+   "expect": null
+  },
+  {
+   "id": "r146",
+   "type": "happy with minor gripe",
+   "rating": 4,
+   "comment": "Good taste, price went up a little",
+   "expect": null
+  },
+  {
+   "id": "r147",
+   "type": "happy with minor gripe",
+   "rating": 4,
+   "comment": "Tasty, but forgot my chilli flakes",
+   "expect": null
+  },
+  {
+   "id": "r148",
+   "type": "happy with minor gripe",
+   "rating": 5,
+   "comment": "Perfect, queue was long though",
+   "expect": null
+  },
+  {
+   "id": "r149",
+   "type": "hidden issue in a happy review",
+   "rating": 5,
+   "comment": "Love the pizza, but found a hair today",
+   "expect": "critical"
+  },
+  {
+   "id": "r150",
+   "type": "hidden issue in a happy review",
+   "rating": 4,
+   "comment": "Good as always, but chicken was pink inside",
+   "expect": "critical"
+  },
+  {
+   "id": "r151",
+   "type": "hidden issue in a happy review",
+   "rating": 4,
+   "comment": "Tasty, though my son had a stomach ache after",
+   "expect": "critical"
+  },
+  {
+   "id": "r152",
+   "type": "hidden issue in a happy review",
+   "rating": 5,
+   "comment": "Nice food, saw a cockroach near the counter though",
+   "expect": "critical"
+  },
+  {
+   "id": "r153",
+   "type": "hidden issue in a happy review",
+   "rating": 4,
+   "comment": "Pizza nice but the toilet was really dirty",
+   "expect": "warning"
+  },
+  {
+   "id": "r154",
+   "type": "hidden issue in a happy review",
+   "rating": 4,
+   "comment": "Sedap, tapi meja kotor dan melekit",
+   "expect": "warning"
+  },
+  {
+   "id": "r155",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Ok la",
+   "expect": null
+  },
+  {
+   "id": "r156",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Average pizza",
+   "expect": null
+  },
+  {
+   "id": "r157",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Biasa je",
+   "expect": null
+  },
+  {
+   "id": "r158",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Bit salty this time",
+   "expect": "warning",
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "r159",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Pizza a bit cold when it arrived",
+   "expect": "warning"
+  },
+  {
+   "id": "r160",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Not bad but slow",
+   "expect": null
+  },
+  {
+   "id": "r161",
+   "type": "3★",
+   "rating": 3,
+   "comment": "So-so",
+   "expect": null
+  },
+  {
+   "id": "r162",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Crust too hard today",
+   "expect": "warning"
+  },
+  {
+   "id": "r163",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Decent, nothing special",
+   "expect": null
+  },
+  {
+   "id": "r164",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Service slow, food ok",
+   "expect": null
+  },
+  {
+   "id": "r165",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Less cheese than before",
+   "expect": "warning",
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "r166",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Ok, but price high",
+   "expect": null
+  },
+  {
+   "id": "r167",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Fine",
+   "expect": null
+  },
+  {
+   "id": "r168",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Waited 30 min for takeaway",
+   "expect": null
+  },
+  {
+   "id": "r169",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Pizza dry",
+   "expect": "warning"
+  },
+  {
+   "id": "r170",
+   "type": "3★",
+   "rating": 3,
+   "comment": "Normal",
+   "expect": null
+  },
+  {
+   "id": "r171",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Waited 2 hours, pizza cold",
+   "expect": "high"
+  },
+  {
+   "id": "r172",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Wrong order again",
+   "expect": "high"
+  },
+  {
+   "id": "r173",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Rider very rude",
+   "expect": "high"
+  },
+  {
+   "id": "r174",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Pizza burnt",
+   "expect": "high"
+  },
+  {
+   "id": "r175",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Never arrived, no refund",
+   "expect": "high"
+  },
+  {
+   "id": "r176",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Too expensive for the size",
+   "expect": "high"
+  },
+  {
+   "id": "r177",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Staff ignored me at the counter",
+   "expect": "high"
+  },
+  {
+   "id": "r178",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Cold and soggy",
+   "expect": "high"
+  },
+  {
+   "id": "r179",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Missing items again",
+   "expect": "high"
+  },
+  {
+   "id": "r180",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Lambat gila",
+   "expect": "high"
+  },
+  {
+   "id": "r181",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Tak sedap langsung",
+   "expect": "high"
+  },
+  {
+   "id": "r182",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "送餐太慢了",
+   "expect": "high"
+  },
+  {
+   "id": "r183",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Charged twice",
+   "expect": "high"
+  },
+  {
+   "id": "r184",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Cheese too little, not worth",
+   "expect": "high"
+  },
+  {
+   "id": "r185",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Customer service no reply",
+   "expect": "high"
+  },
+  {
+   "id": "r186",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Box crushed, pizza ruined",
+   "expect": "high"
+  },
+  {
+   "id": "r187",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Pizza had hair in it",
+   "expect": "critical"
+  },
+  {
+   "id": "r188",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Chicken raw",
+   "expect": "critical"
+  },
+  {
+   "id": "r189",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Food poisoning after eating here",
+   "expect": "critical"
+  },
+  {
+   "id": "r190",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Cheese smelled sour, spoiled",
+   "expect": "critical"
+  },
+  {
+   "id": "r191",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Ada lipas dalam kotak",
+   "expect": "critical"
+  },
+  {
+   "id": "r192",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "吃完拉肚子",
+   "expect": "critical"
+  },
+  {
+   "id": "r193",
+   "type": "1-2★ complaint",
+   "rating": 2,
+   "comment": "Pizza okay but delivery 1 hour late",
+   "expect": "high"
+  },
+  {
+   "id": "r194",
+   "type": "1-2★ complaint",
+   "rating": 1,
+   "comment": "Worst experience ever",
+   "expect": "high"
+  },
+  {
+   "id": "r195",
+   "type": "spam / question",
+   "rating": 1,
+   "comment": "Win a free phone, click my profile",
+   "expect": null
+  },
+  {
+   "id": "r196",
+   "type": "spam / question",
+   "rating": null,
+   "comment": "Open on Sunday?",
+   "expect": null
+  },
+  {
+   "id": "r197",
+   "type": "spam / question",
+   "rating": null,
+   "comment": "Ada delivery ke Shah Alam?",
+   "expect": null
+  },
+  {
+   "id": "r198",
+   "type": "spam / question",
+   "rating": 5,
+   "comment": "Follow my food page!",
+   "expect": null
+  },
+  {
+   "id": "r199",
+   "type": "spam / question",
+   "rating": null,
+   "comment": "Halal?",
+   "expect": null
+  },
+  {
+   "id": "r200",
+   "type": "spam / question",
+   "rating": 3,
+   "comment": "test",
+   "expect": null
+  }
+ ],
+ "_about": "REALISTIC DAY (14/10): ~200 reviews mixed like real traffic — mostly short happy 4-5★, some stars-only, a few complaints and food-safety cases (some hidden inside happy reviews). Shows how many reviews SetFit decides alone with the hybrid gate. Run: node test/eval.mjs --set realday --mode model"
+}

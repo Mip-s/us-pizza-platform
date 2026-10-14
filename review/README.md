@@ -51,14 +51,25 @@ details in `llm_detail`), and the alert is decided from them by `decideFromAi()`
 - Other hard reviews wait for the AI (a few minutes on a GPU cold start). AI down 3 times → the SetFit decision is used.
 - Safety words don't count when negated ("not raw", "tak basi", "没有头发") or on a happy 4★+ review (the AI decides those).
 
+## Live mode (14/10): models + hybrid gate
+`wrangler.jsonc` vars: `CLASSIFIER_MODE = "model"`, `AI_GATE = "hybrid"`.
+- SetFit v2 (categories + FOOD_SAFETY, sentiment) reads every review.
+- SetFit **alone** decides a review when it is 4-5★, SetFit is ≥80% sure it's positive, food-safety score < 0.1 and ≤ 20 words.
+- Everything else is read by the LLM (`judge.js`), one review per request; its reading decides the alert (`decideFromAi`).
+- AI down / cold for 4 min: food-safety alerts go out from SetFit's FOOD_SAFETY score (deadline message).
+- `CLASSIFIER_MODE = "rules"` switches back to the keyword rules; `AI_GATE = "all"` makes the LLM read every review.
+
 ## Queue + request budget (14/10)
 Workers Free allows 50 outgoing requests per run. Pushes and AI checks run from the Cloudflare Queue
 `review-watcher-jobs` (`worker/queue.js`), each batch with its own budget (`worker/net.js`); all alert rows of
 a batch are written in one request. Create the queue once: `npx wrangler queues create review-watcher-jobs`.
 
 ## Test set
-`test/review_cases.json`: 93 labelled reviews, one or more per review type (negation, sarcasm, Malay/Manglish,
-Chinese, Tamil, misclicks, spam, food safety without keywords …).
+`test/review_cases.json`: 241 labelled reviews across 35 review types (negation, sarcasm, Malay/Manglish, Chinese,
+Tamil, mixed languages, typos, allergens, hygiene seen, misclicks, spam, food safety without keywords …).
+Borderline reviews list other acceptable answers in `accept`.
+`test/review_cases_holdout.json`: 240 **different** reviews never used for tuning — `node test/eval.mjs --set holdout`
+gives the honest score. Don't tweak rules just to pass a holdout review; fix the general cause, then write a new holdout.
 - `node test/eval.mjs --rules-only` — rules only, no network
 - `node test/eval.mjs --no-ai` — SetFit + rules (`$env:SETFIT_API_KEY="..."`)
 - `node test/eval.mjs` — full pipeline incl. AI (`$env:SETFIT_API_KEY` + `$env:MODAL_LLM_KEY`)

@@ -2,13 +2,15 @@
 // Each batch is one run with its own request budget (net.js). Message types:
 //   { type: 'llm',  review_id }  AI check of a review that needs judgment (judge.js) -> final classification + alert
 //   { type: 'push', alert_id }   send an alert's push to everyone it's for
+//   { type: 'deadline', review_id }  (delayed AI_DEADLINE_S) food-safety words and the AI still hasn't answered:
+//                                alert from the rules now, so a real case never waits on a cold GPU
 //   { type: 'classify' }         keep classifying (the webhook stopped early: time / request budget)
 // Work that doesn't fit this run's budget is retried a few seconds later; nothing is dropped half-way.
 
 import { sb } from './supabase.js';
-import { decide, decideFromAi, ROUTE } from './rules.js';
+import { classifier, decideFromAi, ROUTE } from './rules.js';
 import { judgeReviews } from './judge.js';
-import { classifyPending, enqueue, pushAndMark } from './classify.js';
+import { classifyPending, enqueue, pushAndMark, AI_DEADLINE_S } from './classify.js';
 import { withBudget, BudgetError } from './net.js';
 
 export const AI_ATTEMPTS = 3; // then fall back to the SetFit decision so the alert is never lost
@@ -17,12 +19,13 @@ const note = (old, line) => (old ? `${old}\n[${stamp()}] ${line}` : `[${stamp()}
 
 export async function handleQueue(batch, env) {
   const run = withBudget(env);
-  const by = { llm: [], push: [], classify: [] };
+  const by = { llm: [], push: [], classify: [], deadline: [] };
   for (const m of batch.messages) {
     if (by[m.body?.type]) by[m.body.type].push(m);
     else m.ack(); // unknown message: drop
   }
   if (by.llm.length) await runAiChecks(run, by.llm);
+  for (const m of by.deadline) await runDeadline(run, m);
   for (const m of by.push) await runPush(run, m);
   if (by.classify.length) {
     try {
@@ -33,6 +36,28 @@ export async function handleQueue(batch, env) {
       console.error('queue classify failed:', err.message);
       by.classify.forEach((m) => m.retry({ delaySeconds: 60 }));
     }
+  }
+}
+
+// ---------- deadline: the AI didn't answer in time ----------
+async function runDeadline(env, msg) {
+  try {
+    const db = sb(env);
+    const [r] = await db.get(
+      `reviews?select=id,outlet_id,review_classifications(llm_status,llm_detail),review_alerts(id)&id=eq.${msg.body.review_id}`
+    );
+    const cls = r && (Array.isArray(r.review_classifications) ? r.review_classifications[0] : r.review_classifications);
+    const hasAlert = r && (Array.isArray(r.review_alerts) ? r.review_alerts.length : r.review_alerts);
+    const sev = cls?.llm_detail?.fast_severity;
+    if (!r || hasAlert || cls?.llm_status !== 'pending' || !sev) return msg.ack(); // AI answered (or nothing to do)
+    const [alert] = await db.insert('review_alerts', [{
+      review_id: r.id, outlet_id: r.outlet_id, status: 'pending', severity: sev, route: ROUTE[sev],
+      ops_notes: note(null, `Sent from the keyword rules: the AI check didn't answer within ${Math.round(AI_DEADLINE_S / 60)} min. It will add its reading here when it does.`),
+    }]);
+    await enqueue(env, [{ type: 'push', alert_id: alert.id }]);
+    msg.ack();
+  } catch (err) {
+    msg.retry({ delaySeconds: err instanceof BudgetError ? 5 : 30 });
   }
 }
 
@@ -98,13 +123,13 @@ async function runAiChecks(env, msgs) {
   for (const x of todo) {
     const id = x.review.id;
     const ai = answers.get(id);
-    const fast = decide(x.review, { categories: x.cls.categories, sentiment: x.cls.sentiment });
+    const fast = classifier(env.CLASSIFIER_MODE).decide(x.review, { categories: x.cls.categories, sentiment: x.cls.sentiment });
     if (ai) {
       const d = decideFromAi(x.review, ai, fast);
       upserts.push({ ...d.row, source: 'llm', llm_status: 'done', llm_detail: { ...ai, reasons: x.cls.llm_detail?.reasons || [] } });
       if (x.alert) {
         if (x.alert.status === 'pending' && retried(id)) resend.push(x.alert.id); // made in an earlier, failed try
-        // Pushed already (clear food-safety words): the AI confirms, or downgrades — a person still closes it
+        // Already alerted (the deadline passed, or an earlier try): the AI confirms, or downgrades — a person closes it
         if (d.severity !== x.alert.severity) {
           const line = d.severity
             ? `AI check: ${d.severity} rather than ${x.alert.severity || 'alert'} — ${ai.summary}`

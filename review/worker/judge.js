@@ -6,8 +6,10 @@
 import { warmUp, modelName, withTimeout, base, headers, extractJson, llmEnabled } from './llm.js';
 import { CATEGORIES } from './rules.js';
 
-export const PER_REQUEST = 5; // smaller groups answer faster; vLLM works on several requests at once
-export const PARALLEL = 4;
+// 14/10: ONE review per request. With several per request the model once copied one review's answer onto its
+// neighbour (holdout2: two short Tamil reviews). Parallel requests keep it fast — vLLM batches them on the GPU.
+export const PER_REQUEST = 1;
+export const PARALLEL = 8;
 const MAX_CHARS = 1000;
 const TIMEOUT_MS = 4 * 60 * 1000;
 
@@ -18,8 +20,8 @@ export const JUDGE_SYSTEM = [
   '',
   'For EVERY review return:',
   `- categories: topics the review talks about, from ${CATEGORIES.join(', ')}. OTHER = order accuracy (wrong or missing items), app or payment problems, anything else.`,
-  '- complaint_categories: only the categories the customer actually complains about (praise is not a complaint). [] if no complaint.',
-  '- sentiment: "positive", "neutral" or "negative" = how the customer really feels overall. Sarcasm counts as what they mean ("Great, 2 hours for a cold pizza 👍" = negative). A mixed review with a real complaint is "negative", unless the complaint is minor and they are clearly happy overall.',
+  '- complaint_categories: only the categories the customer actually complains about (cold, soggy, burnt or tasteless food is always FOOD_QUALITY, even when the main complaint is the wait) (praise is not a complaint). A suggestion or wish ("would be nice if…", "wish the menu listed…") is not a complaint: [] and neutral. [] if no complaint.',
+  '- sentiment: "positive", "neutral" or "negative" = how the customer really feels overall. Sarcasm counts as what they mean ("Great, 2 hours for a cold pizza 👍" = negative; "sedap sangat sampai rasa macam makan kotak 😂" = tastes like cardboard = negative FOOD_QUALITY). A mixed review with a real complaint is "negative", unless the complaint is minor and they are clearly happy overall.',
   '- food_safety: true ONLY if the customer reports a real food-safety or hygiene problem they experienced or saw: a foreign object in the food (hair, plastic, metal, insect), raw or undercooked meat, spoiled / expired / rotten / bad-smelling food, someone ill after eating (stomach ache, vomiting, diarrhoea, food poisoning), an allergic reaction, pests or dirty food handling at the outlet.',
   '  Undercooked counts even when the customer only says it looks or feels that way: "macam tak masak", "mcm tk masak", "x masak lagi", "mentah", "pink inside", "still red in the middle" (chicken or meat) = true.',
   '  food_safety is false when it is negated ("not raw at all", "tak basi langsung", "no hair in it"), hypothetical, a question, or the word means something else ("Rawang outlet", "raw honesty", "staff rambut kemas").',

@@ -6,19 +6,21 @@
 //   3. pushes + AI checks go to the Cloudflare Queue (REVIEW_QUEUE); each queue run has its own request budget,
 //      so nothing is lost when there's a lot to send
 //
-// Reviews that need judgment (rules.js needsJudgment: safety words, low rating, rating vs text, mixed, low
-// confidence) get an AI check (judge.js). Their alert waits for the AI — except a clear food-safety complaint,
-// which is pushed straight away (the AI can still downgrade it afterwards).
+// Reviews that need judgment (rules.js needsJudgment) get an AI check (judge.js) and their alert waits for it —
+// ~10 s when the GPU is awake. A food-safety complaint never waits more than AI_DEADLINE_S: a delayed 'deadline'
+// message alerts from the rules if the AI hasn't answered by then (cold start / AI down). 14/10: before, food-safety
+// words were pushed instantly, and the holdout test showed false alarms ("voucher expired", "tandas busuk").
 // Franchises / MFM kiosks (outlets.monitored = false): classified for the record, never alerted or AI-checked.
 // Anything that fails (Modal asleep, network) stays unclassified and is retried by the next insert.
 
 import { sb, sbPublic } from './supabase.js';
-import { decide, needsJudgment, ROUTE } from './rules.js';
+import { classifier, ROUTE } from './rules.js';
 import { sendReviewPush } from './push.js';
 import { llmEnabled } from './llm.js';
 import { net, BudgetError } from './net.js';
 
 export const BATCH = 50;
+export const AI_DEADLINE_S = 240; // longest a food-safety alert waits for the AI (GPU cold start is ~2-4 min)
 
 // Calls the Modal app. Returns one { categories, sentiment, scores, sentiment_scores } per text.
 export async function callModel(env, texts) {
@@ -39,10 +41,11 @@ export async function callModel(env, texts) {
   }));
 }
 
-// Messages for the queue (consumer: queue.js)
+// Messages for the queue (consumer: queue.js). A body may carry delaySeconds (delivered later).
 export async function enqueue(env, bodies) {
   if (!bodies.length) return 0;
-  for (let i = 0; i < bodies.length; i += 100) await env.REVIEW_QUEUE.sendBatch(bodies.slice(i, i + 100).map((body) => ({ body })));
+  const msg = ({ delaySeconds, ...body }) => (delaySeconds ? { body, delaySeconds } : { body });
+  for (let i = 0; i < bodies.length; i += 100) await env.REVIEW_QUEUE.sendBatch(bodies.slice(i, i + 100).map(msg));
   return bodies.length;
 }
 
@@ -93,13 +96,14 @@ async function classifyBatch(env, monitored) {
   const predictions = await callModel(env, withText.map((r) => r.comment.trim()));
   const predById = new Map(withText.map((r, i) => [r.id, predictions[i]]));
 
+  const { decide, needsJudgment } = classifier(env.CLASSIFIER_MODE, env.AI_GATE || 'hybrid');
   const decided = pending.map((r) => {
     const model = predById.get(r.id) || null;
     const fast = decide(r, model);
     const watched = monitored.has(r.outlet_id);
     const reasons = watched && aiOn(env) ? needsJudgment(r, model, fast) : [];
-    // Alert now: no AI check needed, or a clear food-safety complaint (never kept waiting for the GPU)
-    const alertNow = watched && fast.row.requires_alert && (!reasons.length || fast.severity === 'critical');
+    // Alert now only when no AI check is needed; everything else waits for the AI (with a deadline for food safety)
+    const alertNow = watched && fast.row.requires_alert && !reasons.length;
     return { review: r, fast, reasons, alertNow };
   });
 
@@ -132,6 +136,7 @@ async function classifyBatch(env, monitored) {
     await enqueue(env, [
       ...alerts.map((a) => ({ type: 'push', alert_id: a.id })),
       ...toJudge.map((d) => ({ type: 'llm', review_id: d.review.id })),
+      ...toJudge.filter((d) => d.fast.fallbackSeverity === 'critical').map((d) => ({ type: 'deadline', review_id: d.review.id, delaySeconds: AI_DEADLINE_S })),
     ]);
   } else {
     pushed = await pushNow(env, alerts, toAlert); // no queue configured: push here, as far as the budget allows

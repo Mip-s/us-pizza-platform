@@ -4,13 +4,16 @@
 //   node test/eval.mjs               SetFit + rules + AI check   (needs SETFIT_API_KEY and MODAL_LLM_KEY)
 //   node test/eval.mjs --no-ai       SetFit + rules only         (needs SETFIT_API_KEY)
 //   node test/eval.mjs --rules-only  rules only, no network (sentiment from the stars) — quick sanity check
+//   add --set holdout  to score the HOLDOUT set (review_cases_holdout.json: never used for tuning) — the honest score
+//   add --mode model   models only, no keyword/hint lists (needs the v2 SetFit model with FOOD_SAFETY)
+//   add --gate all     (model mode) the LLM reads every review; default hybrid = SetFit alone decides clearly-fine ones
 //
 // PowerShell:  $env:SETFIT_API_KEY="..."; $env:MODAL_LLM_KEY="..."; node test/eval.mjs
 // URLs and model come from wrangler.jsonc (override with SETFIT_API_URL / MODAL_LLM_URL / MODAL_LLM_MODEL).
 // Results are also written to test/eval_results.json. The AI's first call may wait a few minutes (GPU cold start).
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { decide, needsJudgment, decideFromAi, sentimentFromRating } from '../worker/rules.js';
+import { classifier, decideFromAi, sentimentFromRating } from '../worker/rules.js';
 import { callModel } from '../worker/classify.js';
 import { judgeReviews } from '../worker/judge.js';
 
@@ -18,6 +21,12 @@ const here = new URL('.', import.meta.url);
 const args = new Set(process.argv.slice(2));
 const rulesOnly = args.has('--rules-only');
 const useAi = !rulesOnly && !args.has('--no-ai');
+const argv = process.argv.slice(2);
+const setName = argv.includes('--set') ? argv[argv.indexOf('--set') + 1] : 'main';
+const casesFile = setName === 'main' ? 'review_cases.json' : `review_cases_${setName}.json`; // --set holdout | holdout2 | …
+const mode = argv.includes('--mode') ? argv[argv.indexOf('--mode') + 1] : 'rules'; // rules | model
+const gate = argv.includes('--gate') ? argv[argv.indexOf('--gate') + 1] : 'hybrid'; // model mode: hybrid | all
+const { decide, needsJudgment } = classifier(mode, gate);
 
 const wrangler = readFileSync(new URL('../wrangler.jsonc', here), 'utf8');
 const v = (name) => process.env[name] || (wrangler.match(new RegExp(`"${name}"\\s*:\\s*"([^"]*)"`)) || [])[1] || '';
@@ -29,7 +38,7 @@ const env = {
 if (!rulesOnly && !env.SETFIT_API_KEY) { console.error('Set SETFIT_API_KEY (or use --rules-only)'); process.exit(1); }
 if (useAi && !env.MODAL_LLM_KEY) { console.error('Set MODAL_LLM_KEY (or use --no-ai)'); process.exit(1); }
 
-const { cases } = JSON.parse(readFileSync(new URL('./review_cases.json', here), 'utf8'));
+const { cases } = JSON.parse(readFileSync(new URL(`./${casesFile}`, here), 'utf8'));
 const reviews = cases.map((c) => ({ id: c.id, rating: c.rating, comment: c.comment, platform: 'google' }));
 
 // 1) fast pass: SetFit (or stars only) + rules
@@ -63,11 +72,16 @@ const rows = cases.map((c) => {
   const ai = answers.get(c.id);
   const final = ai ? decideFromAi(c, ai, f) : f;
   const got = final.severity || null;
-  const earlyCritical = reasons.get(c.id).length > 0 && f.severity === 'critical'; // pushed before the AI answered
+  // if the AI were down: what the rules alone would alert (the deadline / fallback path)
+  const fallback = reasons.get(c.id).length ? f.fallbackSeverity || null : f.severity || null;
+  const shouldBeCritical = c.expect === 'critical' || (c.accept || []).includes('critical');
   return {
-    id: c.id, type: c.type, rating: c.rating, comment: c.comment, expect: c.expect, got, ok: got === (c.expect || null),
-    fast: f.severity || null, ai: ai || null, ai_checked: Boolean(ai), reasons: reasons.get(c.id),
-    false_early_push: earlyCritical && c.expect !== 'critical',
+    id: c.id, type: c.type, rating: c.rating, comment: c.comment, expect: c.expect, got,
+    // borderline reviews list other acceptable answers in `accept`
+    ok: got === (c.expect || null) || (Array.isArray(c.accept) && c.accept.map((a) => a || null).includes(got)),
+    fast: f.severity || null, ai: ai || null, mode,
+    setfit: preds.get(c.id) ? { sentiment: preds.get(c.id).sentiment, food_safety: preds.get(c.id).scores?.FOOD_SAFETY ?? null } : null, ai_checked: Boolean(ai), reasons: reasons.get(c.id),
+    fallback, fallback_ok: shouldBeCritical ? fallback === 'critical' : fallback !== 'critical',
   };
 });
 const byType = new Map();
@@ -81,13 +95,19 @@ const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
 const okAll = rows.filter((r) => r.ok).length;
 const crit = rows.filter((r) => r.expect === 'critical');
 const critCaught = crit.filter((r) => r.got === 'critical').length;
-const falseCrit = rows.filter((r) => r.got === 'critical' && r.expect !== 'critical').length;
+const falseCrit = rows.filter((r) => r.got === 'critical' && !r.ok).length;
 
-console.log(`\nMode: ${rulesOnly ? 'rules only (no network)' : useAi ? 'SetFit + rules + AI check' : 'SetFit + rules'}`);
+console.log(`\nSet: ${casesFile} · Classifier: ${mode}${mode === 'model' ? ` (gate: ${gate})` : ''} · Mode: ${rulesOnly ? 'rules only (no network)' : useAi ? 'SetFit + AI check' : 'SetFit only'}`);
 console.log(`Overall: ${okAll}/${rows.length} correct (${pct(okAll, rows.length)})`);
 console.log(`Food safety caught: ${critCaught}/${crit.length} · false food-safety alerts: ${falseCrit}` +
-  (useAi ? ` · early pushes later downgraded: ${rows.filter((r) => r.false_early_push).length}` : ''));
-console.log(`AI checked: ${rows.filter((r) => r.ai_checked).length}/${rows.length}\n`);
+  '');
+if (useAi) {
+  const fbCaught = rows.filter((r) => (r.expect === 'critical') && r.fallback === 'critical').length;
+  const fbFalse = rows.filter((r) => r.fallback === 'critical' && !(r.expect === 'critical' || (r.accept || []).includes('critical'))).length;
+  console.log(`If the AI were down (${mode === 'model' ? 'SetFit alone' : 'keyword rules'}, after the 4-min deadline): food safety caught ${fbCaught}/${crit.length} · false food-safety alerts: ${fbFalse}`);
+}
+const nText = rows.filter((r) => r.comment.trim()).length;
+console.log(`AI checked: ${rows.filter((r) => r.ai_checked).length}/${rows.length} · decided by SetFit alone: ${nText - rows.filter((r) => r.reasons.length).length} of ${nText} with text\n`);
 console.log('Per type:');
 for (const [type, t] of [...byType].sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n)) {
   console.log(`  ${pct(t.ok, t.n).padStart(4)}  ${String(`${t.ok}/${t.n}`).padEnd(5)} ${type}`);
@@ -97,7 +117,8 @@ if (misses.length) {
   console.log('\nMisses:');
   for (const r of misses) {
     console.log(`  ${r.id} [${r.type}] ${r.rating ?? '-'}★ "${r.comment.slice(0, 70)}" — expected ${r.expect || 'none'}, got ${r.got || 'none'}` +
-      (r.ai ? ` (AI: ${r.ai.sentiment}${r.ai.food_safety ? ', food safety' : ''}; ${r.ai.summary})` : ''));
+      (r.ai ? ` (AI: ${r.ai.sentiment}${r.ai.food_safety ? ', food safety' : ''}; ${r.ai.summary})` : ' (not AI-checked)') +
+      (r.setfit ? ` [SetFit: ${r.setfit.sentiment}${r.setfit.food_safety != null ? `, food safety ${Number(r.setfit.food_safety).toFixed(2)}` : ''}]` : ''));
   }
 }
-writeFileSync(new URL('./eval_results.json', here), JSON.stringify({ mode: rulesOnly ? 'rules-only' : useAi ? 'ai' : 'no-ai', at: new Date().toISOString(), rows }, null, 1));
+writeFileSync(new URL(setName === 'main' ? './eval_results.json' : `./eval_results_${setName}.json`, here), JSON.stringify({ mode: rulesOnly ? 'rules-only' : useAi ? 'ai' : 'no-ai', at: new Date().toISOString(), rows }, null, 1));
