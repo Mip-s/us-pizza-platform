@@ -489,7 +489,7 @@ export default function App() {
         )}
       </PagedSection>
 
-      <PagedSection id="rw-trends" anchor="trends" title={t('Weekly trends')} items={trends} loading={!data}
+      <PagedSection id="rw-trends" anchor="trends" title={t('Weekly trends')} items={trends} loading={!data} showCount={false}
         note={<span className="muted small">
             {allTrends.length ? `${t('{n} of {total} outlets', { n: trends.length, total: allTrends.length })} · ` : ''}
             {t('week of {date}', { date: weekLabel(shownWeek) })} · {t('built every Monday 1am')}
