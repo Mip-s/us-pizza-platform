@@ -1,6 +1,6 @@
 import { PagedSection } from './Paged.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase, HUB_URL } from './supabase.js';
+import { supabase, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import { loadAll, saveTechnician, startLive, ROLES, REPORTER_ROLES } from './data.js';
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
@@ -262,7 +262,7 @@ export default function App() {
               </small>
             </div>
             <LangSelect />
-            <button type="button" className="logout-button" onClick={() => supabase.auth.signOut({ scope: 'local' })}>{t('Sign out')}</button>
+            <button type="button" className="logout-button" onClick={signOutHere}>{t('Sign out')}</button>
           </div>
         </div>
       </header>

@@ -1,6 +1,7 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  'Per page': 'Setiap halaman',
   "Alerts stay on: they are required for the hub and every dashboard.": "Makluman sentiasa hidup: ia diperlukan untuk hub dan setiap papan pemuka.",
   // Fault photos (9/10)
   "Photos of the problem": "Gambar masalah",
@@ -168,6 +169,7 @@ const ms = {
 };
 
 const zh = {
+  'Per page': '每页',
   "Alerts stay on: they are required for the hub and every dashboard.": "提醒保持开启：中心和每个看板都需要提醒。",
   // Fault photos (9/10)
   "Photos of the problem": "故障照片",
@@ -333,6 +335,7 @@ const zh = {
 };
 
 const my = {
+  'Per page': 'တစ်မျက်နှာလျှင်',
   "Alerts stay on: they are required for the hub and every dashboard.": "သတိပေးချက်များ ဖွင့်ထားမည်- hub နှင့် dashboard တိုင်းအတွက် လိုအပ်သည်။",
   // Fault photos (9/10)
   "Photos of the problem": "ပြဿနာ ဓာတ်ပုံများ",
