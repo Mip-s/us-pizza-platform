@@ -163,9 +163,11 @@ async function pushNow(env, alerts, decided) {
 // Push one alert and mark it sent. Returns devices reached.
 export async function pushAndMark(env, alertId, review, row, severity, route) {
   const sent = await sendReviewPush(env, review, row, severity, route || ROUTE[severity] || [], alertId);
-  if (sent.total > 0) {
-    // sent_to_ops = the outlet side (outlet/area manager or HOD) got it; sent_to_cs = CS got it
-    await sb(env).patch(`review_alerts?id=eq.${alertId}`, { status: 'sent', sent_to_ops: sent.outlet + sent.ops > 0, sent_to_cs: sent.cs > 0 });
-  }
+  // sent_detail (14/10) = devices reached per group, so the dashboard can say exactly who got it (and who has alerts off).
+  // Saved even when nobody got it. sent_to_ops / sent_to_cs kept for older readers.
+  const sent_detail = { outlet: sent.outlet, cs: sent.cs, ops: sent.ops };
+  await sb(env).patch(`review_alerts?id=eq.${alertId}`, sent.total > 0
+    ? { status: 'sent', sent_to_ops: sent.outlet + sent.ops > 0, sent_to_cs: sent.cs > 0, sent_detail }
+    : { sent_detail });
   return sent.total;
 }

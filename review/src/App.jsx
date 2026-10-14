@@ -91,6 +91,27 @@ function SentimentPill({ s }) {
   );
 }
 
+// Who got the push (14/10): uses sent_detail (devices per group) when present, else the older yes/no flags.
+const GROUP_NAME = { outlet: 'Outlet', cs: 'CS', ops: 'HOD' };
+function SentTo({ alert }) {
+  const route = alert.route && alert.route.length ? alert.route : ['outlet', ...(alert.sent_to_cs ? ['cs'] : [])];
+  const d = alert.sent_detail;
+  if (!d) {
+    const got = [alert.sent_to_ops && t('Outlet / HOD'), alert.sent_to_cs && t('CS')].filter(Boolean);
+    return <>{t('Sent to:')} {got.join(', ') || t('not delivered yet')}</>;
+  }
+  const got = route.filter((g) => d[g] > 0).map((g) => t(GROUP_NAME[g]));
+  const missed = route.filter((g) => !(d[g] > 0)).map((g) => t(GROUP_NAME[g]));
+  return (
+    <>
+      {got.length ? <>{t('Sent to:')} {got.join(', ')}</> : t('Not delivered')}
+      {missed.length > 0 && (
+        <> · <span title={t('Nobody in this group has turned on alerts in the Operations Hub')}>{t('alerts off: {who}', { who: missed.join(', ') })}</span></>
+      )}
+    </>
+  );
+}
+
 function AlertCard({ alert, outletName, role, onUpdate, focused = false }) {
   const r = alert.review || {};
   const cls = r.classification || {};
@@ -133,7 +154,7 @@ function AlertCard({ alert, outletName, role, onUpdate, focused = false }) {
         {cls.source === 'llm' && cls.llm_detail?.summary && <p className="ai-summary small"><span className="ai-tag">AI</span> {cls.llm_detail.summary}</p>}
         {cls.llm_status === 'pending' && <p className="muted small">{t('AI check in progress…')}</p>}
         <div className="sent muted small">
-          {t('Sent to:')} {[alert.sent_to_ops && t('Outlet'), alert.sent_to_ops && (alert.route || []).includes('ops') && t('HOD'), alert.sent_to_cs && t('CS')].filter(Boolean).join(', ') || t('not delivered yet (no one subscribed to alerts)')}
+          <SentTo alert={alert} />
         </div>
         {(alert.ops_notes || alert.cs_outreach_notes) && (
           <div className="notes">

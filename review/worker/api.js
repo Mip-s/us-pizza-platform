@@ -57,7 +57,7 @@ export async function handleData(request, env) {
         `&outlet_id=${inList(ids)}&ingested_at=gte.${encodeURIComponent(since)}&order=ingested_at.desc&limit=500`
     ),
     db.get(
-      `review_alerts?select=id,review_id,outlet_id,status,severity,route,sent_to_ops,sent_to_cs,ops_notes,cs_outreach_notes,dispatched_at,resolved_at,` +
+      `review_alerts?select=id,review_id,outlet_id,status,severity,route,sent_to_ops,sent_to_cs,sent_detail,ops_notes,cs_outreach_notes,dispatched_at,resolved_at,` +
         `reviews(platform,rating,author_name,comment,review_created_at,review_classifications(summary_reason,categories,sentiment,flagged_items,source,llm_status,llm_detail))` +
         `&outlet_id=${inList(ids)}&or=(status.neq.resolved,resolved_at.gte.${encodeURIComponent(new Date(Date.now() - 7 * DAY).toISOString())})` +
         `&order=dispatched_at.desc&limit=200`

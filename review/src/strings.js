@@ -10,6 +10,7 @@ const FIX = {
 }; // same text as SUGGESTED_FIX in worker/rules.js (the fallback when there is no AI fix)
 
 const ms = {
+  'Outlet / HOD': 'Cawangan / HOD', 'not delivered yet': 'belum dihantar', 'Not delivered': 'Tidak dihantar', 'alerts off: {who}': 'amaran dimatikan: {who}', 'Nobody in this group has turned on alerts in the Operations Hub': 'Tiada sesiapa dalam kumpulan ini menghidupkan amaran di Operations Hub',
   'Per page': 'Setiap halaman', 'All': 'Semua',
   'week of {date}': 'minggu {date}', 'built every Monday 1am': 'dijana setiap Isnin 1 pagi', 'Week': 'Minggu', 'Last week ({date})': 'Minggu lepas ({date})', 'This week so far ({date})': 'Minggu ini setakat ini ({date})', 'Week of {date}': 'Minggu {date}', 'No reviews that week': 'Tiada ulasan minggu itu',
   'AI check in progress…': 'Semakan AI sedang berjalan…', 'Checked by AI (negation, sarcasm, mixed reviews)': 'Disemak oleh AI (penafian, sindiran, ulasan bercampur)',
@@ -75,6 +76,7 @@ const ms = {
 };
 
 const zh = {
+  'Outlet / HOD': '分店 / HOD', 'not delivered yet': '尚未送达', 'Not delivered': '未送达', 'alerts off: {who}': '未开启提醒：{who}', 'Nobody in this group has turned on alerts in the Operations Hub': '该组没有人在 Operations Hub 开启提醒',
   'Per page': '每页', 'All': '全部',
   'week of {date}': '{date} 当周', 'built every Monday 1am': '每周一凌晨1点生成', 'Week': '周', 'Last week ({date})': '上周（{date}）', 'This week so far ({date})': '本周至今（{date}）', 'Week of {date}': '{date} 当周', 'No reviews that week': '该周没有评论',
   'AI check in progress…': 'AI 审核中…', 'Checked by AI (negation, sarcasm, mixed reviews)': '已由 AI 审核（否定、讽刺、混合评论）',
@@ -140,6 +142,7 @@ const zh = {
 };
 
 const my = {
+  'Outlet / HOD': 'ဆိုင်ခွဲ / HOD', 'not delivered yet': 'မပို့ရသေး', 'Not delivered': 'မပို့ရ', 'alerts off: {who}': 'သတိပေးချက် ပိတ်ထား: {who}', 'Nobody in this group has turned on alerts in the Operations Hub': 'ဤအဖွဲ့တွင် Operations Hub ၌ သတိပေးချက် ဖွင့်ထားသူ မရှိ',
   'Per page': 'တစ်မျက်နှာလျှင်', 'All': 'အားလုံး',
   'week of {date}': '{date} အပတ်', 'built every Monday 1am': 'တနင်္လာနေ့ မနက် ၁ နာရီတိုင်း ပြုလုပ်', 'Week': 'အပတ်', 'Last week ({date})': 'ပြီးခဲ့သောအပတ် ({date})', 'This week so far ({date})': 'ဤအပတ် ယခုထိ ({date})', 'Week of {date}': '{date} အပတ်', 'No reviews that week': 'ထိုအပတ် သုံးသပ်ချက် မရှိ',
   'AI check in progress…': 'AI စစ်ဆေးနေသည်…', 'Checked by AI (negation, sarcasm, mixed reviews)': 'AI ဖြင့် စစ်ဆေးပြီး (ငြင်းဆိုချက်၊ သရော်စကား၊ ရောနှောသုံးသပ်ချက်)',
