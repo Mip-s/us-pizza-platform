@@ -165,7 +165,7 @@ export async function complaintSignals(env, outletIds, now) {
   try {
     const [aRes, rRes, seenRes] = await Promise.all([
       get(`review_alerts?select=outlet_id,dispatched_at,severity,reviews(rating,review_classifications(summary_reason))&status=neq.resolved&outlet_id=${ids}`),
-      get(`reviews?select=outlet_id,review_classifications(sentiment)&ingested_at=gte.${encodeURIComponent(week)}&outlet_id=${ids}&limit=5000`),
+      get(`reviews?select=outlet_id,review_classifications(sentiment,llm_detail)&ingested_at=gte.${encodeURIComponent(week)}&outlet_id=${ids}&limit=5000`),
       get(`weekly_outlet_trends?select=outlet_id&outlet_id=${ids}&limit=5000`),
     ]);
     if (!aRes.ok || !rRes.ok) return null;
@@ -177,7 +177,7 @@ export async function complaintSignals(env, outletIds, now) {
     const at = (id) => (by[id] ||= { critical: 0, high: 0, warning: 0, oldest: null, negative: 0 });
     for (const a of alerts) {
       // 14/10: "rating looks like a mistake" (1-2★, happy text) is a CS task, not an outlet problem: ignored here
-      if (a.severity === 'misclick') continue;
+      if (a.severity === 'misclick' || a.severity === 'spam') continue; // CS-only items
       const r = one(a.reviews);
       const why = one(r?.review_classifications)?.summary_reason || '';
       const sev = ['critical', 'high', 'warning'].includes(a.severity) ? a.severity
@@ -189,7 +189,9 @@ export async function complaintSignals(env, outletIds, now) {
     }
     for (const r of recent) {
       seen.add(r.outlet_id);
-      if (one(r.review_classifications)?.sentiment === 'negative') at(r.outlet_id).negative += 1;
+      const rc = one(r.review_classifications);
+      if (rc?.llm_detail?.spam) continue; // spam never counts toward a complaint spike (14/10)
+      if (rc?.sentiment === 'negative') at(r.outlet_id).negative += 1;
     }
 
     const out = {};
