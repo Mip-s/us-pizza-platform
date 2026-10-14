@@ -572,11 +572,14 @@ export default function App() {
                 <div className="review-top">
                   <Stars n={r.rating} />
                   <span className="muted small">{PLATFORM[r.platform] || r.platform} · {outletName[r.outlet_id]} · {ago(r.review_created_at || r.ingested_at)}</span>
-                  {r.classification?.requires_alert && <span className="pill pill-amber"><span className="pill-icon">!</span>{t('Alerted')}</span>}
+                  {/* while the AI is still reading it, the SetFit tags are only a first guess and nothing has been sent */}
+                  {r.classification?.llm_status === 'pending'
+                    ? <span className="pill pill-grey" title={t('First guess only. The AI is still reading this review, no alert has been sent yet.')}><span className="pill-icon">…</span>{t('AI checking…')}</span>
+                    : r.classification?.requires_alert && <span className="pill pill-amber"><span className="pill-icon">!</span>{t('Alerted')}</span>}
                   {r.classification?.source === 'llm' && <span className="ai-tag" title={t('Checked by AI (negation, sarcasm, mixed reviews)')}>AI</span>}
                 </div>
                 {r.comment ? <p className="review-text">{r.comment}</p> : <p className="muted small">{t('No comment')}</p>}
-                <div className="chips">
+                <div className={`chips${r.classification?.llm_status === 'pending' ? ' chips-provisional' : ''}`}>
                   {r.classification ? (
                     <>
                       {isSpam(r.classification) && <span className="pill pill-grey" title={t('The AI says this is not a review of US Pizza (ad, gibberish or another shop). Not counted in the numbers.')}><span className="pill-icon">⊘</span>{t('Spam / not about us')}</span>}

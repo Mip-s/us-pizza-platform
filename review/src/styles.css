@@ -172,3 +172,6 @@ html, body { overscroll-behavior-y: contain; }
 
 /* 12/10: the alert a push notification pointed to */
 .alert.is-focus { box-shadow: 0 0 0 3px #1f3a9340; border-color: #1f3a93; }
+
+/* SetFit's first guess while the AI is still checking */
+.chips-provisional { opacity: .55; }
