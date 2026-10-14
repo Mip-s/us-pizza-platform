@@ -531,8 +531,8 @@ export default function App() {
         )}
       </PagedSection>
 
-      <PagedSection id="rw-reviews" title={t('Latest reviews')} items={reviews.slice(0, 100)} loading={!data}
-        note={t('{n} shown', { n: Math.min(reviews.length, 100) })}
+      <PagedSection id="rw-reviews" title={t('Latest reviews')} items={reviews} loading={!data}
+        note={t('{n} shown', { n: reviews.length })}
         empty={<p className="muted">{t('No reviews match these filters.')}</p>}>
         {(shown) => (
           <ul className="reviews">

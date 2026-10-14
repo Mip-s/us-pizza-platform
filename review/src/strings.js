@@ -10,6 +10,7 @@ const FIX = {
 }; // same text as SUGGESTED_FIX in worker/rules.js (the fallback when there is no AI fix)
 
 const ms = {
+  'Per page': 'Setiap halaman', 'All': 'Semua',
   'week of {date}': 'minggu {date}', 'built every Monday 1am': 'dijana setiap Isnin 1 pagi', 'Week': 'Minggu', 'Last week ({date})': 'Minggu lepas ({date})', 'This week so far ({date})': 'Minggu ini setakat ini ({date})', 'Week of {date}': 'Minggu {date}', 'No reviews that week': 'Tiada ulasan minggu itu',
   'AI check in progress…': 'Semakan AI sedang berjalan…', 'Checked by AI (negation, sarcasm, mixed reviews)': 'Disemak oleh AI (penafian, sindiran, ulasan bercampur)',
   "Alerts stay on: they are required for the hub and every dashboard.": "Makluman sentiasa hidup: ia diperlukan untuk hub dan setiap papan pemuka.",
@@ -74,6 +75,7 @@ const ms = {
 };
 
 const zh = {
+  'Per page': '每页', 'All': '全部',
   'week of {date}': '{date} 当周', 'built every Monday 1am': '每周一凌晨1点生成', 'Week': '周', 'Last week ({date})': '上周（{date}）', 'This week so far ({date})': '本周至今（{date}）', 'Week of {date}': '{date} 当周', 'No reviews that week': '该周没有评论',
   'AI check in progress…': 'AI 审核中…', 'Checked by AI (negation, sarcasm, mixed reviews)': '已由 AI 审核（否定、讽刺、混合评论）',
   "Alerts stay on: they are required for the hub and every dashboard.": "提醒保持开启：中心和每个看板都需要提醒。",
@@ -138,6 +140,7 @@ const zh = {
 };
 
 const my = {
+  'Per page': 'တစ်မျက်နှာလျှင်', 'All': 'အားလုံး',
   'week of {date}': '{date} အပတ်', 'built every Monday 1am': 'တနင်္လာနေ့ မနက် ၁ နာရီတိုင်း ပြုလုပ်', 'Week': 'အပတ်', 'Last week ({date})': 'ပြီးခဲ့သောအပတ် ({date})', 'This week so far ({date})': 'ဤအပတ် ယခုထိ ({date})', 'Week of {date}': '{date} အပတ်', 'No reviews that week': 'ထိုအပတ် သုံးသပ်ချက် မရှိ',
   'AI check in progress…': 'AI စစ်ဆေးနေသည်…', 'Checked by AI (negation, sarcasm, mixed reviews)': 'AI ဖြင့် စစ်ဆေးပြီး (ငြင်းဆိုချက်၊ သရော်စကား၊ ရောနှောသုံးသပ်ချက်)',
   "Alerts stay on: they are required for the hub and every dashboard.": "သတိပေးချက်များ ဖွင့်ထားမည်- hub နှင့် dashboard တိုင်းအတွက် လိုအပ်သည်။",
