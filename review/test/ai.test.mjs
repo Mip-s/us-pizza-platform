@@ -95,8 +95,13 @@ test('decideFromAi: AI reading decides (negation, misclick, sarcasm, spam)', () 
   // mild food gripe on a 4★ neutral review -> no alert; same at 3★ -> warning
   assert.equal(decideFromAi(r(4, 'Cheese could be more but ok'), ai({ sentiment: 'neutral', complaint_categories: ['FOOD_QUALITY'] }), fast(r(4, 'x'), 'neutral')).severity, null);
   assert.equal(decideFromAi(r(3, 'Bit salty this time'), ai({ sentiment: 'neutral', complaint_categories: ['FOOD_QUALITY'] }), fast(r(3, 'x'), 'neutral')).severity, 'warning');
-  // spam: never alerted
-  assert.equal(decideFromAi(r(1, 'buy crypto'), ai({ sentiment: 'negative', spam: true }), fast(r(1, 'x'))).severity, null);
+  // spam: never a real alert. 3★ or less -> quiet CS item to report it to the platform; 4-5★ spam -> nothing
+  const sp = decideFromAi(r(1, 'buy crypto'), ai({ sentiment: 'negative', spam: true }), fast(r(1, 'x')));
+  assert.equal(sp.severity, 'spam');
+  assert.deepEqual(sp.route, ['cs']);
+  assert.equal(sp.row.requires_alert, false);
+  assert.equal(decideFromAi(r(5, 'follow my page'), ai({ sentiment: 'neutral', spam: true }), fast(r(5, 'x'))).severity, null);
+  assert.equal(mc.row.requires_alert, false); // misclick is a quiet CS item too
 });
 
 test('parseJudgeReply: cleans categories, drops answers without a valid sentiment; prompt has id + rating', () => {

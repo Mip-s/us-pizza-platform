@@ -164,8 +164,9 @@ export function decide(review, model) {
 
 // Same severity -> who gets it, used by both the fast pass and the AI check
 // misclick (14/10): 1-2★ but the review is clearly happy -> CS may ask the customer to fix the stars. Quiet: no push.
-export const ROUTE = { critical: ['outlet', 'cs', 'ops'], high: ['outlet', 'cs'], warning: ['outlet'], misclick: ['cs'] };
-export const QUIET = new Set(['misclick']); // shown on the dashboard, never pushed
+// spam (14/10): not a review of US Pizza (ad, gibberish, wrong shop) at 3★ or less -> CS reports it to the platform.
+export const ROUTE = { critical: ['outlet', 'cs', 'ops'], high: ['outlet', 'cs'], warning: ['outlet'], misclick: ['cs'], spam: ['cs'] };
+export const QUIET = new Set(['misclick', 'spam']); // CS-only dashboard items, never pushed
 
 // ---------- which reviews the AI (LLM) double-checks (14/10) ----------
 // Easy reviews stay with SetFit; these need judgment. Returns the reasons (empty = no AI check).
@@ -222,8 +223,10 @@ export function decideFromAi(review, ai, fast) {
     (complaints.includes('FOOD_QUALITY') && (sentiment === 'negative' || (sentiment === 'neutral' && !(rating >= 4)))))) severity = 'warning';
   // 1-2★ with nothing but praise: probably tapped the wrong star (it still drags the outlet's public rating down)
   else if (!spam && rating != null && rating <= 2 && sentiment === 'positive' && !complaints.length) severity = 'misclick';
+  // spam that drags the rating down (or has no stars): CS can ask Google / Grab / foodpanda to remove it
+  else if (spam && (rating == null || rating <= 3)) severity = 'spam';
   const route = severity ? ROUTE[severity] : [];
-  const menu = Boolean(severity) && severity !== 'misclick' && complaints.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
+  const menu = Boolean(severity) && !QUIET.has(severity) && complaints.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
 
   const evidence = ai.food_safety && ai.food_safety_evidence ? [ai.food_safety_evidence] : [];
   const safety = ai.food_safety ? (fast.safetyFound?.length ? fast.safetyFound : evidence) : [];
@@ -234,7 +237,7 @@ export function decideFromAi(review, ai, fast) {
   if (categories.length) why.push(categories.join(', '));
   if (ai.food_safety) why.push(`food-safety words: ${safety.length ? safety.join(', ') : 'AI'}`);
   else if (watch.length) why.push(`mentions: ${watch.join(', ')}`);
-  if (spam) why.push('spam / not about us');
+  if (spam) why.push(severity === 'spam' ? 'spam / not about us → report to platform' : 'spam / not about us');
   if (severity === 'misclick') why.push('rating looks like a mistake');
   const names = { outlet: 'Outlet', cs: 'CS', ops: 'HOD' };
   if (route.length) why.push(`→ ${[...route.map((r) => names[r]), ...(menu ? ['Menu review'] : [])].join(', ')}`);
@@ -247,7 +250,7 @@ export function decideFromAi(review, ai, fast) {
       sentiment,
       flagged_items: [...safety, ...watch],
       summary_reason: why.join(' · '),
-      requires_alert: Boolean(severity),
+      requires_alert: Boolean(severity) && !QUIET.has(severity), // quiet CS items are not alerts
     },
     severity,
     route,

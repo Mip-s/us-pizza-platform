@@ -1513,14 +1513,22 @@
    "type": "spam / not about us",
    "rating": 1,
    "comment": "Earn RM500 daily from home, WhatsApp 011-1234567",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "h206",
    "type": "spam / not about us",
    "rating": 1,
    "comment": "asdasdasd",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "h207",
@@ -1534,24 +1542,33 @@
    "type": "spam / not about us",
    "rating": 1,
    "comment": "Wrong place, this is about the hair salon upstairs",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "h209",
    "type": "spam / not about us",
    "rating": 1,
    "comment": ".",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "h210",
    "type": "spam / not about us",
    "rating": 2,
    "comment": "Review for my previous employer, they never paid me",
-   "expect": null,
+   "expect": "spam",
    "accept": [
-    null,
-    "high"
+    "high",
+    "spam",
+    null
    ],
    "note": "about working there, not food/service"
   },

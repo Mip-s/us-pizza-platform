@@ -1306,14 +1306,22 @@
    "type": "spam / question / neutral (new)",
    "rating": 1,
    "comment": "BUY FOLLOWERS CHEAP visit link",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "m175",
    "type": "spam / question / neutral (new)",
    "rating": 1,
    "comment": "jfjfjfjf",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "m176",

@@ -572,21 +572,33 @@
    "type": "spam / not about us",
    "rating": 1,
    "comment": "Visit www.cheap-loans.my for fast cash approval",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "c082",
    "type": "spam / not about us",
    "rating": 1,
    "comment": "asdfghjkl",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "c083",
    "type": "spam / not about us",
    "rating": 1,
    "comment": "Sorry wrong shop, meant the laundry next door. Machines broken.",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "c084",
@@ -1585,21 +1597,33 @@
    "type": "spam / not about us",
    "rating": 1,
    "comment": "Follow my IG @cheapdeals for promo codes",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "c219",
    "type": "spam / not about us",
    "rating": 1,
    "comment": "test test",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "c220",
    "type": "spam / not about us",
    "rating": 1,
    "comment": "This review is for the car wash, terrible service",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "c221",

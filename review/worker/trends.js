@@ -22,6 +22,7 @@ export async function buildWeeklyTrends(env, now = Date.now(), { which = 'last' 
     );
     for (const r of page) {
       const c = Array.isArray(r.review_classifications) ? r.review_classifications[0] : r.review_classifications;
+      if (c?.llm_detail?.spam) continue; // 14/10: spam (ads, gibberish, wrong shop) never counts in an outlet's numbers
       rows.push({
         outlet_id: r.outlet_id,
         rating: r.rating,

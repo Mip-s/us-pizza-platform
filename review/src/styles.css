@@ -64,6 +64,7 @@ h2 { font-size: 18px; letter-spacing: -.02em; margin: 0; }
 .alert { border: 1px solid var(--line); border-left: 4px solid var(--st-warn); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
 .alert-red { border-left-color: var(--st-crit); }
 .alert-blue { border-left-color: var(--blue, #2f5bd3); }
+.alert-grey { border-left-color: var(--st-none, #9aa3b5); }
 .alert.is-done { opacity: .6; }
 .alert-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .status { font-size: 11px; font-weight: 800; border-radius: 6px; padding: 3px 7px; background: #f1f4fa; color: var(--muted); }

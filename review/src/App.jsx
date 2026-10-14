@@ -33,7 +33,10 @@ const SEVERITY = {
   high: { label: 'Low rating', icon: '!', cls: 'amber' },
   warning: { label: 'Complaint', icon: '!', cls: 'amber' },
   misclick: { label: 'Rating looks like a mistake', icon: 'i', cls: 'blue' }, // 1-2★ but happy text: CS may ask to fix the stars
+  spam: { label: 'Spam: report to platform', icon: '⊘', cls: 'grey' }, // not about us, 3★ or less: CS asks the platform to remove it
 };
+const QUIET = new Set(['misclick', 'spam']); // CS-only, no push, listed after the real alerts
+const isSpam = (cls) => Boolean(cls?.llm_detail?.spam);
 const STATUS = { pending: 'New', sent: 'New', acknowledged: 'Acknowledged', resolved: 'Resolved' };
 const SENTIMENT = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
 const catLabel = (c) => (CATEGORY[c] ? t(CATEGORY[c]) : c);
@@ -96,6 +99,7 @@ function SentimentPill({ s }) {
 const GROUP_NAME = { outlet: 'Outlet', cs: 'CS', ops: 'HOD' };
 function SentTo({ alert }) {
   if (alert.severity === 'misclick') return <>{t('For CS · no push (low priority): the customer may have tapped the wrong star')}</>;
+  if (alert.severity === 'spam') return <>{t('For CS · no push (low priority): flag it for removal on {platform}', { platform: PLATFORM[alert.review?.platform] || alert.review?.platform || t('the platform') })}</>;
   const route = alert.route && alert.route.length ? alert.route : ['outlet', ...(alert.sent_to_cs ? ['cs'] : [])];
   const d = alert.sent_detail;
   if (!d) {
@@ -286,7 +290,7 @@ export default function App() {
   const reviews = (data?.reviews || []).filter((r) => matches(r.outlet_id, r.platform, `${r.comment} ${r.author_name}`, r.classification));
   const alerts = (data?.alerts || [])
     // "rating looks like a mistake" goes below the real alerts (keeps newest-first within each group)
-    .slice().sort((a, b) => (a.severity === 'misclick') - (b.severity === 'misclick'))
+    .slice().sort((a, b) => QUIET.has(a.severity) - QUIET.has(b.severity))
     .filter((a) => f.showResolved || a.status !== 'resolved')
     .filter((a) => matches(a.outlet_id, a.review?.platform, `${a.review?.comment} ${a.review?.author_name}`, a.review?.classification));
   const openAlerts = (data?.alerts || []).filter((a) => a.status !== 'resolved' && (!f.outlet || a.outlet_id === f.outlet));
@@ -319,9 +323,11 @@ export default function App() {
     return !q || `${outletCode[row.outlet_id] || ''} ${outletName[row.outlet_id] || ''}`.toLowerCase().includes(q);
   });
 
-  const rated = reviews.filter((r) => r.rating != null);
+  // numbers leave spam out (14/10): a bot's 1★ ad must not pull an outlet's average down
+  const counted = reviews.filter((r) => !isSpam(r.classification));
+  const rated = counted.filter((r) => r.rating != null);
   const avg = rated.length ? rated.reduce((s, r) => s + Number(r.rating), 0) / rated.length : null;
-  const negPct = reviews.length ? Math.round((reviews.filter((r) => r.classification?.sentiment === 'negative').length / reviews.length) * 100) : null;
+  const negPct = counted.length ? Math.round((counted.filter((r) => r.classification?.sentiment === 'negative').length / counted.length) * 100) : null;
 
   // Operations team: rebuild this week's trends now (same job as Monday 1am, incl. AI fixes)
   const rebuildTrends = async () => {
@@ -461,7 +467,7 @@ export default function App() {
       </div>
 
       <div className="tiles">
-        <div className="tile"><span className="tile-label">{t('Reviews')}</span><span className="tile-value">{data ? reviews.length : '–'}</span><span className="muted small">{t('last {n} days', { n: days })}</span></div>
+        <div className="tile"><span className="tile-label">{t('Reviews')}</span><span className="tile-value">{data ? counted.length : '–'}</span><span className="muted small">{t('last {n} days', { n: days })}{reviews.length > counted.length ? ` · ${t('{n} spam not counted', { n: reviews.length - counted.length })}` : ''}</span></div>
         <div className="tile"><span className="tile-label">{t('Average rating')}</span><span className="tile-value">{avg == null ? '–' : avg.toFixed(1)}<span className="tile-unit">★</span></span><span className="muted small">{t('{n} rated', { n: rated.length })}</span></div>
         <div className="tile"><span className="tile-label">{t('Negative')}</span><span className="tile-value">{negPct == null ? '–' : `${negPct}%`}</span><span className="muted small">{t('of reviews')}</span></div>
         <div className={`tile ${openAlerts.length ? 'tile-alert' : ''}`}><span className="tile-label">{t('Open alerts')}</span><span className="tile-value">{data ? openAlerts.length : '–'}</span><span className="muted small">{t('need follow-up')}</span></div>
@@ -573,6 +579,7 @@ export default function App() {
                 <div className="chips">
                   {r.classification ? (
                     <>
+                      {isSpam(r.classification) && <span className="pill pill-grey" title={t('The AI says this is not a review of US Pizza (ad, gibberish or another shop). Not counted in the numbers.')}><span className="pill-icon">⊘</span>{t('Spam / not about us')}</span>}
                       <SentimentPill s={r.classification.sentiment} />
                       {r.classification.categories.map((c) => <span key={c} className="chip">{catLabel(c)}</span>)}
                     </>

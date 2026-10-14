@@ -66,8 +66,9 @@ export async function handleData(request, env) {
   ]);
   const one = (x) => (Array.isArray(x) ? x[0] || null : x || null);
   // "rating looks like a mistake" is a CS task: only CS and operations see it (14/10)
+  // "spam → report to platform" too (14/10)
   const seesMisclick = who.role === 'customer_service' || who.role === 'operations_team';
-  const visibleAlerts = seesMisclick ? alerts : alerts.filter((a) => a.severity !== 'misclick');
+  const visibleAlerts = seesMisclick ? alerts : alerts.filter((a) => a.severity !== 'misclick' && a.severity !== 'spam');
   return json({
     ...base,
     days,

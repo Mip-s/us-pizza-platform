@@ -1371,7 +1371,11 @@
    "type": "spam / question",
    "rating": 1,
    "comment": "Win a free phone, click my profile",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "r196",
@@ -1406,7 +1410,11 @@
    "type": "spam / question",
    "rating": 3,
    "comment": "test",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   }
  ],
  "_about": "REALISTIC DAY (14/10): ~200 reviews mixed like real traffic — mostly short happy 4-5★, some stars-only, a few complaints and food-safety cases (some hidden inside happy reviews). Shows how many reviews SetFit decides alone with the hybrid gate. Run: node test/eval.mjs --set realday --mode model"

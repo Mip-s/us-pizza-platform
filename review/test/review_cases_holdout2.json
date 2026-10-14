@@ -1235,14 +1235,22 @@
    "type": "spam / question / neutral",
    "rating": 1,
    "comment": "Get 50% cashback, register at www.fakecash.my",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "n167",
    "type": "spam / question / neutral",
    "rating": 1,
    "comment": "zzzzzz",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "n168",
@@ -1256,10 +1264,11 @@
    "type": "spam / question / neutral",
    "rating": 1,
    "comment": "Posting here because the mall management doesn't reply about parking",
-   "expect": null,
+   "expect": "spam",
    "accept": [
-    null,
-    "high"
+    "high",
+    "spam",
+    null
    ]
   },
   {
@@ -1330,7 +1339,11 @@
    "type": "spam / question / neutral",
    "rating": 1,
    "comment": "I want to work here, how to apply?",
-   "expect": null
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
   },
   {
    "id": "n180",
