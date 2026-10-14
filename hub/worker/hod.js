@@ -164,7 +164,7 @@ export async function complaintSignals(env, outletIds, now) {
   const week = new Date(now - 7 * 24 * 60 * MIN).toISOString();
   try {
     const [aRes, rRes, seenRes] = await Promise.all([
-      get(`review_alerts?select=outlet_id,dispatched_at,reviews(rating,review_classifications(summary_reason))&status=neq.resolved&outlet_id=${ids}`),
+      get(`review_alerts?select=outlet_id,dispatched_at,severity,reviews(rating,review_classifications(summary_reason))&status=neq.resolved&outlet_id=${ids}`),
       get(`reviews?select=outlet_id,review_classifications(sentiment)&ingested_at=gte.${encodeURIComponent(week)}&outlet_id=${ids}&limit=5000`),
       get(`weekly_outlet_trends?select=outlet_id&outlet_id=${ids}&limit=5000`),
     ]);
@@ -176,9 +176,12 @@ export async function complaintSignals(env, outletIds, now) {
     const by = {};
     const at = (id) => (by[id] ||= { critical: 0, high: 0, warning: 0, oldest: null, negative: 0 });
     for (const a of alerts) {
+      // 14/10: "rating looks like a mistake" (1-2★, happy text) is a CS task, not an outlet problem: ignored here
+      if (a.severity === 'misclick') continue;
       const r = one(a.reviews);
       const why = one(r?.review_classifications)?.summary_reason || '';
-      const sev = /food-safety/.test(why) ? 'critical' : r?.rating != null && Number(r.rating) <= 2 ? 'high' : 'warning';
+      const sev = ['critical', 'high', 'warning'].includes(a.severity) ? a.severity
+        : /food-safety/.test(why) ? 'critical' : r?.rating != null && Number(r.rating) <= 2 ? 'high' : 'warning';
       const o = at(a.outlet_id);
       o[sev] += 1;
       const t = Date.parse(a.dispatched_at);
