@@ -281,7 +281,9 @@ export default function App() {
   const matches = (outletId, platform, text, cls) => {
     if (f.outlet && outletId !== f.outlet) return false;
     if (f.platform && platform !== f.platform) return false;
-    if (f.sentiment && cls?.sentiment !== f.sentiment) return false;
+    // "spam" isn't a sentiment: it picks the spam reviews, and the real sentiments leave spam out (same as the numbers)
+    if (f.sentiment === 'spam') { if (!isSpam(cls)) return false; }
+    else if (f.sentiment && (cls?.sentiment !== f.sentiment || isSpam(cls))) return false;
     if (f.category && !(cls?.categories || []).includes(f.category)) return false;
     const q = f.q.trim().toLowerCase();
     return !q || `${text || ''} ${outletName[outletId] || ''}`.toLowerCase().includes(q);
@@ -458,6 +460,7 @@ export default function App() {
           <option value="negative">{t('Negative')}</option>
           <option value="neutral">{t('Neutral')}</option>
           <option value="positive">{t('Positive')}</option>
+          <option value="spam">{t('Spam / not about us')}</option>
         </select>
         <select value={f.category} onChange={set('category')} aria-label={t('Category')}>
           <option value="">{t('Any category')}</option>
