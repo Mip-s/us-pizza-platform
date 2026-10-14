@@ -6,6 +6,13 @@ import { PagedSection } from './Paged.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 
 const REFRESH_MS = 60 * 1000;
+// Monday (yyyy-mm-dd, MYT) of the last complete Mon–Sun week — the week the Monday 1am job builds
+const LAST_WEEK = (() => {
+  const local = new Date(Date.now() + 8 * 3600 * 1000);
+  const dow = (local.getUTCDay() + 6) % 7; // Mon = 0
+  const thisMon = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - dow * 86400000;
+  return new Date(thisMon - 7 * 86400000).toISOString().slice(0, 10);
+})();
 const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood', google: 'Google' };
 const CATEGORY = {
   FOOD_QUALITY: 'Food quality',
@@ -259,17 +266,29 @@ export default function App() {
     .filter((a) => matches(a.outlet_id, a.review?.platform, `${a.review?.comment} ${a.review?.author_name}`, a.review?.classification));
   const openAlerts = (data?.alerts || []).filter((a) => a.status !== 'resolved' && (!f.outlet || a.outlet_id === f.outlet));
 
-  // Latest week per outlet
+  // 14/10: ONE week for every outlet (was: each outlet's latest row ever — old weeks looked current when no reviews came in).
+  // Default = last complete Mon–Sun week (MYT); the picker also lists earlier weeks that have data and "this week so far".
+  const weekOptions = useMemo(() => {
+    const set = new Set((data?.trends || []).map((r) => r.week_start_date));
+    set.add(LAST_WEEK);
+    return [...set].sort().reverse();
+  }, [data]);
+  const shownWeek = tf.week || LAST_WEEK;
   const allTrends = useMemo(() => {
-    const latest = new Map();
-    for (const row of data?.trends || []) if (!latest.has(row.outlet_id)) latest.set(row.outlet_id, row);
-    return [...latest.values()].sort((a, b) => (outletName[a.outlet_id] || '').localeCompare(outletName[b.outlet_id] || ''));
-  }, [data, outletName]);
+    const byOutlet = new Map((data?.trends || []).filter((r) => r.week_start_date === shownWeek).map((r) => [r.outlet_id, r]));
+    // every outlet the user can see: its row for that week, or "no reviews that week"
+    const rows = (data?.outlets || []).map((o) => byOutlet.get(o.outlet_id) ||
+      { id: `none-${o.outlet_id}`, outlet_id: o.outlet_id, week_start_date: shownWeek, total_reviews: 0, empty: true });
+    // outlets with complaints first, then with reviews, then the quiet ones; A–Z within each group
+    const rank = (r) => (r.top_complaint_driver ? 0 : r.total_reviews > 0 ? 1 : 2);
+    return rows.sort((a, b) => rank(a) - rank(b) || (outletName[a.outlet_id] || '').localeCompare(outletName[b.outlet_id] || ''));
+  }, [data, outletName, shownWeek]);
+  const weekLabel = (ymd) => new Date(`${ymd}T00:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
   const outletCode = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o.code])), [data]);
   // Category filter: outlets with complaints in that category (count column), or where it's the top complaint
   const TREND_COUNT = { FOOD_QUALITY: 'food_quality_complaints', SERVICE: 'service_complaints', DELIVERY: 'delivery_complaints', CLEANLINESS: 'cleanliness_complaints' };
   const trends = allTrends.filter((row) => {
-    if (tf.category === 'NONE') { if (row.top_complaint_driver) return false; }
+    if (tf.category === 'NONE') { if (row.top_complaint_driver || row.empty) return false; }
     else if (tf.category && !(row.top_complaint_driver === tf.category || Number(row[TREND_COUNT[tf.category]] || 0) > 0)) return false;
     const q = tf.q.trim().toLowerCase();
     return !q || `${outletCode[row.outlet_id] || ''} ${outletName[row.outlet_id] || ''}`.toLowerCase().includes(q);
@@ -286,6 +305,7 @@ export default function App() {
       const r = await api.rebuildTrends('current');
       setRebuild({ busy: false, msg: `${t('Rebuilt week of {week}: {outlets} outlet(s), {ai} AI fix(es).', r)}${r.ai_error ? ` ${t('AI problem: {error}', { error: r.ai_error })}` : ''}` });
       await load();
+      if (r.week) setTf((p) => ({ ...p, week: r.week })); // show the week that was just rebuilt
     } catch (e) {
       setRebuild({ busy: false, msg: t("Couldn't rebuild: {error}", { error: e.message }) });
     }
@@ -441,7 +461,7 @@ export default function App() {
       <PagedSection id="rw-trends" anchor="trends" title={t('Weekly trends')} items={trends} loading={!data}
         note={<span className="muted small">
             {allTrends.length ? `${t('{n} of {total} outlets', { n: trends.length, total: allTrends.length })} · ` : ''}
-            {t('latest week per outlet · updated Mondays')}
+            {t('week of {date}', { date: weekLabel(shownWeek) })} · {t('built every Monday 1am')}
           </span>}
         actions={<>{data?.role === 'operations_team' && (
             <button type="button" className="tool" onClick={rebuildTrends} disabled={rebuild.busy} title={t('Rebuild this week so far, including AI suggested fixes')}>
@@ -452,6 +472,13 @@ export default function App() {
         {rebuild.msg && <p className="muted small">{rebuild.msg}</p>}
         {allTrends.length > 0 && (
           <div className="filters" role="group" aria-label={t('Weekly trends filters')}>
+            <select value={shownWeek} onChange={(e) => setTf((p) => ({ ...p, week: e.target.value }))} aria-label={t('Week')}>
+              {weekOptions.map((w) => (
+                <option key={w} value={w}>
+                  {w === LAST_WEEK ? t('Last week ({date})', { date: weekLabel(w) }) : w > LAST_WEEK ? t('This week so far ({date})', { date: weekLabel(w) }) : t('Week of {date}', { date: weekLabel(w) })}
+                </option>
+              ))}
+            </select>
             <input type="search" placeholder={t('Search outlet name or code')} value={tf.q} onChange={(e) => setTf((p) => ({ ...p, q: e.target.value }))} aria-label={t('Search outlets in weekly trends')} />
             <select value={tf.category} onChange={(e) => setTf((p) => ({ ...p, category: e.target.value }))} aria-label={t('Complaint category')}>
               <option value="">{t('All categories')}</option>
@@ -478,15 +505,15 @@ export default function App() {
                 {shown.map((row) => (
                   <tr key={row.id}>
                     <th scope="row"><span className="muted">{outletCode[row.outlet_id]}</span> {(outletName[row.outlet_id] || '').replace(/^US Pizza /, '')}</th>
-                    <td className="nowrap">{new Date(row.week_start_date).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</td>
+                    <td className="nowrap">{weekLabel(row.week_start_date)}</td>
                     <td>{row.total_reviews}</td>
                     <td>{row.average_rating ?? '–'}</td>
-                    <td>{row.food_quality_complaints}</td>
-                    <td>{row.service_complaints}</td>
-                    <td>{row.delivery_complaints}</td>
-                    <td>{row.cleanliness_complaints}</td>
+                    <td>{row.empty ? '–' : row.food_quality_complaints}</td>
+                    <td>{row.empty ? '–' : row.service_complaints}</td>
+                    <td>{row.empty ? '–' : row.delivery_complaints}</td>
+                    <td>{row.empty ? '–' : row.cleanliness_complaints}</td>
                     <td>
-                      {row.top_complaint_driver ? (
+                      {row.empty ? <span className="muted">{t('No reviews that week')}</span> : row.top_complaint_driver ? (
                         <>
                           <strong>{catLabel(row.top_complaint_driver)}</strong>
                           {row.fix_source === 'ai' && <span className="ai-tag" title={t("Written by AI from this week's complaint reviews")}>AI</span>}
