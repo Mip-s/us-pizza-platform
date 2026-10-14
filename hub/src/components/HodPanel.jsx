@@ -42,7 +42,8 @@ export function signalText(text) {
 //   green = fine             grey  = no data (not monitored / not connected yet)
 
 const REFRESH_MS = 60 * 1000;
-const ATT_PAGE = 10; // "Needs attention": outlets per page
+const ATT_SIZES = [10, 25, 50, 100, 0]; // "Needs attention": outlets per page, picked by the viewer (0 = all)
+const ATT_SIZE_KEY = 'hod.needsAttention.perPage';
 const ATT_KEY = 'hod.needsAttentionOpen'; // remembered per browser
 
 export const HEALTH = {
@@ -129,6 +130,19 @@ export default function HodPanel({ scoped = false }) {
     try { return localStorage.getItem(ATT_KEY) !== '0'; } catch { return true; }
   });
   const [attPage, setAttPage] = useState(0);
+  const [attSize, setAttSize] = useState(() => {
+    try {
+      const v = localStorage.getItem(ATT_SIZE_KEY);
+      return v !== null && ATT_SIZES.includes(Number(v)) ? Number(v) : ATT_SIZES[0];
+    } catch {
+      return ATT_SIZES[0];
+    }
+  });
+  const changeAttSize = (v) => {
+    setAttSize(v);
+    setAttPage(0);
+    try { localStorage.setItem(ATT_SIZE_KEY, String(v)); } catch { /* private mode */ }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -172,6 +186,7 @@ export default function HodPanel({ scoped = false }) {
   }, [outlets]);
 
   const needsYou = outlets.filter((o) => o.health === 'red');
+  const ATT_PAGE = attSize === 0 ? Math.max(1, needsYou.length) : attSize;
   const attPages = Math.max(1, Math.ceil(needsYou.length / ATT_PAGE));
   const attPg = Math.min(attPage, attPages - 1); // list can shrink on refresh
   const attShown = needsYou.slice(attPg * ATT_PAGE, (attPg + 1) * ATT_PAGE);
@@ -305,16 +320,22 @@ export default function HodPanel({ scoped = false }) {
               </li>
             ))}
           </ul>
-          {attPages > 1 && (
+          {needsYou.length > ATT_SIZES[0] && (
             <nav className="att-pager" aria-label={t('Needs attention pages')}>
               <span className="muted">
                 {t('{from}–{to} of {n}', { from: attPg * ATT_PAGE + 1, to: Math.min((attPg + 1) * ATT_PAGE, needsYou.length), n: needsYou.length })}
               </span>
-              <span className="att-pager-btns">
+              <label className="att-pager-size muted">
+                {t('Per page')}
+                <select value={attSize} onChange={(e) => changeAttSize(Number(e.target.value))}>
+                  {ATT_SIZES.map((n) => <option key={n} value={n}>{n === 0 ? t('All') : n}</option>)}
+                </select>
+              </label>
+              {attPages > 1 && <span className="att-pager-btns">
                 <button type="button" className="ghost-button" disabled={attPg === 0} onClick={() => setAttPage(attPg - 1)}>{t('← Prev')}</button>
                 <span className="att-pager-page">{t('Page {p} of {n}', { p: attPg + 1, n: attPages })}</span>
                 <button type="button" className="ghost-button" disabled={attPg >= attPages - 1} onClick={() => setAttPage(attPg + 1)}>{t('Next →')}</button>
-              </span>
+              </span>}
             </nav>
           )}
           </div>

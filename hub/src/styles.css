@@ -297,6 +297,8 @@ section + section { margin-top: 48px; }
 .att-hint { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
 .att-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
 .att-pager-btns { display: flex; align-items: center; gap: 8px; }
+.att-pager-size { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.att-pager-size select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card, #fff); color: inherit; font: inherit; font-weight: 700; }
 .att-pager-btns .ghost-button { box-shadow: none; padding: 8px 12px; }
 .att-pager-btns .ghost-button:disabled { opacity: .45; cursor: default; }
 .att-pager-page { color: var(--muted); font-weight: 700; white-space: nowrap; }

@@ -1,6 +1,7 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  'Per page': 'Setiap halaman', 'All': 'Semua',
   "Tap to stop alerts (you will be signed out)": "Ketik untuk menghentikan makluman (anda akan dilog keluar)",
   "Stop alerts?": "Hentikan makluman?",
   "You'll stop getting alerts on this device from every dashboard, and you'll be signed out. To use the hub again you'll need to turn alerts back on.": "Anda tidak akan menerima makluman lagi pada peranti ini daripada mana-mana papan pemuka, dan anda akan dilog keluar. Untuk menggunakan hub semula, anda perlu menghidupkan makluman.",
@@ -228,6 +229,7 @@ const ms = {
 };
 
 const zh = {
+  'Per page': '每页', 'All': '全部',
   "Tap to stop alerts (you will be signed out)": "点按以停止提醒（你将被登出）",
   "Stop alerts?": "停止提醒？",
   "You'll stop getting alerts on this device from every dashboard, and you'll be signed out. To use the hub again you'll need to turn alerts back on.": "此设备将不再收到任何面板的提醒，并且你将被登出。要再次使用中心，需要重新开启提醒。",
@@ -450,6 +452,7 @@ const zh = {
 };
 
 const my = {
+  'Per page': 'တစ်မျက်နှာလျှင်', 'All': 'အားလုံး',
   "Tap to stop alerts (you will be signed out)": "သတိပေးချက် ရပ်ရန် နှိပ်ပါ (သင် ထွက်သွားပါမည်)",
   "Stop alerts?": "သတိပေးချက် ရပ်မလား?",
   "You'll stop getting alerts on this device from every dashboard, and you'll be signed out. To use the hub again you'll need to turn alerts back on.": "ဤစက်ပေါ်တွင် dashboard အားလုံးမှ သတိပေးချက် မရတော့ဘဲ သင် ထွက်သွားပါမည်။ Hub ကို ပြန်သုံးရန် သတိပေးချက် ပြန်ဖွင့်ရပါမည်။",
