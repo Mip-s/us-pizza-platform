@@ -6,6 +6,7 @@
 //   POST /api/classify  called by Supabase (trigger + pg_net) right after reviews are inserted:
 //                       classify every unclassified review (Modal: category + sentiment) -> review_classifications
 //                       serious ones -> review_alerts + same-day push (outlet / CS / HOD by severity)
+//   queue              review-watcher-jobs: pushes + AI checks of reviews that need judgment (queue.js)
 //   cron 0 17 * * SUN  (Mon 01:00 MYT) last week's numbers -> weekly_outlet_trends
 //
 // Web (mounted in the Operations hub at /review, which forwards /review/* here):
@@ -17,6 +18,8 @@
 
 import { runScheduled } from './jobs.js';
 import { handleData, handleAlertUpdate, handleClassifyWebhook, handleTrendsRebuild } from './api.js';
+import { handleQueue } from './queue.js';
+import { withBudget } from './net.js';
 
 // Note: this entry file may only export the handlers (the Workers runtime rejects other exports).
 const json = (obj, status = 200) =>
@@ -50,7 +53,12 @@ export default {
 
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
-      runScheduled(event.cron, env).catch((err) => console.error(`cron ${event.cron} failed:`, err.stack || err.message))
+      runScheduled(event.cron, withBudget(env)).catch((err) => console.error(`cron ${event.cron} failed:`, err.stack || err.message))
     );
+  },
+
+  // Cloudflare Queue consumer (pushes + AI checks), one request budget per batch
+  async queue(batch, env) {
+    await handleQueue(batch, env);
   },
 };

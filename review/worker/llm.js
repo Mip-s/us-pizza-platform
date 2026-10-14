@@ -13,12 +13,14 @@
 // Only complaint text, rating, platform and categories are sent — never customer names.
 // Anything that fails returns null for that outlet, and the caller keeps the fixed line.
 
+import { net, left } from './net.js';
+
 const MAX_REVIEWS = 15; // complaints per outlet sent to the model (keeps token use predictable)
 const MAX_CHARS = 400; // per review comment
 const TIMEOUT_MS = 5 * 60 * 1000; // covers a dedicated endpoint's cold start (model loading)
 const RETRIES = 3; // per batch, on 429 / 5xx / timeout / unreadable reply
 const WARMUP_MS = 8 * 60 * 1000; // a scaled-to-zero dedicated endpoint answers 503 until its GPU container is up
-const WARMUP_POLL_MS = 15 * 1000;
+const WARMUP_POLL_MS = 30 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const SYSTEM = [
@@ -34,14 +36,14 @@ const SYSTEM = [
 
 export const llmEnabled = (env) => Boolean(env.MODAL_LLM_URL && env.MODAL_LLM_KEY);
 
-const base = (env) => env.MODAL_LLM_URL.replace(/\/+$/, '').replace(/\/v1$/, '');
-const headers = (env) => ({ Authorization: `Bearer ${env.MODAL_LLM_KEY}`, 'Content-Type': 'application/json' });
+export const base = (env) => env.MODAL_LLM_URL.replace(/\/+$/, '').replace(/\/v1$/, '');
+export const headers = (env) => ({ Authorization: `Bearer ${env.MODAL_LLM_KEY}`, 'Content-Type': 'application/json' });
 
-async function withTimeout(url, init) {
+export async function withTimeout(env, url, init, timeoutMs = TIMEOUT_MS) {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, signal: ctrl.signal });
+    return await net(env)(url, { ...init, signal: ctrl.signal });
   } finally {
     clearTimeout(t);
   }
@@ -49,13 +51,14 @@ async function withTimeout(url, init) {
 
 // Wake the endpoint and wait until a container is serving (503/502/504 = still starting).
 // 401/403 = wrong token (stop now). Anything else (200, 404 …) = the server is answering.
-export async function warmUp(env) {
+// pollMs: 30 s by default (14/10, was 15 s) so a cold start costs at most ~16 of the run's 50 requests.
+export async function warmUp(env, { maxMs = WARMUP_MS, pollMs = WARMUP_POLL_MS } = {}) {
   const scale = env.LLM_WAIT_SCALE ?? 1;
-  const deadline = Date.now() + WARMUP_MS;
+  const deadline = Date.now() + maxMs;
   let last = 'no answer';
   for (let i = 0; ; i++) {
     try {
-      const res = await withTimeout(`${base(env)}/v1/models`, { headers: headers(env) });
+      const res = await withTimeout(env, `${base(env)}/v1/models`, { headers: headers(env) }, 60 * 1000);
       if (res.status === 401 || res.status === 403) {
         const err = new Error(`endpoint refused the token (${res.status}) — check MODAL_LLM_KEY`);
         err.permanent = true;
@@ -64,18 +67,18 @@ export async function warmUp(env) {
       if (![429, 502, 503, 504].includes(res.status)) return i; // ready
       last = `HTTP ${res.status}`;
     } catch (err) {
-      if (err.permanent) throw err;
+      if (err.permanent || err.budget) throw err;
       last = err.name === 'AbortError' ? 'timed out' : err.message;
     }
-    if (Date.now() + WARMUP_POLL_MS * scale > deadline) break;
-    await sleep(WARMUP_POLL_MS * scale);
+    if (Date.now() + pollMs * scale > deadline) break;
+    await sleep(pollMs * scale);
   }
-  throw new Error(`endpoint still not ready after ${WARMUP_MS / 60000} min (last: ${last}) — check the container logs in Modal`);
+  throw new Error(`endpoint still not ready after ${maxMs / 60000} min (last: ${last}) — check the container logs in Modal`);
 }
 
-async function modelName(env) {
+export async function modelName(env) {
   if (env.MODAL_LLM_MODEL) return env.MODAL_LLM_MODEL;
-  const res = await withTimeout(`${base(env)}/v1/models`, { headers: headers(env) });
+  const res = await withTimeout(env, `${base(env)}/v1/models`, { headers: headers(env) });
   if (!res.ok) throw new Error(`models ${res.status}`);
   const body = await res.json();
   const id = body?.data?.[0]?.id;
@@ -84,7 +87,7 @@ async function modelName(env) {
 }
 
 // Pull the JSON object out of a reply (models sometimes wrap it in ``` or add text / thinking).
-function extractJson(text) {
+export function extractJson(text) {
   const t = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '');
   const start = t.indexOf('{');
   const end = t.lastIndexOf('}');
@@ -144,7 +147,7 @@ const setting = (v, def, min, max) => Math.min(Math.max(Number(v) || def, min), 
 
 // One request for a batch of outlets -> Map(code -> {summary, fix}). Throws on HTTP errors.
 async function askBatch(env, model, items) {
-  const res = await withTimeout(`${base(env)}/v1/chat/completions`, {
+  const res = await withTimeout(env, `${base(env)}/v1/chat/completions`, {
     method: 'POST',
     headers: headers(env),
     body: JSON.stringify({
@@ -181,6 +184,7 @@ async function askBatchWithRetry(env, model, items) {
       if (got.size > 0) return got;
       last = new Error('reply was not valid JSON');
     } catch (err) {
+      if (err.budget) throw err; // out of requests for this run: retrying now can't help
       last = err.name === 'AbortError' ? new Error('timed out') : err;
       if (err.permanent) break; // wrong token / model: retrying won't help
     }
@@ -203,7 +207,7 @@ export async function suggestFixes(env, items) {
   // Wait for the GPU to be up before sending outlets (otherwise every request gets an instant 503)
   try {
     const polls = await warmUp(env);
-    if (polls) console.log(`LLM endpoint ready after ~${polls * 15}s warm-up`);
+    if (polls) console.log(`LLM endpoint ready after ~${polls * 30}s warm-up`);
   } catch (err) {
     console.error('LLM endpoint not ready, using fixed lines:', err.message);
     out.error = err.message;
@@ -218,7 +222,18 @@ export async function suggestFixes(env, items) {
     return out;
   }
   const failures = [];
-  const size = setting(env.LLM_BATCH, 1, 1, 10);
+  // Request budget (14/10, Workers Free = 50 per run): keep 2 for saving the trends, and put more outlets in each
+  // request when there are many (max 3 per request: 15 reviews each must fit the model's 8k-token context).
+  // Outlets that still don't fit keep the fixed line.
+  const RESERVE = 2;
+  if (env.__budget) env.__budget.limit -= RESERVE;
+  try {
+  const room = Math.max(1, left(env));
+  const size = Math.min(Math.max(setting(env.LLM_BATCH, 1, 1, 10), Math.ceil(items.length / room)), Math.max(3, setting(env.LLM_BATCH, 1, 1, 10)));
+  if (items.length > room * size) {
+    failures.push(...items.slice(room * size).map(() => 'not enough requests left this run'));
+    items = items.slice(0, room * size);
+  }
   const parallel = setting(env.LLM_CONCURRENCY, 6, 1, 6); // Workers: max 6 simultaneous outgoing connections
   const batches = [];
   for (let i = 0; i < items.length; i += size) batches.push(items.slice(i, i + size));
@@ -243,6 +258,9 @@ export async function suggestFixes(env, items) {
   await Promise.all(Array.from({ length: Math.min(parallel, queue.length) }, async () => {
     while (queue.length) await run(queue.shift());
   }));
-  if (failures.length) out.error = `${failures.length} of ${items.length} outlet(s) fell back (model ${model}): ${failures[0]}`;
+  } finally {
+    if (env.__budget) env.__budget.limit += RESERVE;
+  }
+  if (failures.length) out.error = `${failures.length} outlet(s) fell back (model ${model}): ${failures[0]}`;
   return out;
 }

@@ -5,6 +5,7 @@
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { sbPublic } from './supabase.js';
 import { LANGS, pickLang, tr, reasonText } from './push-i18n.js';
+import { net, need, cached } from './net.js';
 
 const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood', google: 'Google' };
 
@@ -24,8 +25,9 @@ async function recipients(db, outletId, route) {
     }
     groups.outlet = ids;
   }
-  if (route.includes('cs')) groups.cs = (await db.get('profiles?select=user_id&role=eq.customer_service')).map((r) => r.user_id);
-  if (route.includes('ops')) groups.ops = (await db.get('profiles?select=user_id&role=eq.operations_team')).map((r) => r.user_id);
+  // CS / operations lists are the same for every alert: loaded once per run
+  if (route.includes('cs')) groups.cs = (await cached(db.env, 'cs', () => db.get('profiles?select=user_id&role=eq.customer_service'))).map((r) => r.user_id);
+  if (route.includes('ops')) groups.ops = (await cached(db.env, 'ops', () => db.get('profiles?select=user_id&role=eq.operations_team'))).map((r) => r.user_id);
   return { groups, outletName: outletRow?.name || null };
 }
 
@@ -61,6 +63,7 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
   const none = { outlet: 0, cs: 0, ops: 0, total: 0 };
   if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !route?.length) return none;
   const db = sbPublic(env);
+  db.env = env;
   const { groups, outletName } = await recipients(db, review.outlet_id, route);
   const groupOf = new Map();
   for (const [g, ids] of Object.entries(groups)) for (const id of ids) if (!groupOf.has(id)) groupOf.set(id, g);
@@ -84,6 +87,8 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
     privateKey: env.VAPID_PRIVATE_KEY,
   };
 
+  // All devices or none: never send to only some of them and then retry (that would double-alert people)
+  need(env, subs.length + 1);
   const sent = { ...none };
   await Promise.all(
     subs.map(async (s) => {
@@ -93,7 +98,7 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
           { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
           vapid
         );
-        const res = await fetch(s.endpoint, payload);
+        const res = await net(env)(s.endpoint, payload);
         if (res.ok) {
           sent[groupOf.get(s.user_id)] += 1;
           sent.total += 1;

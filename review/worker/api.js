@@ -8,6 +8,7 @@
 import { sb } from './supabase.js';
 import { classifyPending } from './classify.js';
 import { buildWeeklyTrends } from './trends.js';
+import { withBudget } from './net.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 export const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'customer_service'];
@@ -52,12 +53,12 @@ export async function handleData(request, env) {
   const [reviews, alerts, trends] = await Promise.all([
     db.get(
       `reviews?select=id,outlet_id,platform,rating,author_name,comment,review_created_at,ingested_at,` +
-        `review_classifications(categories,sentiment,flagged_items,summary_reason,requires_alert)` +
+        `review_classifications(categories,sentiment,flagged_items,summary_reason,requires_alert,source,llm_status,llm_detail)` +
         `&outlet_id=${inList(ids)}&ingested_at=gte.${encodeURIComponent(since)}&order=ingested_at.desc&limit=500`
     ),
     db.get(
-      `review_alerts?select=id,review_id,outlet_id,status,sent_to_ops,sent_to_cs,ops_notes,cs_outreach_notes,dispatched_at,resolved_at,` +
-        `reviews(platform,rating,author_name,comment,review_created_at,review_classifications(summary_reason,categories,sentiment,flagged_items))` +
+      `review_alerts?select=id,review_id,outlet_id,status,severity,route,sent_to_ops,sent_to_cs,ops_notes,cs_outreach_notes,dispatched_at,resolved_at,` +
+        `reviews(platform,rating,author_name,comment,review_created_at,review_classifications(summary_reason,categories,sentiment,flagged_items,source,llm_status,llm_detail))` +
         `&outlet_id=${inList(ids)}&or=(status.neq.resolved,resolved_at.gte.${encodeURIComponent(new Date(Date.now() - 7 * DAY).toISOString())})` +
         `&order=dispatched_at.desc&limit=200`
     ),
@@ -114,7 +115,7 @@ export async function handleTrendsRebuild(request, env) {
   if (who.role !== 'operations_team') return json({ error: 'operations team only' }, 403);
   const body = await request.json().catch(() => ({}));
   const which = body.week === 'last' ? 'last' : 'current';
-  const r = await buildWeeklyTrends(env, Date.now(), { which });
+  const r = await buildWeeklyTrends(withBudget(env), Date.now(), { which });
   console.log(`manual trends rebuild (${which}) by ${who.user.email}: ${r.outlets} outlet(s), ${r.ai} AI fix(es)`);
   return json({ ok: true, ...r });
 }
@@ -122,7 +123,7 @@ export async function handleTrendsRebuild(request, env) {
 // ---------- Instant classification webhook ----------
 // Supabase (trigger on review_watcher.reviews + pg_net) POSTs here right after reviews are inserted,
 // with header x-webhook-secret = CLASSIFY_WEBHOOK_SECRET (Worker secret; same value in Supabase Vault).
-// Runs the same classifyPending() as the 5-min cron, so overlapping runs can't double-alert.
+// Overlapping runs can't double-alert (one classification per review). Pushes + AI checks go to the queue.
 function sameSecret(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
   let diff = 0;
@@ -135,8 +136,8 @@ export async function handleClassifyWebhook(request, env) {
     return json({ error: 'unauthorized' }, 401);
   }
   try {
-    const r = await classifyPending(env);
-    console.log(`webhook: classified ${r.classified}, alerts ${r.alerts}, pushed ${r.pushed}${r.more ? ' (more left: next insert continues)' : ''}`);
+    const r = await classifyPending(withBudget(env));
+    console.log(`webhook: classified ${r.classified}, alerts ${r.alerts}, pushed ${r.pushed}, AI checks ${r.ai}${r.more ? ' (more left: continues in the queue)' : ''}`);
     return json({ ok: true, ...r });
   } catch (err) {
     // Shown in Supabase (net._http_response) so failures are visible; the next insert retries.

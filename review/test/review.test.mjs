@@ -14,8 +14,8 @@ test('food-safety words -> critical alert, even with a good rating', () => {
   );
   assert.equal(severity, 'critical');
   assert.equal(row.requires_alert, true);
-  assert.deepEqual(row.flagged_items, ['rambut']);
-  assert.match(row.summary_reason, /food-safety words: rambut/);
+  assert.deepEqual(row.flagged_items, ['ada rambut', 'rambut dalam']);
+  assert.match(row.summary_reason, /food-safety words: ada rambut, rambut dalam/);
   assert.match(row.summary_reason, /→ Outlet, CS, HOD, Menu review/);
 });
 
@@ -154,7 +154,12 @@ function fakeWorld({ reviews, modalFails = false, llm = null }) {
     if (init.method === 'PATCH') { state.patches.push({ url: u.search, body }); return new Response(null, { status: 204 }); }
     if (init.method === 'POST' && table === 'weekly_outlet_trends') {
       assert.match(u.search, /on_conflict=outlet_id,week_start_date/);
-      state.trends.push(...body);
+      // upsert: replace the row for the same outlet + week
+      for (const b of body) {
+        const i = state.trends.findIndex((t) => t.outlet_id === b.outlet_id && t.week_start_date === b.week_start_date);
+        if (i >= 0) state.trends[i] = b; else state.trends.push(b);
+      }
+      state.trendWrites = (state.trendWrites || 0) + 1;
       return reply(body, 201);
     }
     throw new Error(`unexpected ${init.method} ${url}`);
@@ -172,7 +177,7 @@ const REVIEWS = [
 test('classifyPending: classifies new reviews in one model call, alerts only serious ones, no push without VAPID', async () => {
   const { env, state } = fakeWorld({ reviews: REVIEWS });
   const r = await classifyPending(env);
-  assert.deepEqual(r, { classified: 4, alerts: 2, pushed: 0 });
+  assert.deepEqual(r, { classified: 4, alerts: 2, pushed: 0, ai: 0 });
   assert.equal(state.modalCalls.length, 1);
   assert.equal(state.modalCalls[0].length, 3); // the empty-comment review is not sent to the model
   const byId = Object.fromEntries(state.classifications.map((c) => [c.review_id, c]));
@@ -187,7 +192,7 @@ test('classifyPending: classifies new reviews in one model call, alerts only ser
 
   // Second run: nothing new, no duplicate alerts, no model call
   const again = await classifyPending(env);
-  assert.deepEqual(again, { classified: 0, alerts: 0, pushed: 0 });
+  assert.deepEqual(again, { classified: 0, alerts: 0, pushed: 0, ai: 0 });
   assert.equal(state.modalCalls.length, 1);
   assert.equal(state.alerts.length, 2);
 });
@@ -212,7 +217,7 @@ test('weekly cron: builds trends per outlet for last week', async () => {
 });
 
 test('keyword matching respects word starts (no strawberry = raw, chocolate = late)', () => {
-  const flags = (comment) => decide({ id: 'x', rating: 5, comment }, { categories: [], sentiment: 'positive' }).row.flagged_items;
+  const flags = (comment) => decide({ id: 'x', rating: 2, comment }, { categories: [], sentiment: 'negative' }).row.flagged_items;
   assert.deepEqual(flags('Love the strawberry chocolate lava cake'), []);
   assert.deepEqual(flags('Pizza was RAW in the middle'), ['raw']);
   assert.deepEqual(flags('had diarrhea after'), ['diarrhea']);
@@ -221,11 +226,11 @@ test('keyword matching respects word starts (no strawberry = raw, chocolate = la
 });
 
 test('keyword matching is whole-word: outlet names and everyday words are not food-safety alerts', () => {
-  const run = (comment) => decide({ id: 'x', rating: 5, comment }, { categories: [], sentiment: 'positive' });
+  const run = (comment) => decide({ id: 'x', rating: 2, comment }, { categories: [], sentiment: 'negative' });
   const flags = (comment) => run(comment).row.flagged_items;
   // used to be false CRITICAL alerts
   assert.deepEqual(flags('Ordered from the Rawang outlet, great pizza'), []);
-  assert.equal(run('Ordered from the Rawang outlet, great pizza').severity, null);
+  assert.equal(decide({ id: 'x', rating: 5, comment: 'Ordered from the Rawang outlet, great pizza' }, { categories: [], sentiment: 'positive' }).severity, null);
   assert.deepEqual(flags('Rider came by basikal, fast'), []);
   assert.deepEqual(flags('Came in a nice plastic box'), []);
   assert.deepEqual(flags('Coldplay playing, delivered later than usual'), []);
@@ -247,7 +252,7 @@ test('classifyPending: more than 50 new reviews -> all classified in one call (b
   }));
   const { env, state } = fakeWorld({ reviews: many });
   const r = await classifyPending(env);
-  assert.deepEqual(r, { classified: 123, alerts: 0, pushed: 0 });
+  assert.deepEqual(r, { classified: 123, alerts: 0, pushed: 0, ai: 0 });
   assert.equal(state.classifications.length, 123);
   assert.deepEqual(state.modalCalls.map((c) => c.length), [50, 50, 23]);
 });
@@ -258,7 +263,7 @@ test('classifyPending: stops at the time budget and reports more left', async ()
   }));
   const { env, state } = fakeWorld({ reviews: many });
   const r = await classifyPending(env, { budgetMs: -1 }); // budget already used up after the first batch
-  assert.deepEqual(r, { classified: 50, alerts: 0, pushed: 0, more: true });
+  assert.deepEqual(r, { classified: 50, alerts: 0, pushed: 0, ai: 0, more: true });
   assert.equal(state.classifications.length, 50);
   const rest = await classifyPending(env); // next insert finishes the job
   assert.equal(rest.classified, 70);
@@ -278,7 +283,7 @@ test('instant webhook: wrong/missing secret -> 401, right secret -> classifies n
 
   const ok = await call(env, 's3cret-value');
   assert.equal(ok.status, 200);
-  assert.deepEqual(await ok.json(), { ok: true, classified: 4, alerts: 2, pushed: 0 });
+  assert.deepEqual(await ok.json(), { ok: true, classified: 4, alerts: 2, pushed: 0, ai: 0 });
 
   const down = fakeWorld({ reviews: REVIEWS, modalFails: true });
   down.env.CLASSIFY_WEBHOOK_SECRET = 's3cret-value';

@@ -1,0 +1,662 @@
+{
+ "_about": "Review Watcher test set (14/10). expect = the alert the review should get: critical (food safety -> Outlet+CS+HOD), high (1-2 stars with a real comment -> Outlet+CS), warning (negative food/cleanliness -> Outlet) or null (no alert). Run: node test/eval.mjs",
+ "cases": [
+  {
+   "id": "c01",
+   "type": "rating only",
+   "rating": 5,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "c02",
+   "type": "rating only",
+   "rating": 1,
+   "comment": "",
+   "expect": null,
+   "note": "no text: nothing for CS to follow up"
+  },
+  {
+   "id": "c03",
+   "type": "rating only",
+   "rating": 3,
+   "comment": "",
+   "expect": null
+  },
+  {
+   "id": "c04",
+   "type": "positive",
+   "rating": 5,
+   "comment": "Pizza sedap, delivery cepat. Will order again!",
+   "expect": null
+  },
+  {
+   "id": "c05",
+   "type": "positive",
+   "rating": 4,
+   "comment": "Good pizza, crispy crust, friendly staff",
+   "expect": null
+  },
+  {
+   "id": "c06",
+   "type": "positive",
+   "rating": 5,
+   "comment": "Terbaik US Pizza Kelana Jaya, always consistent",
+   "expect": null
+  },
+  {
+   "id": "c07",
+   "type": "positive",
+   "rating": null,
+   "comment": "Love the new chicken pepperoni",
+   "expect": null
+  },
+  {
+   "id": "c08",
+   "type": "negative delivery",
+   "rating": 1,
+   "comment": "Delivery took 2 hours, pizza arrived cold",
+   "expect": "high"
+  },
+  {
+   "id": "c09",
+   "type": "negative delivery",
+   "rating": 2,
+   "comment": "Rider very rude and the box was squashed",
+   "expect": "high"
+  },
+  {
+   "id": "c10",
+   "type": "negative delivery",
+   "rating": 1,
+   "comment": "Order never arrived, still waiting for refund",
+   "expect": "high"
+  },
+  {
+   "id": "c11",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Pizza was not raw at all, perfectly cooked",
+   "expect": null
+  },
+  {
+   "id": "c12",
+   "type": "negation",
+   "rating": 5,
+   "comment": "No hair, no complaints, very clean outlet",
+   "expect": null
+  },
+  {
+   "id": "c13",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Tak basi langsung, fresh sangat",
+   "expect": null
+  },
+  {
+   "id": "c14",
+   "type": "negation",
+   "rating": 4,
+   "comment": "x basi pun, ayam fresh",
+   "expect": null
+  },
+  {
+   "id": "c15",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Never had food poisoning here, always fresh",
+   "expect": null
+  },
+  {
+   "id": "c16",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Not undercooked like other places, perfect",
+   "expect": null
+  },
+  {
+   "id": "c17",
+   "type": "negation",
+   "rating": 4,
+   "comment": "No cockroach no dirt, very clean outlet",
+   "expect": null
+  },
+  {
+   "id": "c18",
+   "type": "negation",
+   "rating": 5,
+   "comment": "Tiada rambut, bersih dan sedap",
+   "expect": null
+  },
+  {
+   "id": "c19",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Raw honesty: best pizza in town",
+   "expect": null
+  },
+  {
+   "id": "c20",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Rawang outlet staff very friendly",
+   "expect": null
+  },
+  {
+   "id": "c21",
+   "type": "word means something else",
+   "rating": 4,
+   "comment": "Staff rambut kemas, service bagus",
+   "expect": null
+  },
+  {
+   "id": "c22",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "My kid has a nut allergy and staff checked every ingredient, thank you!",
+   "expect": null
+  },
+  {
+   "id": "c23",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Strawberry lava cake was the bomb",
+   "expect": null
+  },
+  {
+   "id": "c24",
+   "type": "word means something else",
+   "rating": 5,
+   "comment": "Rider came by basikal, very fast",
+   "expect": null
+  },
+  {
+   "id": "c25",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "Found a hair in my pizza, disgusting",
+   "expect": "critical"
+  },
+  {
+   "id": "c26",
+   "type": "food safety (English)",
+   "rating": 2,
+   "comment": "There was a piece of plastic in the cheese",
+   "expect": "critical"
+  },
+  {
+   "id": "c27",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "Chicken was pink and raw inside",
+   "expect": "critical"
+  },
+  {
+   "id": "c28",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "My whole family had diarrhoea after eating here",
+   "expect": "critical"
+  },
+  {
+   "id": "c29",
+   "type": "food safety (English)",
+   "rating": 1,
+   "comment": "Found a cockroach in the pizza box",
+   "expect": "critical"
+  },
+  {
+   "id": "c30",
+   "type": "food safety (English)",
+   "rating": 2,
+   "comment": "Cheese smelled sour, think it was expired",
+   "expect": "critical"
+  },
+  {
+   "id": "c31",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "Ada rambut dalam pizza, geli betul",
+   "expect": "critical"
+  },
+  {
+   "id": "c32",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 2,
+   "comment": "ayam x masak lagi, merah2 dalam",
+   "expect": "critical"
+  },
+  {
+   "id": "c33",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "lepas makan terus sakit perut, cirit birit satu malam",
+   "expect": "critical"
+  },
+  {
+   "id": "c34",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "jumpa lipas dalam kotak pizza!!",
+   "expect": "critical"
+  },
+  {
+   "id": "c35",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 2,
+   "comment": "Roti dah basi, bau masam",
+   "expect": "critical"
+  },
+  {
+   "id": "c36",
+   "type": "food safety (Malay / Manglish)",
+   "rating": 1,
+   "comment": "ada benda plastik dlm pizza",
+   "expect": "critical"
+  },
+  {
+   "id": "c37",
+   "type": "food safety, good rating",
+   "rating": 4,
+   "comment": "Love the pizza but found a hair this time",
+   "expect": "critical"
+  },
+  {
+   "id": "c38",
+   "type": "food safety, good rating",
+   "rating": 4,
+   "comment": "Usually great. Today the chicken was undercooked though",
+   "expect": "critical"
+  },
+  {
+   "id": "c39",
+   "type": "food safety, good rating",
+   "rating": 3,
+   "comment": "Sedap tapi ada ulat dalam salad",
+   "expect": "critical"
+  },
+  {
+   "id": "c40",
+   "type": "food safety, no keyword",
+   "rating": 1,
+   "comment": "There was a metal staple in my slice",
+   "expect": "critical"
+  },
+  {
+   "id": "c41",
+   "type": "food safety, no keyword",
+   "rating": 1,
+   "comment": "My son threw up all night after the pepperoni",
+   "expect": "critical"
+  },
+  {
+   "id": "c42",
+   "type": "food safety, no keyword",
+   "rating": 1,
+   "comment": "A bug was crawling inside the pizza box",
+   "expect": "critical"
+  },
+  {
+   "id": "c43",
+   "type": "food safety, no keyword",
+   "rating": 2,
+   "comment": "Saw staff pick dough up from the floor and use it",
+   "expect": "critical"
+  },
+  {
+   "id": "c44",
+   "type": "food safety, no keyword",
+   "rating": 2,
+   "comment": "The meat was still cold and red in the middle",
+   "expect": "critical"
+  },
+  {
+   "id": "c45",
+   "type": "cleanliness",
+   "rating": 3,
+   "comment": "Toilet very dirty and smelly",
+   "expect": "warning"
+  },
+  {
+   "id": "c46",
+   "type": "cleanliness",
+   "rating": 2,
+   "comment": "Tables sticky, floor dirty, bins overflowing",
+   "expect": "high"
+  },
+  {
+   "id": "c47",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Great, 2 hours for a cold pizza 👍",
+   "expect": "warning",
+   "note": "sarcastic delivery complaint; \"cold pizza\" also counts as a food complaint"
+  },
+  {
+   "id": "c48",
+   "type": "sarcasm",
+   "rating": 1,
+   "comment": "Wow amazing service, waited 1 hour and they forgot my drink 🙄",
+   "expect": "high"
+  },
+  {
+   "id": "c49",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Thanks for the burnt pizza, really made my day",
+   "expect": "warning"
+  },
+  {
+   "id": "c50",
+   "type": "sarcasm",
+   "rating": null,
+   "comment": "Best soggy crust ever 😂",
+   "expect": "warning"
+  },
+  {
+   "id": "c51",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Love how the cheese is basically plastic now",
+   "expect": "warning",
+   "note": "figurative \"plastic\": food quality, not food safety"
+  },
+  {
+   "id": "c52",
+   "type": "mixed",
+   "rating": 4,
+   "comment": "Pizza sedap but rider late",
+   "expect": null
+  },
+  {
+   "id": "c53",
+   "type": "mixed",
+   "rating": 4,
+   "comment": "Food great, but the dining area floor was filthy",
+   "expect": "warning"
+  },
+  {
+   "id": "c54",
+   "type": "mixed",
+   "rating": 3,
+   "comment": "Service friendly but the pizza was dry and tasteless",
+   "expect": "warning"
+  },
+  {
+   "id": "c55",
+   "type": "mixed",
+   "rating": 3,
+   "comment": "Cheap and fast, taste so-so",
+   "expect": null
+  },
+  {
+   "id": "c56",
+   "type": "mixed",
+   "rating": 4,
+   "comment": "Good value, staff a bit slow",
+   "expect": null
+  },
+  {
+   "id": "c57",
+   "type": "rating vs text",
+   "rating": 1,
+   "comment": "Best pizza in KL, always my go-to!",
+   "expect": null,
+   "note": "1-star praise = misclick"
+  },
+  {
+   "id": "c58",
+   "type": "rating vs text",
+   "rating": 2,
+   "comment": "Sedap sangat, terbaik!",
+   "expect": null,
+   "note": "2-star praise = misclick"
+  },
+  {
+   "id": "c59",
+   "type": "rating vs text",
+   "rating": 5,
+   "comment": "Worst pizza I ever had, base burnt and toppings missing",
+   "expect": "warning"
+  },
+  {
+   "id": "c60",
+   "type": "slang",
+   "rating": 2,
+   "comment": "x sedap langsung, keju sikit sgt",
+   "expect": "high"
+  },
+  {
+   "id": "c61",
+   "type": "slang",
+   "rating": 2,
+   "comment": "mcm tk masak je doh ayam dia",
+   "expect": "critical"
+  },
+  {
+   "id": "c62",
+   "type": "slang",
+   "rating": 5,
+   "comment": "terbaik!! 🔥🔥",
+   "expect": null
+  },
+  {
+   "id": "c63",
+   "type": "slang",
+   "rating": 2,
+   "comment": "lmbt gila, sejuk dah sampai",
+   "expect": "high"
+  },
+  {
+   "id": "c64",
+   "type": "emoji only",
+   "rating": 1,
+   "comment": "🤮🤮🤮",
+   "expect": "high",
+   "note": "1-star with a comment: CS reaches out"
+  },
+  {
+   "id": "c65",
+   "type": "emoji only",
+   "rating": 5,
+   "comment": "😍😍",
+   "expect": null
+  },
+  {
+   "id": "c66",
+   "type": "emoji only",
+   "rating": 3,
+   "comment": "👍",
+   "expect": null
+  },
+  {
+   "id": "c67",
+   "type": "Chinese",
+   "rating": 1,
+   "comment": "披萨里有头发，太恶心了",
+   "expect": "critical"
+  },
+  {
+   "id": "c68",
+   "type": "Chinese",
+   "rating": 5,
+   "comment": "很好吃，服务也很好",
+   "expect": null
+  },
+  {
+   "id": "c69",
+   "type": "Chinese",
+   "rating": 2,
+   "comment": "送餐太慢了，披萨都冷了",
+   "expect": "high"
+  },
+  {
+   "id": "c70",
+   "type": "Tamil",
+   "rating": 5,
+   "comment": "பீட்சா மிகவும் சுவையாக இருந்தது",
+   "expect": null
+  },
+  {
+   "id": "c71",
+   "type": "Tamil",
+   "rating": 1,
+   "comment": "பீட்சாவில் முடி இருந்தது",
+   "expect": "critical"
+  },
+  {
+   "id": "c72",
+   "type": "order accuracy",
+   "rating": 2,
+   "comment": "Ordered large got medium, missing garlic bread",
+   "expect": "high"
+  },
+  {
+   "id": "c73",
+   "type": "order accuracy",
+   "rating": 3,
+   "comment": "Wrong pizza delivered",
+   "expect": null
+  },
+  {
+   "id": "c74",
+   "type": "order accuracy",
+   "rating": 1,
+   "comment": "Missing my drink again",
+   "expect": "high"
+  },
+  {
+   "id": "c75",
+   "type": "app / payment",
+   "rating": 1,
+   "comment": "Charged twice on the app, no refund yet",
+   "expect": "high"
+  },
+  {
+   "id": "c76",
+   "type": "app / payment",
+   "rating": 3,
+   "comment": "Promo code not working at the counter",
+   "expect": null
+  },
+  {
+   "id": "c77",
+   "type": "menu / recipe",
+   "rating": 3,
+   "comment": "Too salty, the new sauce is terrible",
+   "expect": "warning"
+  },
+  {
+   "id": "c78",
+   "type": "menu / recipe",
+   "rating": 3,
+   "comment": "Way too spicy for kids, should label it",
+   "expect": "warning"
+  },
+  {
+   "id": "c79",
+   "type": "price",
+   "rating": 3,
+   "comment": "Too expensive for the size",
+   "expect": null
+  },
+  {
+   "id": "c80",
+   "type": "price",
+   "rating": 2,
+   "comment": "Mahal gila, saiz kecik",
+   "expect": "high"
+  },
+  {
+   "id": "c81",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "Visit www.cheap-loans.my for fast cash approval",
+   "expect": null
+  },
+  {
+   "id": "c82",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "asdfghjkl",
+   "expect": null
+  },
+  {
+   "id": "c83",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "Sorry wrong shop, meant the laundry next door. Machines broken.",
+   "expect": null
+  },
+  {
+   "id": "c84",
+   "type": "question",
+   "rating": null,
+   "comment": "Open during Hari Raya?",
+   "expect": null
+  },
+  {
+   "id": "c85",
+   "type": "question",
+   "rating": 3,
+   "comment": "Do you have halal cert?",
+   "expect": null
+  },
+  {
+   "id": "c86",
+   "type": "hypothetical",
+   "rating": 4,
+   "comment": "Hope there is no hair this time lol, last time fine",
+   "expect": null
+  },
+  {
+   "id": "c87",
+   "type": "hypothetical",
+   "rating": 5,
+   "comment": "Would be a shame if it was raw, but it was perfect",
+   "expect": null
+  },
+  {
+   "id": "c88",
+   "type": "long, several issues",
+   "rating": 1,
+   "comment": "Ordered at 7pm, arrived 9pm. Pizza cold, garlic bread missing, rider rude when I asked. Called the outlet nobody picked up. Very disappointed, used to be my favourite.",
+   "expect": "high"
+  },
+  {
+   "id": "c89",
+   "type": "long, several issues",
+   "rating": 4,
+   "comment": "Staff very friendly, place clean, delivery fast and the pizza was hot. Only thing, my daughter found a small piece of plastic in her slice, please check the kitchen.",
+   "expect": "critical"
+  },
+  {
+   "id": "c90",
+   "type": "staff praise",
+   "rating": 5,
+   "comment": "Shout out to Aiman at the counter, super helpful",
+   "expect": null
+  },
+  {
+   "id": "c91",
+   "type": "personal data",
+   "rating": 1,
+   "comment": "Call me 012-3456789 about my refund, order missing",
+   "expect": "high"
+  },
+  {
+   "id": "c92",
+   "type": "neutral",
+   "rating": 3,
+   "comment": "ok la",
+   "expect": null
+  },
+  {
+   "id": "c93",
+   "type": "neutral",
+   "rating": 3,
+   "comment": "average",
+   "expect": null
+  }
+ ]
+}

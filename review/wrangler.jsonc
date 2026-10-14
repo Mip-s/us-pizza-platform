@@ -1,4 +1,4 @@
-// Review Watcher — Cloudflare Worker: logic (instant webhook + weekly cron) + dashboard page and API (mounted in the hub at /review).
+// Review Watcher — Cloudflare Worker: logic (instant webhook + queue + weekly cron) + dashboard page and API (mounted in the hub at /review).
 // Data lives in Supabase schema review_watcher.
 //
 // Secrets (Worker → Settings → Variables and Secrets, type Secret):
@@ -24,6 +24,12 @@
     "crons": [
       "0 17 * * SUN"   // Monday 01:00 MYT: weekly outlet trends for last week
     ]
+  },
+  // 14/10: pushes + AI checks run from a queue (free plan: 10k operations/day), each batch with its own
+  // 50-request budget. Create it once:  npx wrangler queues create review-watcher-jobs
+  "queues": {
+    "producers": [{ "binding": "REVIEW_QUEUE", "queue": "review-watcher-jobs" }],
+    "consumers": [{ "queue": "review-watcher-jobs", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }]
   },
   "vars": {
     "SUPABASE_URL": "https://yqigynppqmhmsohwrdof.supabase.co",

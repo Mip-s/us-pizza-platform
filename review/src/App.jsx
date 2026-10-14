@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase, api, HUB_URL } from './supabase.js';
+import { supabase, api, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import LangSelect from './LangSelect.jsx';
 import { PagedSection } from './Paged.jsx';
@@ -87,7 +87,7 @@ function SentimentPill({ s }) {
 function AlertCard({ alert, outletName, role, onUpdate, focused = false }) {
   const r = alert.review || {};
   const cls = r.classification || {};
-  const sev = SEVERITY[severityOf(cls, r.rating)];
+  const sev = SEVERITY[alert.severity] || SEVERITY[severityOf(cls, r.rating)]; // severity stored since 14/10
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -123,8 +123,10 @@ function AlertCard({ alert, outletName, role, onUpdate, focused = false }) {
         {r.comment ? <blockquote>“{r.comment}”</blockquote> : <p className="muted">{t('No comment')}</p>}
         {r.author_name && <div className="muted small">— {r.author_name}</div>}
         {cls.summary_reason && <p className="reason">{reasonText(cls.summary_reason)}</p>}
+        {cls.source === 'llm' && cls.llm_detail?.summary && <p className="ai-summary small"><span className="ai-tag">AI</span> {cls.llm_detail.summary}</p>}
+        {cls.llm_status === 'pending' && <p className="muted small">{t('AI check in progress…')}</p>}
         <div className="sent muted small">
-          {t('Sent to:')} {[alert.sent_to_ops && t('Outlet'), alert.sent_to_cs && t('CS')].filter(Boolean).join(', ') || t('not delivered yet (no one subscribed to alerts)')}
+          {t('Sent to:')} {[alert.sent_to_ops && t('Outlet'), alert.sent_to_ops && (alert.route || []).includes('ops') && t('HOD'), alert.sent_to_cs && t('CS')].filter(Boolean).join(', ') || t('not delivered yet (no one subscribed to alerts)')}
         </div>
         {(alert.ops_notes || alert.cs_outreach_notes) && (
           <div className="notes">
@@ -222,7 +224,7 @@ export default function App() {
     }
   };
   const pullDistance = usePullToRefresh(handleRefresh);
-  const signOut = () => supabase.auth.signOut({ scope: 'local' }); // this device only
+  const signOut = () => signOutHere(); // this device only; also takes it off their alerts (12/10)
 
   // Opened from a push alert (12/10): ?outlet=<id>&alert=<id>#needs-action -> that outlet's alerts, this one marked
   const [focusAlert] = useState(() => new URLSearchParams(window.location.search).get('alert') || '');
@@ -503,7 +505,7 @@ export default function App() {
       </PagedSection>
 
       <PagedSection id="rw-reviews" title={t('Latest reviews')} items={reviews.slice(0, 100)} loading={!data}
-        note={t('{n} shown', { n: reviews.length })}
+        note={t('{n} shown', { n: Math.min(reviews.length, 100) })}
         empty={<p className="muted">{t('No reviews match these filters.')}</p>}>
         {(shown) => (
           <ul className="reviews">
@@ -513,6 +515,7 @@ export default function App() {
                   <Stars n={r.rating} />
                   <span className="muted small">{PLATFORM[r.platform] || r.platform} · {outletName[r.outlet_id]} · {ago(r.review_created_at || r.ingested_at)}</span>
                   {r.classification?.requires_alert && <span className="pill pill-amber"><span className="pill-icon">!</span>{t('Alerted')}</span>}
+                  {r.classification?.source === 'llm' && <span className="ai-tag" title={t('Checked by AI (negation, sarcasm, mixed reviews)')}>AI</span>}
                 </div>
                 {r.comment ? <p className="review-text">{r.comment}</p> : <p className="muted small">{t('No comment')}</p>}
                 <div className="chips">

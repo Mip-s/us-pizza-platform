@@ -41,6 +41,29 @@ Monday 01:00 MYT ──▶ Worker ──▶ weekly_outlet_trends (last Mon–Sun
 - Keywords match at the start of a word (so "strawberry" is not "raw").
 - Weekly complaint counts = reviews in that category that are negative or ≤ 2★.
 
+## AI check (14/10)
+SetFit sorts every review instantly. Reviews that need judgment get a second read by the LLM
+(`worker/judge.js`, same Modal app as the weekly fixes: **review-watcher-llm**, Qwen3.6-35B-A3B):
+safety words (also negated ones), ≤ 2★, rating vs text mismatch, mixed / sarcastic, low SetFit confidence.
+The AI's categories, sentiment and food-safety call replace SetFit's for those reviews (`source = 'llm'`,
+details in `llm_detail`), and the alert is decided from them by `decideFromAi()` in `rules.js`.
+- Clear food-safety complaints are pushed straight away; the AI can downgrade them afterwards (note added, a person resolves).
+- Other hard reviews wait for the AI (a few minutes on a GPU cold start). AI down 3 times → the SetFit decision is used.
+- Safety words don't count when negated ("not raw", "tak basi", "没有头发") or on a happy 4★+ review (the AI decides those).
+
+## Queue + request budget (14/10)
+Workers Free allows 50 outgoing requests per run. Pushes and AI checks run from the Cloudflare Queue
+`review-watcher-jobs` (`worker/queue.js`), each batch with its own budget (`worker/net.js`); all alert rows of
+a batch are written in one request. Create the queue once: `npx wrangler queues create review-watcher-jobs`.
+
+## Test set
+`test/review_cases.json`: 93 labelled reviews, one or more per review type (negation, sarcasm, Malay/Manglish,
+Chinese, Tamil, misclicks, spam, food safety without keywords …).
+- `node test/eval.mjs --rules-only` — rules only, no network
+- `node test/eval.mjs --no-ai` — SetFit + rules (`$env:SETFIT_API_KEY="..."`)
+- `node test/eval.mjs` — full pipeline incl. AI (`$env:SETFIT_API_KEY` + `$env:MODAL_LLM_KEY`)
+Prints accuracy per type and every miss; rerun after changing a rule or the prompt.
+
 ## Who sees what (dashboard)
 Operations + Customer Service: all outlets. Area manager: their outlets. Outlet manager: own outlet.
 (Supabase RLS on `outlets` decides; the Worker reads review data only for those outlets.)

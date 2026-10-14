@@ -5,7 +5,7 @@
 
 import { sb, sbPublic } from './supabase.js';
 import { lastWeek, thisWeek, weeklyTrends, isComplaint } from './rules.js';
-import { suggestFixes } from './llm.js';
+import { suggestFixes, llmEnabled } from './llm.js';
 
 const PAGE = 1000;
 
@@ -16,7 +16,7 @@ export async function buildWeeklyTrends(env, now = Date.now(), { which = 'last' 
   const rows = [];
   for (let offset = 0; ; offset += PAGE) {
     const page = await db.get(
-      `reviews?select=outlet_id,rating,platform,comment,review_created_at,review_classifications!inner(categories,sentiment)` +
+      `reviews?select=outlet_id,rating,platform,comment,review_created_at,review_classifications!inner(categories,sentiment,llm_detail)` +
         `&review_created_at=gte.${encodeURIComponent(week.fromIso)}&review_created_at=lt.${encodeURIComponent(week.toIso)}` +
         `&order=id&limit=${PAGE}&offset=${offset}`
     );
@@ -29,6 +29,7 @@ export async function buildWeeklyTrends(env, now = Date.now(), { which = 'last' 
         comment: r.comment,
         at: r.review_created_at,
         categories: c?.categories || [],
+        complaints: Array.isArray(c?.llm_detail?.complaint_categories) ? c.llm_detail.complaint_categories : null, // AI-checked reviews
         sentiment: c?.sentiment,
       });
     }
@@ -36,9 +37,16 @@ export async function buildWeeklyTrends(env, now = Date.now(), { which = 'last' 
   }
   const trends = weeklyTrends(rows, week);
 
-  // AI: one request per outlet that had complaints this week
+  // AI: outlets that had complaints this week, most complaints first (if the run's request budget runs short,
+  // the outlets that matter most still get their AI fix)
   let ai = new Map();
-  const withComplaints = trends.filter((t) => t.top_complaint_driver);
+  const complaintsOf = (t) => t.food_quality_complaints + t.service_complaints + t.delivery_complaints + t.cleanliness_complaints;
+  const withComplaints = trends.filter((t) => t.top_complaint_driver).sort((a, b) => complaintsOf(b) - complaintsOf(a));
+  if (withComplaints.length && llmEnabled(env)) {
+    // 14/10: save the fixed-line version first, so the week is never lost even if the AI part fails
+    for (const t of trends) Object.assign(t, { ai_summary: null, fix_source: t.top_complaint_driver ? 'rule' : null });
+    await db.insert('weekly_outlet_trends', trends, { onConflict: 'outlet_id,week_start_date' });
+  }
   if (withComplaints.length) {
     // monitored only: no AI fixes for franchises / MFM kiosks (6/10 — they're hidden from the dashboard anyway)
     const outlets = await sbPublic(env).get(`outlets?select=outlet_id,code,name&monitored=is.true&outlet_id=in.(${withComplaints.map((t) => t.outlet_id).join(',')})`);

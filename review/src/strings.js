@@ -10,6 +10,7 @@ const FIX = {
 }; // same text as SUGGESTED_FIX in worker/rules.js (the fallback when there is no AI fix)
 
 const ms = {
+  'AI check in progress…': 'Semakan AI sedang berjalan…', 'Checked by AI (negation, sarcasm, mixed reviews)': 'Disemak oleh AI (penafian, sindiran, ulasan bercampur)',
   "Alerts stay on: they are required for the hub and every dashboard.": "Makluman sentiasa hidup: ia diperlukan untuk hub dan setiap papan pemuka.",
   "Hide": "Sembunyi",
   "Show": "Tunjuk",
@@ -72,6 +73,7 @@ const ms = {
 };
 
 const zh = {
+  'AI check in progress…': 'AI 审核中…', 'Checked by AI (negation, sarcasm, mixed reviews)': '已由 AI 审核（否定、讽刺、混合评论）',
   "Alerts stay on: they are required for the hub and every dashboard.": "提醒保持开启：中心和每个看板都需要提醒。",
   "Hide": "收起",
   "Show": "展开",
@@ -134,6 +136,7 @@ const zh = {
 };
 
 const my = {
+  'AI check in progress…': 'AI စစ်ဆေးနေသည်…', 'Checked by AI (negation, sarcasm, mixed reviews)': 'AI ဖြင့် စစ်ဆေးပြီး (ငြင်းဆိုချက်၊ သရော်စကား၊ ရောနှောသုံးသပ်ချက်)',
   "Alerts stay on: they are required for the hub and every dashboard.": "သတိပေးချက်များ ဖွင့်ထားမည်- hub နှင့် dashboard တိုင်းအတွက် လိုအပ်သည်။",
   "Hide": "ဖျောက်ရန်",
   "Show": "ပြရန်",

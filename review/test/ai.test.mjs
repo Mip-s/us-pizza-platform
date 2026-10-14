@@ -1,0 +1,279 @@
+// 14/10: negation, which reviews get the AI check, queue flow (bulk alerts, pushes, AI check, fallbacks), budget.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { decide, needsJudgment, decideFromAi, findSafety } from '../worker/rules.js';
+import { classifyPending } from '../worker/classify.js';
+import { handleQueue } from '../worker/queue.js';
+import { parseJudgeReply, judgePrompt } from '../worker/judge.js';
+import { withBudget, BudgetError } from '../worker/net.js';
+
+// ---------------- rules ----------------
+test('negation: "not raw", "no hair in", "tak basi" are not food-safety words; real complaints still are', () => {
+  assert.deepEqual(findSafety('Pizza was not raw at all, perfectly cooked'), { hits: [], negated: ['raw'] });
+  assert.deepEqual(findSafety('Sedap, no hair in the food').hits, []);
+  assert.deepEqual(findSafety('Tak basi langsung, fresh').hits, []);
+  assert.deepEqual(findSafety('x basi pun').hits, []);
+  // a negator in another clause doesn't count
+  assert.deepEqual(findSafety('Not fresh, smells rotten').hits, ['rotten']);
+  assert.deepEqual(findSafety('No sauce but chicken was raw').hits, ['raw']);
+  assert.deepEqual(findSafety('chicken tak masak, merah lagi').hits, ['tak masak']);
+  // "rambut" alone (staff hair) is not a complaint; hair in the food is
+  assert.deepEqual(findSafety('Staff rambut kemas, service bagus').hits, []);
+  assert.deepEqual(findSafety('Ada rambut dalam pizza!!').hits, ['ada rambut', 'rambut dalam']);
+  assert.deepEqual(findSafety('Pizza ok but found a hair').hits, ['a hair']);
+});
+
+test('happy 4★+ reviews never become critical from a word alone (the AI checks them instead)', () => {
+  const happy = (comment, rating = 5) => decide({ id: 'h', rating, comment }, { categories: [], sentiment: 'positive' });
+  for (const c of ['Raw honesty: best pizza in town', 'my kid has a nut allergy and staff were careful', 'Not raw at all, perfect']) {
+    const d = happy(c);
+    assert.equal(d.severity, null, c);
+    assert.ok(needsJudgment({ comment: c, rating: 5 }, null, d).includes('safety words'), c);
+  }
+  // unhappy review with the same word: critical straight away
+  assert.equal(decide({ id: 'u', rating: 2, comment: 'Chicken was raw inside' }, { categories: [], sentiment: 'negative' }).severity, 'critical');
+});
+
+test('needsJudgment: easy reviews skip the AI, hard ones go to it', () => {
+  const j = (rating, comment, model) => needsJudgment({ rating, comment }, model, decide({ id: 'n', rating, comment }, model));
+  const conf = { scores: { FOOD_QUALITY: 0.9 }, sentiment_scores: { positive: 0.95 } };
+  assert.deepEqual(j(5, 'Sedap, fast delivery', { categories: ['FOOD_QUALITY'], sentiment: 'positive', ...conf }), []);
+  assert.deepEqual(j(4, '', null), []); // no text
+  assert.deepEqual(j(1, 'late again', { categories: ['DELIVERY'], sentiment: 'negative', ...conf }), ['low rating']);
+  assert.deepEqual(j(5, 'worst pizza', { categories: ['FOOD_QUALITY'], sentiment: 'negative', ...conf }), ['high rating, negative text', 'check warning']);
+  // sarcasm SetFit reads as positive: complaint words / eye-roll emoji send it to the AI
+  assert.deepEqual(j(3, 'Thanks for the burnt pizza, really made my day', { categories: ['FOOD_QUALITY'], sentiment: 'positive', ...conf }), ['mixed / sarcasm']);
+  assert.deepEqual(j(null, 'Best soggy crust ever 😂', { categories: ['FOOD_QUALITY'], sentiment: 'positive', ...conf }), ['mixed / sarcasm']);
+  assert.deepEqual(j(5, 'Love it 😂 so good', { categories: ['FOOD_QUALITY'], sentiment: 'positive', ...conf }), []);
+  assert.deepEqual(j(1, 'best pizza ever', { categories: ['FOOD_QUALITY'], sentiment: 'positive', ...conf }), ['low rating', 'low rating, positive text']);
+  assert.deepEqual(j(3, 'Great, 2 hours late and cold 👍', { categories: ['DELIVERY'], sentiment: 'positive', ...conf }), ['mixed / sarcasm']);
+  assert.deepEqual(j(3, 'hmm ok', { categories: ['OTHER'], sentiment: 'neutral', scores: { OTHER: 0.4 }, sentiment_scores: { neutral: 0.5 } }), ['low confidence']);
+});
+
+test('decideFromAi: AI reading decides (negation, misclick, sarcasm, spam)', () => {
+  const r = (rating, comment) => ({ id: 'x', rating, comment });
+  const ai = (o) => ({ categories: [], complaint_categories: [], sentiment: 'neutral', food_safety: false, spam: false, summary: 's', ...o });
+  const fast = (rev, s = 'negative') => decide(rev, { categories: [], sentiment: s });
+
+  const notRaw = r(5, 'not raw at all');
+  assert.equal(decideFromAi(notRaw, ai({ sentiment: 'positive' }), fast(notRaw, 'positive')).severity, null);
+  const hair = r(4, 'found a hair, otherwise nice');
+  const d = decideFromAi(hair, ai({ sentiment: 'negative', food_safety: true, complaint_categories: ['FOOD_QUALITY'] }), fast(hair));
+  assert.equal(d.severity, 'critical');
+  assert.deepEqual(d.route, ['outlet', 'cs', 'ops']);
+  assert.match(d.row.summary_reason, /food-safety words: a hair .*AI checked/);
+  // 1★ full of praise = misclick: no low-rating alert
+  assert.equal(decideFromAi(r(1, 'best pizza ever'), ai({ sentiment: 'positive' }), fast(r(1, 'x'), 'positive')).severity, null);
+  // sarcasm read as negative food complaint -> warning
+  assert.equal(decideFromAi(r(3, 'Great, soggy again 👍'), ai({ sentiment: 'negative', complaint_categories: ['FOOD_QUALITY'] }), fast(r(3, 'x'))).severity, 'warning');
+  // cleanliness complaint in an otherwise happy review still warns; a minor food gripe in a happy review doesn't
+  assert.equal(decideFromAi(r(4, 'Food great, but the floor was filthy'), ai({ sentiment: 'neutral', complaint_categories: ['CLEANLINESS'] }), fast(r(4, 'x'), 'positive')).severity, 'warning');
+  assert.equal(decideFromAi(r(4, 'Good value, pizza a bit dry'), ai({ sentiment: 'positive', complaint_categories: ['FOOD_QUALITY'] }), fast(r(4, 'x'), 'positive')).severity, null);
+  // 1★ with nothing to follow up (wrong shop) -> no alert; 2★ neutral with a real complaint -> high
+  assert.equal(decideFromAi(r(1, 'Sorry wrong shop, meant the laundry'), ai({ sentiment: 'neutral' }), fast(r(1, 'x'))).severity, null);
+  assert.equal(decideFromAi(r(2, 'ok la, a bit late'), ai({ sentiment: 'neutral', complaint_categories: ['DELIVERY'] }), fast(r(2, 'x'))).severity, 'high');
+  // spam: never alerted
+  assert.equal(decideFromAi(r(1, 'buy crypto'), ai({ sentiment: 'negative', spam: true }), fast(r(1, 'x'))).severity, null);
+});
+
+test('parseJudgeReply: cleans categories, drops answers without a valid sentiment; prompt has id + rating', () => {
+  const m = parseJudgeReply('```json\n{"reviews":[{"id":"a","categories":["food_quality","BOGUS"],"complaint_categories":["FOOD_QUALITY"],"sentiment":"Negative","food_safety":"true","summary":"Hair in pizza"},{"id":"b","sentiment":"mixed"}]}\n```');
+  assert.deepEqual([...m.keys()], ['a']);
+  assert.deepEqual(m.get('a').categories, ['FOOD_QUALITY']);
+  assert.equal(m.get('a').food_safety, true);
+  assert.equal(m.get('a').sentiment, 'negative');
+  assert.match(judgePrompt([{ id: 'r9', rating: 2, platform: 'grab', comment: 'cold' }]), /### id: r9 \| 2 stars \| Grab\ncold/);
+});
+
+// ---------------- pipeline with fake Supabase + Modal + queue ----------------
+function world({ reviews, ai = null, monitored = ['o1', 'o2'] }) {
+  const s = { cls: [], alerts: [], queue: [], judgeCalls: 0, setfitCalls: 0 };
+  const env = {
+    SUPABASE_URL: 'https://sb.test', SUPABASE_SERVICE_ROLE_KEY: 'svc', SETFIT_API_URL: 'https://modal.test/predict', SETFIT_API_KEY: 'k',
+    MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'key', MODAL_LLM_MODEL: 'qwen', LLM_WAIT_SCALE: 0,
+    REVIEW_QUEUE: { sendBatch: async (msgs) => s.queue.push(...msgs.map((m) => m.body)) },
+  };
+  const reply = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } });
+  const one = (id) => reviews.find((r) => r.id === id);
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    const q = decodeURIComponent(u.search);
+    if (u.host === 'llm.test') {
+      if (u.pathname === '/v1/models') return reply({ data: [{ id: 'qwen' }] });
+      s.judgeCalls++;
+      if (!ai) return reply({ error: 'down' }, 503);
+      const ids = [...body.messages[1].content.matchAll(/### id: (\S+)/g)].map((m) => m[1]);
+      return reply({ choices: [{ message: { content: JSON.stringify({ reviews: ids.map((id) => ({ id, ...ai(one(id)) })) }) } }] });
+    }
+    if (u.host === 'modal.test') {
+      s.setfitCalls++;
+      return reply({ results: body.texts.map((t) => ({
+        categories: ['FOOD_QUALITY'], sentiment: /sedap|great|best|perfect/i.test(t) ? 'positive' : 'negative',
+        scores: { FOOD_QUALITY: 0.9 }, sentiment_scores: { positive: 0.9, negative: 0.1 },
+      })) });
+    }
+    const table = u.pathname.split('/').pop();
+    const m = init.method || 'GET';
+    if (m === 'GET' && table === 'outlets') return reply(monitored.map((outlet_id) => ({ outlet_id })));
+    if (m === 'GET' && table === 'reviews' && q.includes('review_classifications=is.null')) {
+      const done = new Set(s.cls.map((c) => c.review_id));
+      return reply(reviews.filter((r) => !done.has(r.id)).slice(0, Number(u.searchParams.get('limit'))));
+    }
+    if (m === 'GET' && table === 'reviews' && q.includes('id=in.(')) {
+      const ids = q.match(/id=in\.\(([^)]*)\)/)[1].split(',');
+      return reply(reviews.filter((r) => ids.includes(r.id)).map((r) => ({
+        ...r, review_classifications: s.cls.filter((c) => c.review_id === r.id), review_alerts: s.alerts.filter((a) => a.review_id === r.id),
+      })));
+    }
+    if (m === 'GET' && table === 'review_alerts') {
+      const id = q.match(/id=eq\.(\S+)$/)[1];
+      return reply(s.alerts.filter((a) => a.id === id).map((a) => ({ ...a, reviews: { ...one(a.review_id), review_classifications: s.cls.filter((c) => c.review_id === a.review_id) } })));
+    }
+    if (m === 'POST' && table === 'review_classifications') {
+      if ((init.headers.Prefer || '').includes('ignore-duplicates')) {
+        const fresh = body.filter((b) => !s.cls.some((c) => c.review_id === b.review_id));
+        s.cls.push(...fresh);
+        return reply(fresh, 201);
+      }
+      for (const b of body) Object.assign(s.cls.find((c) => c.review_id === b.review_id), b); // merge upsert
+      return reply(body, 201);
+    }
+    if (m === 'POST' && table === 'review_alerts') {
+      const rows = body.map((b) => ({ id: `al${s.alerts.length + 1}-${b.review_id}`, ops_notes: null, ...b }));
+      s.alerts.push(...rows);
+      return reply(rows, 201);
+    }
+    if (m === 'PATCH') {
+      const list = table === 'review_alerts' ? s.alerts : s.cls;
+      const eq = q.match(/id=eq\.(\S+)$/);
+      const inn = q.match(/review_id=in\.\(([^)]*)\)/);
+      for (const row of list) if ((eq && row.id === eq[1]) || (inn && inn[1].split(',').includes(row.review_id))) Object.assign(row, body);
+      return new Response(null, { status: 204 });
+    }
+    throw new Error(`unexpected ${m} ${url}`);
+  };
+  return { env, s };
+}
+
+// Run every queued message through the consumer, like Cloudflare would (attempts counted, retries re-queued)
+async function drain(env, s, { maxRounds = 10 } = {}) {
+  const attempts = new Map();
+  for (let round = 0; round < maxRounds && s.queue.length; round++) {
+    const bodies = s.queue.splice(0, 10);
+    const messages = bodies.map((body) => {
+      const key = JSON.stringify(body);
+      attempts.set(key, (attempts.get(key) || 0) + 1);
+      return { body, attempts: attempts.get(key), ack() { this.done = 'ack'; }, retry() { this.done = 'retry'; } };
+    });
+    await handleQueue({ messages }, env);
+    for (const msg of messages) {
+      assert.ok(msg.done, `message ${JSON.stringify(msg.body)} neither acked nor retried`);
+      if (msg.done === 'retry') s.queue.push(msg.body);
+    }
+  }
+}
+
+const R = (id, rating, comment, outlet_id = 'o1') => ({ id, outlet_id, platform: 'grab', rating, comment, review_created_at: '2026-10-13T05:00:00Z' });
+
+test('busy batch: every alert row is made in one go (the 29/9 bug: 17 needed, 6 made)', async () => {
+  const many = Array.from({ length: 50 }, (_, i) => R(`b${i}`, i % 3 === 0 ? 1 : 5, i % 3 === 0 ? 'late and cold' : 'sedap'));
+  const { env, s } = world({ reviews: many, ai: null });
+  env.REVIEW_QUEUE = { sendBatch: async (msgs) => s.queue.push(...msgs.map((m) => m.body)) };
+  delete env.MODAL_LLM_KEY; // AI off: alert straight away
+  const r = await classifyPending(withBudget(env));
+  assert.equal(r.classified, 50);
+  assert.equal(s.alerts.length, 17);
+  assert.equal(s.queue.filter((q) => q.type === 'push').length, 17);
+});
+
+test('queue flow: clear food-safety pushed now, hard review waits for the AI, AI downgrades a false alarm', async () => {
+  const reviews = [
+    R('r1', 1, 'Ayam mentah dalam pizza, anak sakit perut'), // clear: alert now + AI check
+    R('r2', 2, 'Pizza ok la, a bit late'), // low rating: waits for AI
+    R('r3', 5, 'Sedap gila, best pizza'), // easy: no AI
+    R('r4', 2, 'Burnt crust, the chicken was raw', 'o9'), // franchise / not monitored: no alert, no AI
+  ];
+  const { env, s } = world({
+    reviews,
+    ai: (r) => r.id === 'r1'
+      ? { categories: ['FOOD_QUALITY'], complaint_categories: ['FOOD_QUALITY'], sentiment: 'negative', food_safety: true, food_safety_evidence: 'ayam mentah', summary: 'Raw chicken; child got a stomach ache.' }
+      : { categories: ['DELIVERY'], complaint_categories: ['DELIVERY'], sentiment: 'neutral', food_safety: false, summary: 'Pizza was fine but a bit late.' },
+  });
+  const r = await classifyPending(withBudget(env));
+  assert.deepEqual(r, { classified: 4, alerts: 1, pushed: 0, ai: 2 });
+  assert.deepEqual(s.alerts.map((a) => [a.review_id, a.severity]), [['r1', 'critical']]);
+  assert.deepEqual(s.queue.map((q) => q.type).sort(), ['llm', 'llm', 'push']);
+  assert.equal(s.cls.find((c) => c.review_id === 'r4').llm_status, null);
+
+  await drain(env, s);
+  const c = Object.fromEntries(s.cls.map((x) => [x.review_id, x]));
+  assert.equal(c.r1.source, 'llm');
+  assert.equal(c.r1.llm_status, 'done');
+  assert.equal(c.r1.llm_detail.summary, 'Raw chicken; child got a stomach ache.');
+  assert.equal(c.r3.source, 'setfit');
+  // r2: 2★ but the AI reads it as neutral -> still a low-rating alert (rating <= 2, not praise), made after the AI
+  assert.deepEqual(s.alerts.map((a) => [a.review_id, a.severity]), [['r1', 'critical'], ['r2', 'high']]);
+  assert.equal(s.judgeCalls, 1); // both hard reviews in one request
+  assert.equal(s.queue.length, 0);
+});
+
+test('AI says the early critical alert is a false alarm -> downgraded with a note, left open for a person', async () => {
+  const { env, s } = world({
+    reviews: [R('f1', 3, 'The pizza had a hair in my opinion of crust, kidding, it was great but late')],
+    ai: () => ({ categories: ['DELIVERY'], complaint_categories: ['DELIVERY'], sentiment: 'neutral', food_safety: false, summary: 'Joke about hair; pizza great but late.' }),
+  });
+  await classifyPending(withBudget(env));
+  assert.equal(s.alerts[0].severity, 'critical');
+  await drain(env, s);
+  assert.equal(s.alerts.length, 1);
+  assert.equal(s.alerts[0].severity, 'warning');
+  assert.match(s.alerts[0].ops_notes, /AI check: no food-safety issue found — Joke about hair.*Please confirm and resolve/);
+  assert.equal(s.alerts[0].status, 'pending');
+});
+
+test('AI down: retried, then falls back to the SetFit decision so the alert is never lost', async () => {
+  const { env, s } = world({ reviews: [R('d1', 1, 'Late and cold')], ai: null });
+  await classifyPending(withBudget(env));
+  assert.equal(s.alerts.length, 0); // waits for the AI
+  await drain(env, s);
+  assert.equal(s.cls[0].llm_status, 'failed');
+  assert.deepEqual(s.alerts.map((a) => [a.review_id, a.severity]), [['d1', 'high']]);
+  assert.equal(s.judgeCalls, 3); // AI_ATTEMPTS
+});
+
+test('request budget: the webhook stops before the limit and hands the rest to the queue', async () => {
+  const many = Array.from({ length: 200 }, (_, i) => R(`x${i}`, 5, `sedap ${i}`));
+  const { env, s } = world({ reviews: many });
+  const r = await classifyPending(withBudget(env, 9)); // 1 outlets + 4 per batch -> 2 batches fit
+  assert.equal(r.more, true);
+  assert.equal(r.classified, 100);
+  assert.deepEqual(s.queue, [{ type: 'classify' }]);
+  await drain(env, s, { maxRounds: 20 });
+  assert.equal(s.cls.length, 200);
+  assert.throws(() => { const e = withBudget(env, 0); e.__fetch('https://x'); }, BudgetError);
+});
+
+test('Chinese food-safety words (no spaces) + their negation; Malay short forms', () => {
+  assert.deepEqual(findSafety('披萨里有头发，太恶心了').hits, ['头发']);
+  assert.deepEqual(findSafety('没有头发，很干净').hits, []);
+  assert.deepEqual(findSafety('吃完拉肚子').hits, ['拉肚子']);
+  assert.deepEqual(findSafety('mcm tk masak je doh ayam dia').hits, ['tk masak']);
+  assert.deepEqual(findSafety('There was a metal staple in my slice').hits, ['staple']);
+});
+
+test('AI down on a happy review with a real safety word -> still alerted (critical) from the fallback', async () => {
+  const { env, s } = world({ reviews: [R('h1', 4, 'Love the pizza but found a hair this time')], ai: null });
+  // fake SetFit: no "sedap/great/best" -> negative; force positive to test the happy-review path
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('https://modal.test')) {
+      return new Response(JSON.stringify({ results: [{ categories: ['FOOD_QUALITY'], sentiment: 'positive', scores: { FOOD_QUALITY: 0.9 }, sentiment_scores: { positive: 0.9 } }] }));
+    }
+    return realFetch(url, init);
+  };
+  await classifyPending(withBudget(env));
+  assert.equal(s.alerts.length, 0); // happy review: not pushed early, waits for the AI
+  await drain(env, s);
+  assert.deepEqual(s.alerts.map((a) => [a.review_id, a.severity]), [['h1', 'critical']]);
+});

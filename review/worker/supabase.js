@@ -1,4 +1,5 @@
 // Minimal Supabase REST (PostgREST) client for the review_watcher schema, using the service key.
+import { net } from './net.js';
 
 export const SCHEMA = 'review_watcher';
 
@@ -13,7 +14,7 @@ export function sb(env, { schema = SCHEMA } = {}) {
   });
 
   async function call(method, path, body, extra) {
-    const res = await fetch(`${base}/${path}`, {
+    const res = await net(env)(`${base}/${path}`, {
       method,
       headers: headers({ 'Content-Type': 'application/json', ...extra }),
       body: body === undefined ? undefined : JSON.stringify(body),

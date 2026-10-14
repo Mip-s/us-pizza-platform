@@ -1,0 +1,149 @@
+// Queue consumer (14/10) — Cloudflare Queue "review-watcher-jobs" (binding REVIEW_QUEUE, see wrangler.jsonc).
+// Each batch is one run with its own request budget (net.js). Message types:
+//   { type: 'llm',  review_id }  AI check of a review that needs judgment (judge.js) -> final classification + alert
+//   { type: 'push', alert_id }   send an alert's push to everyone it's for
+//   { type: 'classify' }         keep classifying (the webhook stopped early: time / request budget)
+// Work that doesn't fit this run's budget is retried a few seconds later; nothing is dropped half-way.
+
+import { sb } from './supabase.js';
+import { decide, decideFromAi, ROUTE } from './rules.js';
+import { judgeReviews } from './judge.js';
+import { classifyPending, enqueue, pushAndMark } from './classify.js';
+import { withBudget, BudgetError } from './net.js';
+
+export const AI_ATTEMPTS = 3; // then fall back to the SetFit decision so the alert is never lost
+const stamp = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
+const note = (old, line) => (old ? `${old}\n[${stamp()}] ${line}` : `[${stamp()}] ${line}`);
+
+export async function handleQueue(batch, env) {
+  const run = withBudget(env);
+  const by = { llm: [], push: [], classify: [] };
+  for (const m of batch.messages) {
+    if (by[m.body?.type]) by[m.body.type].push(m);
+    else m.ack(); // unknown message: drop
+  }
+  if (by.llm.length) await runAiChecks(run, by.llm);
+  for (const m of by.push) await runPush(run, m);
+  if (by.classify.length) {
+    try {
+      const r = await classifyPending(run);
+      console.log(`queue classify: ${r.classified} classified${r.more ? ' (more queued)' : ''}`);
+      by.classify.forEach((m) => m.ack());
+    } catch (err) {
+      console.error('queue classify failed:', err.message);
+      by.classify.forEach((m) => m.retry({ delaySeconds: 60 }));
+    }
+  }
+}
+
+// ---------- push ----------
+async function runPush(env, msg) {
+  try {
+    const [alert] = await sb(env).get(
+      `review_alerts?select=id,status,severity,route,review_id,outlet_id,` +
+        `reviews(id,outlet_id,platform,rating,comment,review_classifications(summary_reason))&id=eq.${msg.body.alert_id}`
+    );
+    if (!alert || alert.status !== 'pending') return msg.ack(); // gone, or already sent
+    const review = Array.isArray(alert.reviews) ? alert.reviews[0] : alert.reviews;
+    const cls = review && (Array.isArray(review.review_classifications) ? review.review_classifications[0] : review.review_classifications);
+    const severity = alert.severity || 'warning';
+    await pushAndMark(env, alert.id, review, { summary_reason: cls?.summary_reason || '' }, severity, alert.route || ROUTE[severity]);
+    msg.ack(); // also when nobody has alerts on: the alert stays 'pending' = "not delivered yet" on the dashboard
+  } catch (err) {
+    if (err instanceof BudgetError) return msg.retry({ delaySeconds: 5 }); // nothing was sent: next run
+    console.error(`push ${msg.body.alert_id} failed:`, err.message);
+    msg.retry({ delaySeconds: 60 });
+  }
+}
+
+// ---------- AI checks ----------
+async function runAiChecks(env, msgs) {
+  const db = sb(env);
+  const ids = [...new Set(msgs.map((m) => m.body.review_id))];
+  let rows;
+  try {
+    rows = await db.get(
+      `reviews?select=id,outlet_id,platform,rating,comment,` +
+        `review_classifications(categories,sentiment,flagged_items,summary_reason,requires_alert,llm_status,llm_detail),` +
+        `review_alerts(id,status,severity,ops_notes)&id=in.(${ids.join(',')})`
+    );
+  } catch (err) {
+    msgs.forEach((m) => m.retry({ delaySeconds: err instanceof BudgetError ? 5 : 60 }));
+    return;
+  }
+  const one = (x) => (Array.isArray(x) ? x[0] || null : x || null);
+  const todo = rows
+    .map((r) => ({ review: r, cls: one(r.review_classifications), alert: one(r.review_alerts) }))
+    .filter((x) => x.cls && x.cls.llm_status === 'pending');
+  const todoIds = new Set(todo.map((x) => x.review.id));
+  msgs.filter((m) => !todoIds.has(m.body.review_id)).forEach((m) => m.ack()); // already done / deleted
+
+  let answers = new Map();
+  let failure = null;
+  try {
+    answers = await judgeReviews(env, todo.map((x) => x.review));
+  } catch (err) {
+    failure = err;
+    console.warn(`AI check failed for ${todo.length} review(s): ${err.message}`);
+  }
+
+  const lastTry = (id) => msgs.some((m) => m.body.review_id === id && m.attempts >= AI_ATTEMPTS);
+  const upserts = [];
+  const newAlerts = [];
+  const patches = [];
+  const resend = [];
+  const failed = []; // AI gave up: llm_status -> 'failed' (separate PATCH: a bulk upsert must have the same columns in every row)
+  const finished = new Set();
+  const retried = (id) => msgs.some((m) => m.body.review_id === id && m.attempts > 1);
+  for (const x of todo) {
+    const id = x.review.id;
+    const ai = answers.get(id);
+    const fast = decide(x.review, { categories: x.cls.categories, sentiment: x.cls.sentiment });
+    if (ai) {
+      const d = decideFromAi(x.review, ai, fast);
+      upserts.push({ ...d.row, source: 'llm', llm_status: 'done', llm_detail: { ...ai, reasons: x.cls.llm_detail?.reasons || [] } });
+      if (x.alert) {
+        if (x.alert.status === 'pending' && retried(id)) resend.push(x.alert.id); // made in an earlier, failed try
+        // Pushed already (clear food-safety words): the AI confirms, or downgrades — a person still closes it
+        if (d.severity !== x.alert.severity) {
+          const line = d.severity
+            ? `AI check: ${d.severity} rather than ${x.alert.severity || 'alert'} — ${ai.summary}`
+            : `AI check: no food-safety issue found — ${ai.summary}. Please confirm and resolve.`;
+          patches.push({ id: x.alert.id, body: { severity: d.severity || 'warning', ops_notes: note(x.alert.ops_notes, line) } });
+        }
+      } else if (d.severity) {
+        newAlerts.push({ review_id: id, outlet_id: x.review.outlet_id, status: 'pending', severity: d.severity, route: d.route });
+      }
+      finished.add(id);
+    } else if (lastTry(id) || failure?.permanent) {
+      // AI unavailable after retries: keep the SetFit decision (stored at insert) and alert from it
+      failed.push(id);
+      const sev = x.cls.llm_detail?.fast_severity || null;
+      if (!x.alert && sev) {
+        newAlerts.push({ review_id: id, outlet_id: x.review.outlet_id, status: 'pending', severity: sev, route: ROUTE[sev] });
+      }
+      finished.add(id);
+    }
+  }
+
+  // Order matters: alerts + their pushes first, the classification (llm_status 'done') last. If anything fails
+  // half-way the group is retried; an alert made in the failed try is then found as x.alert (no duplicate) and,
+  // if still unsent, queued for push again.
+  try {
+    const created = newAlerts.length ? await db.insert('review_alerts', newAlerts) : [];
+    await enqueue(env, [...created.map((a) => ({ type: 'push', alert_id: a.id })), ...resend.map((id) => ({ type: 'push', alert_id: id }))]);
+    for (const p of patches) await db.patch(`review_alerts?id=eq.${p.id}`, p.body);
+    if (failed.length) await db.patch(`review_classifications?review_id=in.(${failed.join(',')})`, { llm_status: 'failed' });
+    if (upserts.length) await db.insert('review_classifications', upserts, { onConflict: 'review_id' });
+  } catch (err) {
+    console.error('AI check save failed:', err.message);
+    msgs.filter((m) => todoIds.has(m.body.review_id)).forEach((m) => m.retry({ delaySeconds: err instanceof BudgetError ? 5 : 60 }));
+    return;
+  }
+  for (const m of msgs) {
+    if (!todoIds.has(m.body.review_id)) continue;
+    if (finished.has(m.body.review_id)) m.ack();
+    else m.retry({ delaySeconds: failure?.budget ? 5 : 120 }); // AI asleep / busy: try again in 2 min
+  }
+  console.log(`AI check: ${finished.size}/${todo.length} done, ${newAlerts.length} new alert(s), ${patches.length} updated`);
+}
