@@ -163,7 +163,9 @@ export function decide(review, model) {
 }
 
 // Same severity -> who gets it, used by both the fast pass and the AI check
-export const ROUTE = { critical: ['outlet', 'cs', 'ops'], high: ['outlet', 'cs'], warning: ['outlet'] };
+// misclick (14/10): 1-2★ but the review is clearly happy -> CS may ask the customer to fix the stars. Quiet: no push.
+export const ROUTE = { critical: ['outlet', 'cs', 'ops'], high: ['outlet', 'cs'], warning: ['outlet'], misclick: ['cs'] };
+export const QUIET = new Set(['misclick']); // shown on the dashboard, never pushed
 
 // ---------- which reviews the AI (LLM) double-checks (14/10) ----------
 // Easy reviews stay with SetFit; these need judgment. Returns the reasons (empty = no AI check).
@@ -218,8 +220,10 @@ export function decideFromAi(review, ai, fast) {
   // negative, or neutral with 3★ or less. A mild gripe on a 4-5★ review is no alert ("Cheese could be more but ok", 4★).
   else if (!spam && (complaints.includes('CLEANLINESS') ||
     (complaints.includes('FOOD_QUALITY') && (sentiment === 'negative' || (sentiment === 'neutral' && !(rating >= 4)))))) severity = 'warning';
+  // 1-2★ with nothing but praise: probably tapped the wrong star (it still drags the outlet's public rating down)
+  else if (!spam && rating != null && rating <= 2 && sentiment === 'positive' && !complaints.length) severity = 'misclick';
   const route = severity ? ROUTE[severity] : [];
-  const menu = Boolean(severity) && complaints.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
+  const menu = Boolean(severity) && severity !== 'misclick' && complaints.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
 
   const evidence = ai.food_safety && ai.food_safety_evidence ? [ai.food_safety_evidence] : [];
   const safety = ai.food_safety ? (fast.safetyFound?.length ? fast.safetyFound : evidence) : [];
@@ -231,6 +235,7 @@ export function decideFromAi(review, ai, fast) {
   if (ai.food_safety) why.push(`food-safety words: ${safety.length ? safety.join(', ') : 'AI'}`);
   else if (watch.length) why.push(`mentions: ${watch.join(', ')}`);
   if (spam) why.push('spam / not about us');
+  if (severity === 'misclick') why.push('rating looks like a mistake');
   const names = { outlet: 'Outlet', cs: 'CS', ops: 'HOD' };
   if (route.length) why.push(`→ ${[...route.map((r) => names[r]), ...(menu ? ['Menu review'] : [])].join(', ')}`);
   why.push('AI checked');

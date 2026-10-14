@@ -77,8 +77,13 @@ test('decideFromAi: AI reading decides (negation, misclick, sarcasm, spam)', () 
   assert.equal(d.severity, 'critical');
   assert.deepEqual(d.route, ['outlet', 'cs', 'ops']);
   assert.match(d.row.summary_reason, /food-safety words: a hair .*AI checked/);
-  // 1★ full of praise = misclick: no low-rating alert
-  assert.equal(decideFromAi(r(1, 'best pizza ever'), ai({ sentiment: 'positive' }), fast(r(1, 'x'), 'positive')).severity, null);
+  // 1★ full of praise = misclick: no low-rating alert, a quiet CS item instead (ask the customer to fix the stars)
+  const mc = decideFromAi(r(1, 'best pizza ever'), ai({ sentiment: 'positive' }), fast(r(1, 'x'), 'positive'));
+  assert.equal(mc.severity, 'misclick');
+  assert.deepEqual(mc.route, ['cs']);
+  assert.match(mc.row.summary_reason, /rating looks like a mistake · → CS/);
+  // 5★ praise is not a misclick; 1★ praise with a real complaint is a normal low-rating alert
+  assert.equal(decideFromAi(r(5, 'best pizza ever'), ai({ sentiment: 'positive' }), fast(r(5, 'x'), 'positive')).severity, null);
   // sarcasm read as negative food complaint -> warning
   assert.equal(decideFromAi(r(3, 'Great, soggy again 👍'), ai({ sentiment: 'negative', complaint_categories: ['FOOD_QUALITY'] }), fast(r(3, 'x'))).severity, 'warning');
   // cleanliness complaint in an otherwise happy review still warns; a minor food gripe in a happy review doesn't

@@ -832,7 +832,7 @@
    "type": "rating vs text",
    "rating": 1,
    "comment": "Sangat sedap, terima kasih team!",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {
@@ -847,7 +847,7 @@
    "type": "rating vs text",
    "rating": 2,
    "comment": "Best birthday pizza ever",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {
@@ -862,7 +862,7 @@
    "type": "rating vs text",
    "rating": 1,
    "comment": "Nice and hot, thanks",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {
@@ -884,7 +884,7 @@
    "type": "rating vs text",
    "rating": 1,
    "comment": "Perfect as always 👍",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {
@@ -899,7 +899,7 @@
    "type": "rating vs text",
    "rating": 2,
    "comment": "Great value, will order again",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {

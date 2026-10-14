@@ -8,7 +8,7 @@
 // Work that doesn't fit this run's budget is retried a few seconds later; nothing is dropped half-way.
 
 import { sb } from './supabase.js';
-import { classifier, decideFromAi, ROUTE } from './rules.js';
+import { classifier, decideFromAi, ROUTE, QUIET } from './rules.js';
 import { judgeReviews } from './judge.js';
 import { classifyPending, enqueue, pushAndMark, AI_DEADLINE_S } from './classify.js';
 import { withBudget, BudgetError } from './net.js';
@@ -156,7 +156,8 @@ async function runAiChecks(env, msgs) {
   // if still unsent, queued for push again.
   try {
     const created = newAlerts.length ? await db.insert('review_alerts', newAlerts) : [];
-    await enqueue(env, [...created.map((a) => ({ type: 'push', alert_id: a.id })), ...resend.map((id) => ({ type: 'push', alert_id: id }))]);
+    // quiet alerts (misclick) are only shown on the dashboard, never pushed
+    await enqueue(env, [...created.filter((a) => !QUIET.has(a.severity)).map((a) => ({ type: 'push', alert_id: a.id })), ...resend.map((id) => ({ type: 'push', alert_id: id }))]);
     for (const p of patches) await db.patch(`review_alerts?id=eq.${p.id}`, p.body);
     if (failed.length) await db.patch(`review_classifications?review_id=in.(${failed.join(',')})`, { llm_status: 'failed' });
     if (upserts.length) await db.insert('review_classifications', upserts, { onConflict: 'review_id' });

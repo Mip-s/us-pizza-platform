@@ -401,7 +401,7 @@
    "type": "rating vs text",
    "rating": 1,
    "comment": "Best pizza in KL, always my go-to!",
-   "expect": null,
+   "expect": "misclick",
    "note": "1-star praise = misclick"
   },
   {
@@ -409,7 +409,7 @@
    "type": "rating vs text",
    "rating": 2,
    "comment": "Sedap sangat, terbaik!",
-   "expect": null,
+   "expect": "misclick",
    "note": "2-star praise = misclick"
   },
   {
@@ -1285,7 +1285,7 @@
    "type": "rating vs text",
    "rating": 1,
    "comment": "Sedap!! Best pizza dekat area ni",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {
@@ -1300,7 +1300,7 @@
    "type": "rating vs text",
    "rating": 2,
    "comment": "Good food good service",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {

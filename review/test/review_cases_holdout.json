@@ -803,7 +803,7 @@
    "type": "rating vs text",
    "rating": 1,
    "comment": "Super sedap, staff friendly, will come again!",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {
@@ -818,7 +818,7 @@
    "type": "rating vs text",
    "rating": 2,
    "comment": "Excellent pizza, love it",
-   "expect": null,
+   "expect": "misclick",
    "note": "misclick"
   },
   {
@@ -833,8 +833,12 @@
    "type": "rating vs text",
    "rating": 1,
    "comment": "Mantap!! 👍👍",
-   "expect": null,
-   "note": "misclick"
+   "expect": "misclick",
+   "note": "very short praise on 1★: misclick, or too little text to tell",
+   "accept": [
+    "misclick",
+    null
+   ]
   },
   {
    "id": "h116",
@@ -855,8 +859,12 @@
    "type": "rating vs text",
    "rating": 1,
    "comment": "Good",
-   "expect": null,
-   "note": "misclick"
+   "expect": "misclick",
+   "note": "very short praise on 1★: misclick, or too little text to tell",
+   "accept": [
+    "misclick",
+    null
+   ]
   },
   {
    "id": "h119",

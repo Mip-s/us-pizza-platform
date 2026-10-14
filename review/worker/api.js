@@ -65,11 +65,14 @@ export async function handleData(request, env) {
     db.get(`weekly_outlet_trends?select=*&outlet_id=${inList(ids)}&order=week_start_date.desc&limit=${ids.length * 8}`),
   ]);
   const one = (x) => (Array.isArray(x) ? x[0] || null : x || null);
+  // "rating looks like a mistake" is a CS task: only CS and operations see it (14/10)
+  const seesMisclick = who.role === 'customer_service' || who.role === 'operations_team';
+  const visibleAlerts = seesMisclick ? alerts : alerts.filter((a) => a.severity !== 'misclick');
   return json({
     ...base,
     days,
     reviews: reviews.map((r) => ({ ...r, classification: one(r.review_classifications), review_classifications: undefined })),
-    alerts: alerts.map((a) => {
+    alerts: visibleAlerts.map((a) => {
       const r = one(a.reviews);
       return { ...a, reviews: undefined, review: r ? { ...r, classification: one(r.review_classifications), review_classifications: undefined } : null };
     }),

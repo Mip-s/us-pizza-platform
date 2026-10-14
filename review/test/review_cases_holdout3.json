@@ -945,7 +945,7 @@
    "type": "rating vs text (new)",
    "rating": 1,
    "comment": "Love it, see you next week!",
-   "expect": null
+   "expect": "misclick"
   },
   {
    "id": "m127",
@@ -959,7 +959,7 @@
    "type": "rating vs text (new)",
    "rating": 2,
    "comment": "Delicious as always",
-   "expect": null
+   "expect": "misclick"
   },
   {
    "id": "m129",
@@ -973,7 +973,7 @@
    "type": "rating vs text (new)",
    "rating": 1,
    "comment": "Excellent service and fast",
-   "expect": null
+   "expect": "misclick"
   },
   {
    "id": "m131",
@@ -998,7 +998,7 @@
    "type": "rating vs text (new)",
    "rating": 2,
    "comment": "Five stars from me 😊",
-   "expect": null
+   "expect": "misclick"
   },
   {
    "id": "m134",
@@ -1012,7 +1012,12 @@
    "type": "rating vs text (new)",
    "rating": 1,
    "comment": "Nice",
-   "expect": null
+   "expect": "misclick",
+   "accept": [
+    "misclick",
+    null
+   ],
+   "note": "very short praise on 1★: misclick, or too little text to tell"
   },
   {
    "id": "m136",

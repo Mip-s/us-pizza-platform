@@ -32,6 +32,7 @@ const SEVERITY = {
   critical: { label: 'Food safety', icon: '✕', cls: 'red' },
   high: { label: 'Low rating', icon: '!', cls: 'amber' },
   warning: { label: 'Complaint', icon: '!', cls: 'amber' },
+  misclick: { label: 'Rating looks like a mistake', icon: 'i', cls: 'blue' }, // 1-2★ but happy text: CS may ask to fix the stars
 };
 const STATUS = { pending: 'New', sent: 'New', acknowledged: 'Acknowledged', resolved: 'Resolved' };
 const SENTIMENT = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
@@ -94,6 +95,7 @@ function SentimentPill({ s }) {
 // Who got the push (14/10): uses sent_detail (devices per group) when present, else the older yes/no flags.
 const GROUP_NAME = { outlet: 'Outlet', cs: 'CS', ops: 'HOD' };
 function SentTo({ alert }) {
+  if (alert.severity === 'misclick') return <>{t('For CS · no push (low priority): the customer may have tapped the wrong star')}</>;
   const route = alert.route && alert.route.length ? alert.route : ['outlet', ...(alert.sent_to_cs ? ['cs'] : [])];
   const d = alert.sent_detail;
   if (!d) {
@@ -283,6 +285,8 @@ export default function App() {
 
   const reviews = (data?.reviews || []).filter((r) => matches(r.outlet_id, r.platform, `${r.comment} ${r.author_name}`, r.classification));
   const alerts = (data?.alerts || [])
+    // "rating looks like a mistake" goes below the real alerts (keeps newest-first within each group)
+    .slice().sort((a, b) => (a.severity === 'misclick') - (b.severity === 'misclick'))
     .filter((a) => f.showResolved || a.status !== 'resolved')
     .filter((a) => matches(a.outlet_id, a.review?.platform, `${a.review?.comment} ${a.review?.author_name}`, a.review?.classification));
   const openAlerts = (data?.alerts || []).filter((a) => a.status !== 'resolved' && (!f.outlet || a.outlet_id === f.outlet));
