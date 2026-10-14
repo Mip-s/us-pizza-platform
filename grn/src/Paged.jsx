@@ -1,4 +1,5 @@
-// Collapsible card section with a 10-per-page list. Collapsed / expanded is remembered per browser.
+// Collapsible card section with a paged list (10 per page by default; the viewer can pick 10/25/50/100/All).
+// Collapsed / expanded and the per-page choice are remembered per section, per browser.
 //   <PagedSection id="grn-offenders" title="Repeat offenders" items={rows} note="…" className="offenders-card">
 //     {(shown) => <table>…{shown.map(…)}…</table>}
 //   </PagedSection>
@@ -8,6 +9,8 @@ import { useEffect, useState } from 'react';
 import { t } from './i18n.js';
 
 const KEY = (id) => `section.${id}.open`;
+const SIZE_KEY = (id) => `section.${id}.perPage`;
+export const PAGE_SIZES = [10, 25, 50, 100, 0]; // 0 = all on one page
 
 export function PagedSection({ id, title, items, note, actions = null, top = null, anchor, loading = false, pageSize = 10, defaultOpen = true, className = '', empty = null, children }) {
   const [open, setOpen] = useState(() => {
@@ -20,11 +23,25 @@ export function PagedSection({ id, title, items, note, actions = null, top = nul
     }
   });
   const [page, setPage] = useState(0);
+  const [size, setSize] = useState(() => {
+    try {
+      const v = localStorage.getItem(SIZE_KEY(id));
+      return v !== null && PAGE_SIZES.includes(Number(v)) ? Number(v) : pageSize;
+    } catch {
+      return pageSize;
+    }
+  });
+  const changeSize = (v) => {
+    setSize(v);
+    setPage(0);
+    try { localStorage.setItem(SIZE_KEY(id), String(v)); } catch { /* private mode */ }
+  };
   // a search / filter that changes the list goes back to page 1
   useEffect(() => setPage(0), [items.length]);
-  const pages = Math.max(1, Math.ceil(items.length / pageSize));
+  const per = size === 0 ? Math.max(1, items.length) : size;
+  const pages = Math.max(1, Math.ceil(items.length / per));
   const pg = Math.min(page, pages - 1); // the list can shrink on refresh
-  const shown = items.slice(pg * pageSize, (pg + 1) * pageSize);
+  const shown = items.slice(pg * per, (pg + 1) * per);
   const toggle = () => {
     const v = !open;
     setOpen(v);
@@ -49,14 +66,22 @@ export function PagedSection({ id, title, items, note, actions = null, top = nul
         <div id={`paged-${id}`}>
           {top}
           {loading ? <p className="muted">{t('Loading…')}</p> : items.length === 0 ? empty : children(shown)}
-          {pages > 1 && (
+          {!loading && items.length > PAGE_SIZES[0] && (
             <nav className="paged-pager" aria-label={t('{title} pages', { title })}>
-              <span className="muted">{t('{from}–{to} of {n}', { from: pg * pageSize + 1, to: Math.min((pg + 1) * pageSize, items.length), n: items.length })}</span>
-              <span className="paged-btns">
-                <button type="button" disabled={pg === 0} onClick={() => setPage(pg - 1)}>{t('← Prev')}</button>
-                <span className="paged-page">{t('Page {p} of {n}', { p: pg + 1, n: pages })}</span>
-                <button type="button" disabled={pg >= pages - 1} onClick={() => setPage(pg + 1)}>{t('Next →')}</button>
-              </span>
+              <span className="muted">{t('{from}–{to} of {n}', { from: pg * per + 1, to: Math.min((pg + 1) * per, items.length), n: items.length })}</span>
+              <label className="paged-size muted">
+                {t('Per page')}
+                <select value={size} onChange={(e) => changeSize(Number(e.target.value))}>
+                  {PAGE_SIZES.map((n) => <option key={n} value={n}>{n === 0 ? t('All') : n}</option>)}
+                </select>
+              </label>
+              {pages > 1 && (
+                <span className="paged-btns">
+                  <button type="button" disabled={pg === 0} onClick={() => setPage(pg - 1)}>{t('← Prev')}</button>
+                  <span className="paged-page">{t('Page {p} of {n}', { p: pg + 1, n: pages })}</span>
+                  <button type="button" disabled={pg >= pages - 1} onClick={() => setPage(pg + 1)}>{t('Next →')}</button>
+                </span>
+              )}
             </nav>
           )}
         </div>

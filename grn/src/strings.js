@@ -1,6 +1,7 @@
 // GRN Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  'Per page': 'Setiap halaman', 'All': 'Semua',
   "Alerts stay on: they are required for the hub and every dashboard.": "Makluman sentiasa hidup: ia diperlukan untuk hub dan setiap papan pemuka.",
   "Upload finished, but some open POs are older than these files — see the warning under each file and upload again with earlier PO dates.": "Muat naik selesai, tetapi beberapa PO terbuka lebih lama daripada fail ini — lihat amaran di bawah setiap fail dan muat naik semula dengan tarikh PO yang lebih awal.",
   "⚠ This file starts on {from}, but {count} open POs at {outlets} are older. Their GRNs can only be updated by a file that includes them — export PO dates from {oldest} (or 30 days back) and upload again.": "⚠ Fail ini bermula pada {from}, tetapi {count} PO terbuka di {outlets} lebih lama. GRN mereka hanya boleh dikemas kini oleh fail yang merangkumi PO tersebut — eksport tarikh PO dari {oldest} (atau 30 hari ke belakang) dan muat naik semula.",
@@ -174,6 +175,7 @@ const ms = {
 };
 
 const zh = {
+  'Per page': '每页', 'All': '全部',
   "Alerts stay on: they are required for the hub and every dashboard.": "提醒保持开启：中心和每个看板都需要提醒。",
   "Upload finished, but some open POs are older than these files — see the warning under each file and upload again with earlier PO dates.": "上传完成，但有些未完成的 PO 早于这些文件的日期 — 请查看每个文件下的警告，并用更早的 PO 日期重新上传。",
   "⚠ This file starts on {from}, but {count} open POs at {outlets} are older. Their GRNs can only be updated by a file that includes them — export PO dates from {oldest} (or 30 days back) and upload again.": "⚠ 此文件从 {from} 开始，但 {outlets} 有 {count} 张未完成的 PO 更早。只有包含这些 PO 的文件才能更新它们的 GRN — 请导出 {oldest} 起（或过去 30 天）的 PO 日期并重新上传。",
@@ -347,6 +349,7 @@ const zh = {
 };
 
 const my = {
+  'Per page': 'တစ်မျက်နှာလျှင်', 'All': 'အားလုံး',
   "Alerts stay on: they are required for the hub and every dashboard.": "သတိပေးချက်များ ဖွင့်ထားမည်- hub နှင့် dashboard တိုင်းအတွက် လိုအပ်သည်။",
   "Upload finished, but some open POs are older than these files — see the warning under each file and upload again with earlier PO dates.": "တင်ပြီးပါပြီ၊ သို့သော် ဖွင့်ထားဆဲ PO အချို့သည် ဤဖိုင်များထက် ပိုဟောင်းသည် — ဖိုင်တစ်ခုချင်းအောက်ရှိ သတိပေးချက်ကို ကြည့်ပြီး PO ရက်စွဲ စောစောဖြင့် ပြန်တင်ပါ။",
   "⚠ This file starts on {from}, but {count} open POs at {outlets} are older. Their GRNs can only be updated by a file that includes them — export PO dates from {oldest} (or 30 days back) and upload again.": "⚠ ဤဖိုင်သည် {from} မှ စသည်၊ သို့သော် {outlets} ရှိ ဖွင့်ထားဆဲ PO {count} ခုသည် ပိုဟောင်းသည်။ ၎င်းတို့ပါဝင်သော ဖိုင်ဖြင့်သာ GRN ကို အပ်ဒိတ်လုပ်နိုင်သည် — {oldest} (သို့မဟုတ် ရက် ၃၀ နောက်ပြန်) မှ PO ရက်စွဲများကို ထုတ်ပြီး ပြန်တင်ပါ။",
