@@ -30,6 +30,9 @@ const dmhm = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { day: 'nume
 // One check: GRN per outlet per PO delivery date
 const TYPE = 'grn';
 const MAX_STRIP_DAYS = 31; // the day strip (and so the repeat-offender window) is capped at a month
+// 15/10: how many days the outlet table shows (and the "GRN keyed in time" tile counts). Data is loaded for 31 days.
+const RANGE_OPTIONS = [7, 14, 30];
+const RANGE_KEY = 'grn.showDays';
 const GRN_LABEL = { on_time: 'Done', late: 'Late', missing: 'Missing', pending: 'Not keyed yet' };
 const statusLabel = (status) => GRN_LABEL[status] || STATUS[status]?.label || status;
 // The PO report has the GRN date only (no time) -> the MYT day
@@ -122,7 +125,25 @@ export default function App() {
   const stripLen = Math.min(MAX_STRIP_DAYS, Math.max(1, data?.rules.find((r) => r.submission_type === TYPE)?.repeat_window_days || 14));
   const days14 = useMemo(() => Array.from({ length: stripLen }, (_, i) => localDate(Date.now() - (stripLen - i) * DAY)), [data, stripLen]);
   // The table = the repeat-offender window (same days the "missed n/d" count uses: today − window … yesterday) + today
-  const matrixDays = stripLen + 1;
+  // 15/10: the period picker (7 / 14 / 30 days, remembered on this device); default = the repeat-offender window
+  const [pickedDays, setPickedDays] = useState(() => {
+    try {
+      const n = Number(localStorage.getItem(RANGE_KEY));
+      return RANGE_OPTIONS.includes(n) ? n : null;
+    } catch {
+      return null;
+    }
+  });
+  const shownDays = pickedDays || (RANGE_OPTIONS.includes(stripLen) ? stripLen : 14);
+  const pickDays = (n) => {
+    setPickedDays(n);
+    try {
+      localStorage.setItem(RANGE_KEY, String(n));
+    } catch {
+      /* private mode: this visit only */
+    }
+  };
+  const matrixDays = shownDays + 1;
   const days7 = useMemo(() => Array.from({ length: matrixDays }, (_, i) => localDate(Date.now() - (matrixDays - 1 - i) * DAY)), [data, matrixDays]);
   // Open the table scrolled to today (right edge) the first time data arrives / the day count changes
   const matrixRef = useRef(null);
@@ -139,12 +160,6 @@ export default function App() {
   const board = (data?.board || []).filter((b) => b.submission_type === type && inScope(b.outlet_id));
   const boardBy = Object.fromEntries(board.map((b) => [b.outlet_id, b]));
 
-  // The last fully decided day: POs due then are past the grace days (rules.match_after_days), so missing = missing
-  const graceDays = data?.rules.find((r) => r.submission_type === TYPE)?.match_after_days ?? 2;
-  const decidedDay = localDate(Date.now() - (graceDays + 1) * DAY);
-  const yChecks = checks.filter((c) => c.business_date === decidedDay && c.status !== 'excused');
-  const yOnTime = yChecks.filter((c) => c.status === 'on_time').length;
-  const yDue = yChecks.filter((c) => c.status !== 'pending').length;
   // Open GRNs of the last week: missing (reached the upload limit) first, then not keyed yet; repeat offenders first
   const week = localDate(Date.now() - 7 * DAY);
   const openNow = checks
@@ -182,6 +197,13 @@ export default function App() {
     .filter((r) => !f.offendersOnly || r.b?.is_repeat_offender)
     .map((r) => ({ ...r, weight: weekWeight(r.o.outlet_id) }))
     .sort((x, y) => y.weight - x.weight || (x.b?.compliance_pct_30d ?? 101) - (y.b?.compliance_pct_30d ?? 101) || x.o.code.localeCompare(y.o.code));
+
+  // 15/10: "GRN keyed in time" = deliveries keyed on time / deliveries decided, for the outlets listed (filters) and the
+  // days shown in the table. Not keyed yet (still in the late window) and excused days don't count either way.
+  const DECIDED = ['on_time', 'late', 'keyed_after_missing', 'missing'];
+  const listedIds = new Set(outletRows.map((r) => r.o.outlet_id));
+  const rangeChecks = checks.filter((c) => listedIds.has(c.outlet_id) && c.business_date >= days7[0] && c.business_date <= today && DECIDED.includes(c.status));
+  const rangeOnTime = rangeChecks.filter((c) => c.status === 'on_time').length;
 
   const chases = (data?.chases || []).filter((c) => !c.outlet_id || inScope(c.outlet_id)); // no outlet = summaries / upload reminders
 
@@ -287,10 +309,14 @@ export default function App() {
           )}
 
           <div className="tiles">
-            <div className={`tile ${yDue && yOnTime < yDue ? '' : ''}`}>
+            <div className="tile">
               <span className="tile-label">{t('GRN keyed in time')}</span>
-              <span className="tile-value">{yDue ? `${Math.round((100 * yOnTime) / yDue)}%` : '–'}</span>
-              <span className="muted small">{yDue ? `${t('{n} of {total} outlets', { n: yOnTime, total: yDue })} · ${t('POs due {day}', { day: dm(decidedDay) })}` : `${t('POs due {day}', { day: dm(decidedDay) })} · ${yChecks.length ? t('not due yet') : t('no POs due')}`}</span>
+              <span className="tile-value">{rangeChecks.length ? `${Math.round((100 * rangeOnTime) / rangeChecks.length)}%` : '–'}</span>
+              <span className="muted small">
+                {rangeChecks.length
+                  ? t('{n} of {total} deliveries on time · last {d} days', { n: rangeOnTime, total: rangeChecks.length, d: shownDays })
+                  : t('no deliveries decided in the last {d} days', { d: shownDays })}
+              </span>
             </div>
             <div className="tile">
               <span className="tile-label">{t('Not keyed yet')}</span><span className="tile-value">{notKeyed.length}</span><span className="muted small">{t('being reminded · missing after the late window ({n} days)', { n: lateDays })}</span>
@@ -354,7 +380,13 @@ export default function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2>{single ? t('Your last {n} days', { n: stripLen }) : t('Outlets · last {n} days', { n: stripLen })}</h2>
+              <h2>{single ? t('Your last {n} days', { n: shownDays }) : t('Outlets · last {n} days', { n: shownDays })}</h2>
+              <label className="range-pick small">
+                {t('Period')}
+                <select value={shownDays} onChange={(e) => pickDays(Number(e.target.value))}>
+                  {RANGE_OPTIONS.map((n) => <option key={n} value={n}>{t('Last {n} days', { n })}</option>)}
+                </select>
+              </label>
               <Legend />
             </div>
             {single && outletRows[0] && (

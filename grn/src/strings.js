@@ -1,6 +1,11 @@
 // GRN Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  // Period picker + keyed-in-time tile (15/10)
+  "Period": "Tempoh",
+  "Last {n} days": "{n} hari terakhir",
+  "{n} of {total} deliveries on time · last {d} days": "{n} daripada {total} penghantaran tepat masa · {d} hari terakhir",
+  "no deliveries decided in the last {d} days": "tiada penghantaran dinilai dalam {d} hari terakhir",
   'Per page': 'Setiap halaman', 'All': 'Semua',
   "Alerts stay on: they are required for the hub and every dashboard.": "Makluman sentiasa hidup: ia diperlukan untuk hub dan setiap papan pemuka.",
   "Upload finished, but some open POs are older than these files — see the warning under each file and upload again with earlier PO dates.": "Muat naik selesai, tetapi beberapa PO terbuka lebih lama daripada fail ini — lihat amaran di bawah setiap fail dan muat naik semula dengan tarikh PO yang lebih awal.",
@@ -175,6 +180,11 @@ const ms = {
 };
 
 const zh = {
+  // Period picker + keyed-in-time tile (15/10)
+  "Period": "时间段",
+  "Last {n} days": "最近 {n} 天",
+  "{n} of {total} deliveries on time · last {d} days": "{total} 次送货中 {n} 次按时 · 最近 {d} 天",
+  "no deliveries decided in the last {d} days": "最近 {d} 天没有已判定的送货",
   'Per page': '每页', 'All': '全部',
   "Alerts stay on: they are required for the hub and every dashboard.": "提醒保持开启：中心和每个看板都需要提醒。",
   "Upload finished, but some open POs are older than these files — see the warning under each file and upload again with earlier PO dates.": "上传完成，但有些未完成的 PO 早于这些文件的日期 — 请查看每个文件下的警告，并用更早的 PO 日期重新上传。",
@@ -349,6 +359,11 @@ const zh = {
 };
 
 const my = {
+  // Period picker + keyed-in-time tile (15/10)
+  "Period": "ကာလ",
+  "Last {n} days": "နောက်ဆုံး {n} ရက်",
+  "{n} of {total} deliveries on time · last {d} days": "ပို့ဆောင်မှု {total} ခုအနက် {n} ခု အချိန်မီ · နောက်ဆုံး {d} ရက်",
+  "no deliveries decided in the last {d} days": "နောက်ဆုံး {d} ရက်တွင် ဆုံးဖြတ်ပြီး ပို့ဆောင်မှု မရှိ",
   'Per page': 'တစ်မျက်နှာလျှင်', 'All': 'အားလုံး',
   "Alerts stay on: they are required for the hub and every dashboard.": "သတိပေးချက်များ ဖွင့်ထားမည်- hub နှင့် dashboard တိုင်းအတွက် လိုအပ်သည်။",
   "Upload finished, but some open POs are older than these files — see the warning under each file and upload again with earlier PO dates.": "တင်ပြီးပါပြီ၊ သို့သော် ဖွင့်ထားဆဲ PO အချို့သည် ဤဖိုင်များထက် ပိုဟောင်းသည် — ဖိုင်တစ်ခုချင်းအောက်ရှိ သတိပေးချက်ကို ကြည့်ပြီး PO ရက်စွဲ စောစောဖြင့် ပြန်တင်ပါ။",
