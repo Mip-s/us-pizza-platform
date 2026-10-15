@@ -45,6 +45,9 @@ const SYSTEM = [
 export const WORKERS_AI_DEFAULT_MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
 export const provider = (env) => (String(env?.LLM_PROVIDER || '').trim().toLowerCase() === 'workers-ai' ? 'workers-ai' : 'modal');
 const isWorkersAi = (env) => provider(env) === 'workers-ai';
+// 15/10: the weekly trend fixes can use a different provider (TRENDS_LLM_PROVIDER, e.g. "modal") from the per-review
+// AI check (LLM_PROVIDER). Same env otherwise (shared request budget).
+export const trendsEnv = (env) => (env?.TRENDS_LLM_PROVIDER ? { ...env, LLM_PROVIDER: env.TRENDS_LLM_PROVIDER } : env);
 export const llmEnabled = (env) => (isWorkersAi(env) ? Boolean(env.AI) : Boolean(env.MODAL_LLM_URL && env.MODAL_LLM_KEY));
 // Why the LLM is off, for error messages
 export const llmOffReason = (env) =>
@@ -317,6 +320,7 @@ async function askBatchWithRetry(env, model, items) {
 // -> Map(outlet_id -> { summary, fix })  (outlets that failed are simply missing)
 //    out.error = short reason when some/all outlets fell back to the fixed line (shown after a manual rebuild)
 export async function suggestFixes(env, items) {
+  env = trendsEnv(env);
   const out = new Map();
   out.error = null;
   if (items.length === 0) return out;

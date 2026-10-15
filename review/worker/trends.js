@@ -5,7 +5,7 @@
 
 import { sb, sbPublic } from './supabase.js';
 import { lastWeek, thisWeek, weeklyTrends, isComplaint } from './rules.js';
-import { suggestFixes, llmEnabled } from './llm.js';
+import { suggestFixes, llmEnabled, trendsEnv } from './llm.js';
 
 const PAGE = 1000;
 
@@ -43,7 +43,7 @@ export async function buildWeeklyTrends(env, now = Date.now(), { which = 'last' 
   let ai = new Map();
   const complaintsOf = (t) => t.food_quality_complaints + t.service_complaints + t.delivery_complaints + t.cleanliness_complaints;
   const withComplaints = trends.filter((t) => t.top_complaint_driver).sort((a, b) => complaintsOf(b) - complaintsOf(a));
-  if (withComplaints.length && llmEnabled(env)) {
+  if (withComplaints.length && llmEnabled(trendsEnv(env))) {
     // 14/10: save the fixed-line version first, so the week is never lost even if the AI part fails
     for (const t of trends) Object.assign(t, { ai_summary: null, fix_source: t.top_complaint_driver ? 'rule' : null });
     await db.insert('weekly_outlet_trends', trends, { onConflict: 'outlet_id,week_start_date' });

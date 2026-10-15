@@ -199,3 +199,25 @@ test('Workers AI daily limit with no Modal configured (or LLM_FALLBACK none): pe
   const AI = fakeAi(() => { throw new Error('4006: daily free allocation used'); });
   await assert.rejects(judgeReviews(env(AI, { MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'k', MODAL_LLM_MODEL: 'q', LLM_FALLBACK: 'none' }), [{ id: 'z1', rating: 1, comment: 'Bad', platform: 'grab' }]), (err) => err.permanent === true);
 });
+
+test('weekly fixes: TRENDS_LLM_PROVIDER "modal" sends them to Modal while reviews stay on Workers AI', async () => {
+  const AI = fakeAi(() => { throw new Error('should not be called'); });
+  const urls = [];
+  const e = env(AI, {
+    TRENDS_LLM_PROVIDER: 'modal', MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'key', MODAL_LLM_MODEL: 'qwen-modal',
+    __fetch: async (url, init) => {
+      urls.push(url);
+      if (url.endsWith('/v1/models')) return new Response(JSON.stringify({ data: [{ id: 'qwen-modal' }] }), { status: 200 });
+      const body = JSON.parse(init.body);
+      const code = body.messages[1].content.match(/Outlet code: (\S+)/)[1];
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ outlets: [{ code, summary: 'Cold pizza.', fix: 'Check bags.' }] }) } }] }), { status: 200 });
+    },
+  });
+  const trend = { week_start_date: '2026-10-05', week_end_date: '2026-10-11', total_reviews: 2, average_rating: 2,
+    food_quality_complaints: 2, service_complaints: 0, delivery_complaints: 0, cleanliness_complaints: 0, top_complaint_driver: 'FOOD_QUALITY' };
+  const out = await suggestFixes(e, [{ outlet_id: 1, code: '081', name: 'KD', trend, complaints: [{ rating: 2, platform: 'grab', comment: 'Cold', categories: ['FOOD_QUALITY'] }] }]);
+  assert.equal(out.error, null);
+  assert.equal(out.get(1).fix, 'Check bags.');
+  assert.equal(AI.calls.length, 0);
+  assert.ok(urls.some((u) => u.endsWith('/v1/chat/completions')));
+});

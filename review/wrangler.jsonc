@@ -27,7 +27,7 @@
   },
   // 14/10: pushes + AI checks run from a queue (free plan: 10k operations/day), each batch with its own
   // 50-request budget. Create it once:  npx wrangler queues create review-watcher-jobs
-  // 15/10: Workers AI for the AI check + weekly fixes (LLM_PROVIDER "workers-ai"); free plan = 10,000 neurons/day
+  // 15/10: Workers AI for the per-review AI check (LLM_PROVIDER "workers-ai"); free plan = 10,000 neurons/day. Weekly fixes: TRENDS_LLM_PROVIDER
   "ai": { "binding": "AI" },
   "queues": {
     "producers": [{ "binding": "REVIEW_QUEUE", "queue": "review-watcher-jobs" }],
@@ -46,6 +46,7 @@
     "LLM_DISABLE_THINKING": "1",
     "LLM_PROVIDER": "workers-ai",   // "workers-ai" | "modal" (15/10: Workers AI live; Modal app stays deployed as the fallback)
     "WORKERS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
+    "TRENDS_LLM_PROVIDER": "modal",   // 15/10: weekly trend fixes on the Modal app (once a week); per-review checks on LLM_PROVIDER
     "LLM_FALLBACK": "modal",   // 15/10: Workers AI daily neurons used up -> the Modal app answers instead ("none" = off)
     // 14/10: models decide (no keyword lists). SetFit v2 (FOOD_SAFETY label) sorts every review; HYBRID gate: SetFit alone
     // decides short, happy 4-5★ reviews it is sure about, the LLM reads everything else. "rules" = old keyword mode,
