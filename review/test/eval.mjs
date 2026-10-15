@@ -7,6 +7,7 @@
 //   add --set holdout  to score the HOLDOUT set (review_cases_holdout.json: never used for tuning) — the honest score
 //   add --mode model   models only, no keyword/hint lists (needs the v2 SetFit model with FOOD_SAFETY)
 //   add --gate all     (model mode) the LLM reads every review; default hybrid = SetFit alone decides clearly-fine ones
+//   add --size 50 [--part 1..4]  only a fixed, stratified 50-review slice of the set (saves neurons)
 //   add --provider workers-ai | modal   which LLM does the AI check (default: LLM_PROVIDER in wrangler.jsonc).
 //       workers-ai runs through wrangler's getPlatformProxy (same env.AI binding as the Worker): needs `npx wrangler login`,
 //       no MODAL_LLM_KEY. Results go to eval_results_<set>_workers-ai.json so the Modal results are kept for comparison.
@@ -52,7 +53,20 @@ if (useAi && wai) {
 if (!rulesOnly && !env.SETFIT_API_KEY) { console.error('Set SETFIT_API_KEY (or use --rules-only)'); process.exit(1); }
 if (useAi && !wai && !env.MODAL_LLM_KEY) { console.error('Set MODAL_LLM_KEY (or use --no-ai / --provider workers-ai)'); process.exit(1); }
 
-const { cases } = JSON.parse(readFileSync(new URL(`./${casesFile}`, here), 'utf8'));
+const all = JSON.parse(readFileSync(new URL(`./${casesFile}`, here), 'utf8')).cases;
+// 15/10: --size 50 [--part 2] = score a 50-review slice to save Workers AI neurons. Slices are stratified (every
+// slice gets its share of food safety, high, warning, …) and fixed, so part 1-4 of a 200 set never overlap.
+const size = argv.includes('--size') ? Number(argv[argv.indexOf('--size') + 1]) : 0;
+const parts = size > 0 ? Math.max(1, Math.ceil(all.length / size)) : 1;
+const part = Math.min(Math.max(argv.includes('--part') ? Number(argv[argv.indexOf('--part') + 1]) : 1, 1), parts);
+const seen = new Map();
+const cases = all.filter((c) => {
+  const k = String(c.expect);
+  const i = seen.get(k) || 0;
+  seen.set(k, i + 1);
+  return i % parts === part - 1;
+});
+if (parts > 1) console.log(`Slice ${part} of ${parts}: ${cases.length} of ${all.length} reviews`);
 const reviews = cases.map((c) => ({ id: c.id, rating: c.rating, comment: c.comment, platform: 'google' }));
 
 // 1) fast pass: SetFit (or stars only) + rules
@@ -142,6 +156,6 @@ if (misses.length) {
       (r.setfit ? ` [SetFit: ${r.setfit.sentiment}${r.setfit.food_safety != null ? `, food safety ${Number(r.setfit.food_safety).toFixed(2)}` : ''}]` : ''));
   }
 }
-const tag = useAi && wai ? '_workers-ai' : '';
+const tag = (useAi && wai ? '_workers-ai' : '') + (parts > 1 ? `_part${part}of${parts}` : '');
 writeFileSync(new URL(setName === 'main' ? `./eval_results${tag}.json` : `./eval_results_${setName}${tag}.json`, here), JSON.stringify({ mode: rulesOnly ? 'rules-only' : useAi ? 'ai' : 'no-ai', provider: useAi ? env.LLM_PROVIDER : null, gate, at: new Date().toISOString(), rows }, null, 1));
 if (proxy) await proxy.dispose();
