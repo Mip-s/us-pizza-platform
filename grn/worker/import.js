@@ -124,8 +124,9 @@ export async function handleImport(body, user, env) {
   })));
   for (let i = 0; i < grnRows.length; i += 1000) await db.upsert('po_grns', grnRows.slice(i, i + 1000), 'outlet_id,po_no,req_no,grn_no');
 
-  // Re-check the last 5 weeks
-  const from = new Date(Date.now() + 8 * 3600e3 - 35 * 86400e3).toISOString().slice(0, 10);
+  // Re-check the last 5 weeks — and further back when this file reaches further: 15/10 a file from 1/9 carried GRNs keyed
+  // on 13/10 for POs due 1-9/9, but those days were older than 5 weeks, so their checks stayed "missing" for good.
+  const from = recheckFrom(pos, Date.now());
   await db.rpc('run_compliance', { p_from: from, p_to: null });
 
   // Open POs this file can't update: still without a GRN on the board, but dated before the period this file was
@@ -148,6 +149,21 @@ export async function handleImport(body, user, env) {
 }
 
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+// First day to re-check after an upload: 5 weeks back, or the earliest PO / delivery date in the file if that is older
+// (capped at RECHECK_MAX_DAYS so a year-long export can't make one upload re-check everything).
+export const RECHECK_MAX_DAYS = 120;
+export function recheckFrom(pos, now = Date.now()) {
+  const day = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10); // MYT date
+  let from = day(now - 35 * 86400e3);
+  const floor = day(now - RECHECK_MAX_DAYS * 86400e3);
+  for (const p of pos) {
+    for (const d of [p.po_date, p.delivery_date]) {
+      if (isDate(d) && d < from) from = d;
+    }
+  }
+  return from < floor ? floor : from;
+}
 
 // -> null, or { count, oldest, from, outlets: ['030', …] }: POs still listed as missing a GRN on a pending / missing check
 // of these outlets (since `since`) whose PO date is before fileFrom — so no upload of this period can ever show their GRN.

@@ -2,7 +2,7 @@
 // by branch name, stores it with every GRN on it, then re-checks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleImport, branchResolver, nameKey, excludedOutlets, mergePO } from '../worker/import.js';
+import { handleImport, branchResolver, nameKey, excludedOutlets, mergePO, recheckFrom, RECHECK_MAX_DAYS } from '../worker/import.js';
 
 const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
 const user = { id: 'u1', email: 'ops@uspizza.com' };
@@ -152,3 +152,12 @@ test('12/10: one PO under two spellings of its branch keeps the GRNs of both lin
   assert.deepEqual(mergePO(mergePO(undefined, a), b).grns.map((g) => g.grn_no), ['G1', 'G2']);
 });
 
+
+test('re-check after an upload reaches back to the oldest PO in the file (15/10), capped', () => {
+  const now = Date.parse('2026-10-15T07:45:00Z'); // 15:45 MYT
+  assert.equal(recheckFrom([], now), '2026-09-10'); // default: 5 weeks
+  assert.equal(recheckFrom([{ po_date: '2026-08-29', delivery_date: '2026-09-01' }, { po_date: '2026-10-14' }], now), '2026-08-29');
+  assert.equal(recheckFrom([{ po_date: '2026-10-01', delivery_date: '2026-10-02' }], now), '2026-09-10'); // newer than 5 weeks: unchanged
+  assert.equal(recheckFrom([{ po_date: '2025-01-01' }], now), new Date(now + 8 * 3600e3 - RECHECK_MAX_DAYS * 86400e3).toISOString().slice(0, 10));
+  assert.equal(recheckFrom([{ po_date: 'not a date', delivery_date: null }], now), '2026-09-10');
+});
