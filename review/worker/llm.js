@@ -163,7 +163,22 @@ function noThink(messages) {
   return out;
 }
 
-async function workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label, skipThinking }) {
+// 15/10: a dropped connection / busy model ("Network connection lost", capacity) is retried twice here, a few
+// seconds apart, before the error goes up (the queue would otherwise wait 2 min for the whole batch).
+const WAI_RETRY_MS = [2000, 6000];
+async function workersAiChat(env, opts) {
+  const scale = env.LLM_WAIT_SCALE ?? 1;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await workersAiOnce(env, opts);
+    } catch (err) {
+      if (err.permanent || err.budget || attempt >= WAI_RETRY_MS.length) throw err;
+      await sleep(WAI_RETRY_MS[attempt] * scale);
+    }
+  }
+}
+
+async function workersAiOnce(env, { model, messages, temperature, max_tokens, timeoutMs, label, skipThinking }) {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {

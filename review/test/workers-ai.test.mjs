@@ -19,7 +19,7 @@ const fakeAi = (reply) => {
     },
   };
 };
-const env = (AI, extra = {}) => ({ LLM_PROVIDER: 'workers-ai', LLM_DISABLE_THINKING: '1', AI_FS_CHECK: '0', AI, ...extra });
+const env = (AI, extra = {}) => ({ LLM_PROVIDER: 'workers-ai', LLM_DISABLE_THINKING: '1', AI_FS_CHECK: '0', LLM_WAIT_SCALE: 0, AI, ...extra });
 
 test('provider: workers-ai only when asked; needs the AI binding', () => {
   assert.equal(provider({}), 'modal');
@@ -147,4 +147,15 @@ test('decide: a 1-2 star alert keeps its level (high) when food safety is only p
 test('decide: food safety confirmed -> critical as before', () => {
   const r = R(5, 'Found a bug in my salad');
   assert.equal(decideFromAi(r, answer('x', { food_safety: true, fs_disagree: true, sentiment: 'negative' }), fastOf(r)).severity, 'critical');
+});
+
+test('Workers AI: a dropped connection is retried right away (no 2-min queue wait)', async () => {
+  let n = 0;
+  const AI = fakeAi(() => {
+    if (++n === 1) throw new Error('Network connection lost.');
+    return { choices: [{ message: { content: JSON.stringify({ reviews: [answer('h1')] }) } }] };
+  });
+  const out = await judgeReviews(env(AI), [{ id: 'h1', rating: 4, comment: 'Good', platform: 'grab' }]);
+  assert.equal(out.has('h1'), true);
+  assert.equal(AI.calls.length, 2);
 });
