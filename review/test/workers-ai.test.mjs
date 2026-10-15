@@ -159,3 +159,16 @@ test('Workers AI: a dropped connection is retried right away (no 2-min queue wai
   assert.equal(out.has('h1'), true);
   assert.equal(AI.calls.length, 2);
 });
+
+test('decide: AI reads disagree on a happy review -> no CS check', () => {
+  const r = R(5, 'Chicken cooked through, very safe');
+  assert.equal(decideFromAi(r, answer('x', { food_safety: false, fs_disagree: true, sentiment: 'positive' }), fastOf(r)).severity, null);
+});
+
+test('decide: 1-2 star "praise" that SetFit reads as negative (sarcasm) -> high, not misclick', () => {
+  const r = R(1, 'Loved the extra crunchy charcoal crust');
+  const negFast = classifier('model').decide(r, { categories: ['FOOD_QUALITY'], sentiment: 'negative', scores: {} });
+  assert.equal(decideFromAi(r, answer('x', { sentiment: 'positive' }), negFast).severity, 'high');
+  const posFast = classifier('model').decide(r, { categories: ['OTHER'], sentiment: 'positive', scores: {} });
+  assert.equal(decideFromAi(R(1, 'Best pizza ever'), answer('x', { sentiment: 'positive' }), posFast).severity, 'misclick');
+});

@@ -225,14 +225,18 @@ export function decideFromAi(review, ai, fast, opts = {}) {
   else if (!spam && (complaints.includes('CLEANLINESS') ||
     (complaints.includes('FOOD_QUALITY') && (sentiment === 'negative' || (sentiment === 'neutral' && !(rating >= 4)))))) severity = 'warning';
   // 1-2★ with nothing but praise: probably tapped the wrong star (it still drags the outlet's public rating down)
+  // 15/10: ...but only when SetFit agrees it isn't negative. "Loved the extra crunchy charcoal crust" (1★) is sarcasm the
+  // AI can read as praise: when the two models disagree, CS follows it up as a low-rating review instead.
+  else if (!spam && rating != null && rating <= 2 && sentiment === 'positive' && fast?.row?.sentiment === 'negative') severity = 'high';
   else if (!spam && rating != null && rating <= 2 && sentiment === 'positive' && !complaints.length) severity = 'misclick';
   // spam that drags the rating down (or has no stars): CS can ask Google / Grab / foodpanda to remove it
   else if (spam && (rating == null || rating <= 3)) severity = 'spam';
   // 15/10: possible food safety the AI didn't confirm -> a person checks: the two AI reads disagree, or SetFit is
   // fairly sure while the customer isn't happy. A low-rating / complaint alert keeps its level and CS is added.
   const sfFs = Number(opts.setfitFs);
-  const possibleFs = !spam && !ai.food_safety &&
-    (Boolean(ai.fs_disagree) || (opts.setfitFs != null && Number.isFinite(sfFs) && sfFs >= MODEL_FS_CHECK && sentiment !== 'positive'));
+  // Never on a happy review: "鸡肉熟透了，很安全" (chicken cooked through, very safe) made one AI read say yes.
+  const possibleFs = !spam && !ai.food_safety && sentiment !== 'positive' &&
+    (Boolean(ai.fs_disagree) || (opts.setfitFs != null && Number.isFinite(sfFs) && sfFs >= MODEL_FS_CHECK));
   if (possibleFs && (!severity || severity === 'misclick')) severity = 'fs_check';
   const route = severity ? [...ROUTE[severity]] : [];
   if (possibleFs && severity && !route.includes('cs')) route.push('cs');
