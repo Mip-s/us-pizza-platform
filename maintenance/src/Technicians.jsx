@@ -28,7 +28,7 @@ export default function Technicians({ technicians, types, open = [], onChanged }
         <h2>{tr('Technicians')}</h2>
       </div>
       <p className="muted small tech-help">
-        {tr('Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs.')}
+        {tr('Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs, and their urgent jobs not started yet go to another technician.')}
       </p>
       {err && <div className="error small">{err}</div>}
       {active.length === 0 ? (

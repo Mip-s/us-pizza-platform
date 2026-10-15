@@ -6,8 +6,8 @@
 //   GET /api/health   simple check
 //   /api/photos       fault photos in R2 (worker/photos.js): upload, view (login + row-level security), cron cleanup
 //   everything else   the dashboard page (./dist)
-//   cron */5 * * * *  the chaser (worker/chase.js): urgent oven / fridge / freezer faults -> chase the technician,
-//                     tell Central Kitchen the stock is at risk. Normal faults: no pushes.
+//   cron */5 * * * *  the chaser (worker/chase.js): chase technicians on urgent faults (paused while the outlet is closed),
+//                     Central Kitchen (stock at risk / back working), ops follow-ups, outlet "is it fixed?" + auto-close.
 //
 // The page reads and writes Supabase (schema maintenance_tracker) with the user's own session;
 // row-level security limits outlet/area managers to their outlets and lets only the operations team

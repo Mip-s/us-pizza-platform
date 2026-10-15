@@ -308,7 +308,7 @@ export default function App() {
             <div className={`availability ${me.is_available ? 'is-on' : ''}`}>
               <span>
                 <strong>{me.is_available ? t("You're on duty") : t("You're off duty")}</strong> —{' '}
-                {me.is_available ? t('new jobs are assigned to you automatically.') : t("you won't get new jobs (urgent ones included). Jobs you already have stay with you.")}
+                {me.is_available ? t('new jobs are assigned to you automatically.') : t("you won't get new jobs (urgent ones included). Urgent jobs you haven't started go to another technician; the rest stay with you.")}
               </span>
               <button type="button" className="btn" onClick={() => setAvailable(!me.is_available)}>
                 {me.is_available ? t("I'm off duty") : t("I'm back on duty")}

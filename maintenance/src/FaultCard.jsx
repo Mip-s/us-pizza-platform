@@ -350,7 +350,7 @@ const EVENT_TEXT = {
   reported: () => t('Reported'),
   status_changed: (e) =>
     e.from_status === 'fixed' && e.to_status === 'assigned' ? t('Reopened — not fixed') :
-    e.from_status === 'fixed' && e.to_status === 'resolved' ? t('Fix confirmed') :
+    e.from_status === 'fixed' && e.to_status === 'resolved' ? (e.actor_name === 'Auto-close' ? t('Closed automatically: not confirmed in 3 days') : t('Fix confirmed')) :
     (STATUS[e.to_status] && t(STATUS[e.to_status].label).split(' · ')[0]) || e.to_status,
   urgency_changed: (e) => t('Urgency changed to {to}', { to: e.data?.to === 'urgent' ? t('Urgent') : e.data?.to === 'normal' ? t('Normal') : e.data?.to }),
   assigned: (e) =>
@@ -363,11 +363,25 @@ const EVENT_TEXT = {
     const d = e.data || {};
     const miss = d.error ? ` · ${t(d.error)}` : d.reached === 0 ? ` · ${t('no phone with alerts on')}` : '';
     if (d.to === 'technician') {
-      const what = d.kind === 'assigned' || d.kind === 'job' ? t('Technician alerted') : d.kind === 'reopened' ? t('Technician told: reopened') : d.kind === 'overdue' ? t('Technician reminded — past the fix-by time') : t('Technician reminded — not arrived yet');
+      const what =
+        d.kind === 'assigned' || d.kind === 'job' ? t('Technician alerted') :
+        d.kind === 'reopened' ? t('Technician told: reopened') :
+        d.kind === 'overdue' ? t('Technician reminded — past the fix-by time') :
+        d.kind === 'not_arrived_late' ? t('Technician reminded — not arrived, past the fix-by time') :
+        d.kind === 'hold' ? t('Technician reminded — still on hold') :
+        t('Technician reminded — not arrived yet');
       return `${what}${d.technician ? ` (${d.technician})` : ''}${miss}`;
     }
-    if (d.to === 'operations') return `${t('Operations told: no technician available')}${miss}`;
-    if (d.to === 'central_kitchen') return `${t('Central Kitchen told: stock at risk')}${miss}`;
+    if (d.to === 'operations') {
+      const what =
+        d.kind === 'queue_waiting' ? t('Operations told: waiting over 24 hours') :
+        d.kind === 'stale_urgent' ? t('Operations told: still open after 3 days') :
+        d.kind === 'on_hold' ? t('Operations told: on hold over 4 hours') :
+        t('Operations told: no technician available');
+      return `${what}${miss}`;
+    }
+    if (d.to === 'central_kitchen') return `${d.kind === 'back_working' ? t('Central Kitchen told: back working') : t('Central Kitchen told: stock at risk')}${miss}`;
+    if (d.to === 'outlet') return `${t('Outlet asked to confirm the fix')}${miss}`;
     return d.to ? t('Notified {to}', { to: d.to }) : t('Notified');
   },
   cost_updated: (e) => t('Repair cost {cost}', { cost: money(e.data?.to) }),

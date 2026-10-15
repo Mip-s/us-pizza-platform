@@ -1,6 +1,15 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  // 15/10: chaser follow-ups (timeline)
+  "Closed automatically: not confirmed in 3 days": "Ditutup secara automatik: tidak disahkan dalam 3 hari",
+  "Technician reminded — not arrived, past the fix-by time": "Juruteknik diingatkan — belum tiba, lewat masa siap",
+  "Technician reminded — still on hold": "Juruteknik diingatkan — masih ditangguhkan",
+  "Operations told: waiting over 24 hours": "Pasukan operasi dimaklumkan: menunggu lebih 24 jam",
+  "Operations told: still open after 3 days": "Pasukan operasi dimaklumkan: masih terbuka selepas 3 hari",
+  "Operations told: on hold over 4 hours": "Pasukan operasi dimaklumkan: ditangguhkan lebih 4 jam",
+  "Central Kitchen told: back working": "Dapur Pusat dimaklumkan: berfungsi semula",
+  "Outlet asked to confirm the fix": "Outlet diminta mengesahkan pembaikan",
   'Per page': 'Setiap halaman',
   "Alerts stay on: they are required for the hub and every dashboard.": "Makluman sentiasa hidup: ia diperlukan untuk hub dan setiap papan pemuka.",
   // Fault photos (9/10)
@@ -30,7 +39,7 @@ const ms = {
   "Photo upload failed — try again.": "Muat naik gambar gagal — cuba lagi.",
   "Photo is too big.": "Gambar terlalu besar.",
   "Could not read this photo — try another one.": "Gambar ini tidak dapat dibaca — cuba gambar lain.",
-  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs.": "Juruteknik ditambah dan disunting oleh admin (hub → Users → Technicians). Di sini anda boleh menukar seseorang kepada bertugas atau tidak bertugas: tidak bertugas = tiada tugasan baharu.",
+  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs, and their urgent jobs not started yet go to another technician.": "Juruteknik ditambah dan disunting oleh admin (hub → Users → Technicians). Di sini anda boleh menukar seseorang kepada bertugas atau tidak bertugas: tidak bertugas = tiada tugasan baharu, dan tugasan segera yang belum dimulakan diberi kepada juruteknik lain.",
   "No technicians yet — ask the admin to add them.": "Belum ada juruteknik — minta admin menambahnya.",
   "Open jobs": "Tugasan terbuka",
   "Closed faults": "Kerosakan ditutup",
@@ -45,7 +54,7 @@ const ms = {
   "You're on duty": "Anda bertugas",
   "You're off duty": "Anda tidak bertugas",
   "new jobs are assigned to you automatically.": "tugasan baharu diberikan kepada anda secara automatik.",
-  "you won't get new jobs (urgent ones included). Jobs you already have stay with you.": "anda tidak akan menerima tugasan baharu (termasuk yang segera). Tugasan sedia ada kekal dengan anda.",
+  "you won't get new jobs (urgent ones included). Urgent jobs you haven't started go to another technician; the rest stay with you.": "anda tidak akan menerima tugasan baharu (termasuk yang segera). Tugasan segera yang belum dimulakan diberi kepada juruteknik lain; yang lain kekal dengan anda.",
   "I'm off duty": "Saya tidak bertugas",
   "I'm back on duty": "Saya kembali bertugas",
   "On duty": "Bertugas",
@@ -169,6 +178,15 @@ const ms = {
 };
 
 const zh = {
+  // 15/10: chaser follow-ups (timeline)
+  "Closed automatically: not confirmed in 3 days": "已自动关闭：3 天内未确认",
+  "Technician reminded — not arrived, past the fix-by time": "已提醒技术员 — 未到达，已过截止时间",
+  "Technician reminded — still on hold": "已提醒技术员 — 仍在暂停",
+  "Operations told: waiting over 24 hours": "已通知营运团队：等待超过 24 小时",
+  "Operations told: still open after 3 days": "已通知营运团队：3 天后仍未完成",
+  "Operations told: on hold over 4 hours": "已通知营运团队：暂停超过 4 小时",
+  "Central Kitchen told: back working": "已通知中央厨房：已恢复",
+  "Outlet asked to confirm the fix": "已请分店确认维修",
   'Per page': '每页',
   "Alerts stay on: they are required for the hub and every dashboard.": "提醒保持开启：中心和每个看板都需要提醒。",
   // Fault photos (9/10)
@@ -198,7 +216,7 @@ const zh = {
   "Photo upload failed — try again.": "照片上传失败——请重试。",
   "Photo is too big.": "照片太大。",
   "Could not read this photo — try another one.": "无法读取此照片——请换一张。",
-  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs.": "技术员由管理员添加和编辑（hub → Users → Technicians）。在这里您可以将某人设为值班或不值班：不值班 = 不接新任务。",
+  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs, and their urgent jobs not started yet go to another technician.": "技术员由管理员添加和编辑（hub → Users → Technicians）。在这里您可以将某人设为值班或不值班：不值班 = 不接新任务，尚未开始的紧急任务会转给其他技术员。",
   "No technicians yet — ask the admin to add them.": "还没有技术员 — 请让管理员添加。",
   "Open jobs": "未完成任务",
   "Closed faults": "已关闭的故障",
@@ -213,7 +231,7 @@ const zh = {
   "You're on duty": "您在值班",
   "You're off duty": "您不在值班",
   "new jobs are assigned to you automatically.": "新任务会自动指派给您。",
-  "you won't get new jobs (urgent ones included). Jobs you already have stay with you.": "您不会收到新任务（包括紧急任务）。已有的任务仍由您负责。",
+  "you won't get new jobs (urgent ones included). Urgent jobs you haven't started go to another technician; the rest stay with you.": "您不会收到新任务（包括紧急任务）。尚未开始的紧急任务会转给其他技术员，其余仍由您负责。",
   "I'm off duty": "我下班了",
   "I'm back on duty": "我回来值班了",
   "On duty": "值班",
@@ -335,6 +353,15 @@ const zh = {
 };
 
 const my = {
+  // 15/10: chaser follow-ups (timeline)
+  "Closed automatically: not confirmed in 3 days": "အလိုအလျောက် ပိတ်ပြီး- ၃ ရက်အတွင်း အတည်မပြု",
+  "Technician reminded — not arrived, past the fix-by time": "နည်းပညာရှင်ကို သတိပေးပြီး — မရောက်သေး၊ ပြီးရမည့်အချိန် ကျော်ပြီ",
+  "Technician reminded — still on hold": "နည်းပညာရှင်ကို သတိပေးပြီး — ခဏရပ်ထားဆဲ",
+  "Operations told: waiting over 24 hours": "Operations ကို အကြောင်းကြားပြီး- ၂၄ နာရီကျော် စောင့်နေ",
+  "Operations told: still open after 3 days": "Operations ကို အကြောင်းကြားပြီး- ၃ ရက်ကြာ မပြီးသေး",
+  "Operations told: on hold over 4 hours": "Operations ကို အကြောင်းကြားပြီး- ၄ နာရီကျော် ခဏရပ်ထား",
+  "Central Kitchen told: back working": "ဗဟိုမီးဖိုချောင်ကို အကြောင်းကြားပြီး- ပြန်အလုပ်လုပ်ပြီ",
+  "Outlet asked to confirm the fix": "ဆိုင်ခွဲကို ပြုပြင်မှု အတည်ပြုရန် တောင်းဆိုပြီး",
   'Per page': 'တစ်မျက်နှာလျှင်',
   "Alerts stay on: they are required for the hub and every dashboard.": "သတိပေးချက်များ ဖွင့်ထားမည်- hub နှင့် dashboard တိုင်းအတွက် လိုအပ်သည်။",
   // Fault photos (9/10)
@@ -364,7 +391,7 @@ const my = {
   "Photo upload failed — try again.": "ဓာတ်ပုံ တင်၍ မရပါ — ထပ်စမ်းကြည့်ပါ။",
   "Photo is too big.": "ဓာတ်ပုံ အရွယ်အစား ကြီးလွန်းသည်။",
   "Could not read this photo — try another one.": "ဤဓာတ်ပုံကို ဖတ်၍ မရပါ — အခြားတစ်ပုံ စမ်းပါ။",
-  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs.": "နည်းပညာရှင်များကို admin က ထည့်သွင်း ပြင်ဆင်သည် (hub → Users → Technicians)။ ဤနေရာတွင် တာဝန်ထမ်း/မထမ်း ပြောင်းနိုင်သည်- တာဝန်မထမ်း = အလုပ်အသစ် မရ။",
+  "Technicians are added and edited by the admin (hub → Users → Technicians). Here you can switch someone on or off duty: off duty = no new jobs, and their urgent jobs not started yet go to another technician.": "နည်းပညာရှင်များကို admin က ထည့်သွင်း ပြင်ဆင်သည် (hub → Users → Technicians)။ ဤနေရာတွင် တာဝန်ထမ်း/မထမ်း ပြောင်းနိုင်သည်- တာဝန်မထမ်း = အလုပ်အသစ် မရ၊ မစရသေးသော အရေးပေါ် အလုပ်များကို အခြား နည်းပညာရှင်ထံ လွှဲမည်။",
   "No technicians yet — ask the admin to add them.": "နည်းပညာရှင် မရှိသေးပါ — admin ကို ထည့်ခိုင်းပါ။",
   "Open jobs": "ဖွင့်ထားသော အလုပ်",
   "Closed faults": "ပိတ်ပြီးသော ချို့ယွင်းချက်များ",
@@ -379,7 +406,7 @@ const my = {
   "You're on duty": "သင် တာဝန်ထမ်းဆောင်နေသည်",
   "You're off duty": "သင် တာဝန်မထမ်းဆောင်ပါ",
   "new jobs are assigned to you automatically.": "အလုပ်အသစ်များကို သင့်ထံ အလိုအလျောက် တာဝန်ပေးမည်။",
-  "you won't get new jobs (urgent ones included). Jobs you already have stay with you.": "အလုပ်အသစ် မရပါ (အရေးပေါ်များ အပါအဝင်)။ ရှိပြီးသား အလုပ်များ သင့်ထံ ဆက်ရှိမည်။",
+  "you won't get new jobs (urgent ones included). Urgent jobs you haven't started go to another technician; the rest stay with you.": "အလုပ်အသစ် မရပါ (အရေးပေါ်များ အပါအဝင်)။ မစရသေးသော အရေးပေါ် အလုပ်များကို အခြား နည်းပညာရှင်ထံ လွှဲမည်၊ ကျန်အလုပ်များ သင့်ထံ ဆက်ရှိမည်။",
   "I'm off duty": "တာဝန်ချိန် မဟုတ်ပါ",
   "I'm back on duty": "တာဝန်ပြန်ထမ်းဆောင်ပြီ",
   "On duty": "တာဝန်ထမ်း",
