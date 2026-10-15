@@ -119,7 +119,7 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
   try {
     await db.insert(
       'notifications',
-      [...groupOf.keys()].map((uid) => {
+      [...groupOf.keys()].filter(Boolean).map((uid) => {
         const d = JSON.parse(dataBy[langOf.get(uid) || 'en']);
         return { user_id: uid, module: 'review', category: severity, title: d.title, body: d.body, url: d.url, outlet_id: review.outlet_id || null, delivered: (reached.get(uid) || 0) > 0 };
       })
