@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { t, locale } from '../i18n.js';
 import {
   MODULE_KEYS, MODULE_LABEL, TYPES, TONE, PAGE,
@@ -33,10 +33,23 @@ function dayLabel(iso) {
   if (diff === 1) return t('Yesterday');
   return d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 }
+// Back (15/10): to the page they came from (a module page or the hub, same site), else the hub home
+const cameFromSite = () => {
+  try {
+    const r = new URL(document.referrer);
+    return r.origin === window.location.origin && r.pathname !== '/notifications';
+  } catch {
+    return false;
+  }
+};
+
 const timeOf = (iso) => new Date(iso).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 
 export default function Notifications() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [canGoBack] = useState(() => cameFromSite() && window.history.length > 1);
+  const goBack = () => (canGoBack ? window.history.back() : navigate('/'));
   const module = MODULE_KEYS.includes(params.get('module')) ? params.get('module') : '';
   const type = module && params.get('type') ? params.get('type') : '';
   const unread = params.get('unread') === '1';
@@ -131,6 +144,9 @@ export default function Notifications() {
 
   return (
     <section aria-labelledby="notifs-title" className="notifs">
+      <button type="button" className="notif-back" onClick={goBack}>
+        {canGoBack ? t('← Back') : t('← Back to Operations')}
+      </button>
       <div className="section-head">
         <div>
           <div className="eyebrow">{t('Every dashboard')}</div>

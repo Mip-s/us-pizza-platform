@@ -2,6 +2,7 @@
 // Placeholders like {n} must stay as they are.
 const ms = {
   // Notification centre (15/10)
+  "← Back": "← Kembali",
   "Notifications": "Notifikasi",
   "Notifications ({n} unread)": "Notifikasi ({n} belum dibaca)",
   "Every dashboard": "Semua papan pemuka",
@@ -268,6 +269,7 @@ const ms = {
 
 const zh = {
   // Notification centre (15/10)
+  "← Back": "← 返回",
   "Notifications": "通知",
   "Notifications ({n} unread)": "通知（{n} 条未读）",
   "Every dashboard": "所有看板",
@@ -529,6 +531,7 @@ const zh = {
 
 const my = {
   // Notification centre (15/10)
+  "← Back": "← နောက်သို့",
   "Notifications": "အသိပေးချက်များ",
   "Notifications ({n} unread)": "အသိပေးချက်များ (မဖတ်ရသေး {n})",
   "Every dashboard": "Dashboard အားလုံး",
