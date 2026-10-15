@@ -5,6 +5,7 @@ import { t } from '../i18n.js';
 import LangSelect from './LangSelect.jsx';
 import AlertsPrompt from './AlertsPrompt.jsx';
 import { usePush, isDesktop, isAlertsSkipped, setAlertsSkipped } from '../push.js';
+import { useUnreadCount } from '../notifications.js';
 
 // Page frame: brand header (with signed-in user + sign out) and footer.
 // Alerts (9/10): one switch for every module on this device. Turning them on is MANDATORY: the full-screen step
@@ -21,6 +22,7 @@ export default function Layout() {
   const name = profile?.full_name || user?.email || '';
   const isAdmin = profile?.role === 'admin';
   const push = usePush(isAdmin ? null : user);
+  const unread = useUnreadCount(Boolean(user) && !isAdmin); // 15/10: notification centre bell
   const desktop = isDesktop();
   const [skipped, setSkipped] = useState(isAlertsSkipped);
   const skipAlerts = () => {
@@ -88,6 +90,22 @@ export default function Layout() {
         </div>
         {/* 12/10: one account button instead of five controls in the header — opens a menu with alerts,
             language, change password and sign out. The dot shows the alerts state at a glance. */}
+        <div className="header-tools">
+        {/* 15/10: notification centre. Phones use the bell in the bottom bar (static/nav.js), so this one is for wide screens */}
+        {!isAdmin && (
+          <Link
+            to="/notifications"
+            className={`header-bell${location.pathname === '/notifications' ? ' is-active' : ''}`}
+            aria-label={unread ? t('Notifications ({n} unread)', { n: unread }) : t('Notifications')}
+            title={t('Notifications')}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+            {unread > 0 && <span className="header-bell-count">{unread > 99 ? '99+' : unread}</span>}
+          </Link>
+        )}
         <div className="account" ref={menuRef}>
           <button
             type="button"
@@ -150,6 +168,7 @@ export default function Layout() {
               </button>
             </div>
           )}
+        </div>
         </div>
       </header>
       {banner && (

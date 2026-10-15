@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { t, locale } from '../i18n.js';
+import {
+  MODULE_KEYS, MODULE_LABEL, TYPES, TONE, PAGE,
+  fetchNotifications, markRead, markAllRead, announceChange,
+} from '../notifications.js';
+
+// Notification centre (15/10): the alerts every dashboard pushed to this person, newest first, kept 90 days.
+// Filter by dashboard and type (kept in the address, so a link can open a filtered list), unread only.
+// Tapping one marks it read and opens it where the push would have (same link).
+
+const ICONS = {
+  uptime: <path d="M3 12h4l3-8 4 16 3-8h4" />,
+  review: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />,
+  maintenance: <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />,
+  grn: (
+    <>
+      <path d="M21 8l-9-5-9 5 9 5 9-5z" />
+      <path d="M3 8v8l9 5 9-5V8" />
+      <path d="M12 13v8" />
+    </>
+  ),
+};
+
+const typeLabel = (m, c) => (TYPES[m]?.[c] ? t(TYPES[m][c]) : c);
+
+function dayLabel(iso) {
+  const d = new Date(iso);
+  const start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((start(new Date()) - start(d)) / 86400000);
+  if (diff === 0) return t('Today');
+  if (diff === 1) return t('Yesterday');
+  return d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+}
+const timeOf = (iso) => new Date(iso).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+
+export default function Notifications() {
+  const [params, setParams] = useSearchParams();
+  const module = MODULE_KEYS.includes(params.get('module')) ? params.get('module') : '';
+  const type = module && params.get('type') ? params.get('type') : '';
+  const unread = params.get('unread') === '1';
+  const filters = useMemo(() => ({ module, type, unread }), [module, type, unread]);
+
+  const [rows, setRows] = useState([]);
+  const [more, setMore] = useState(false);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setStatus('loading');
+    setError('');
+    try {
+      const page = await fetchNotifications(filters, 0);
+      setRows(page);
+      setMore(page.length === PAGE);
+      setStatus('ready');
+    } catch (e) {
+      setError(e.message);
+      setStatus('error');
+    }
+  }, [filters]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useEffect(() => {
+    document.title = `${t('Notifications')} · US Pizza ${t('Operations')}`;
+  }, []);
+  // new alerts while the page is open: reload when the tab comes back
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [load]);
+
+  const loadMore = async () => {
+    setBusy(true);
+    try {
+      const page = await fetchNotifications(filters, rows.length);
+      setRows((r) => [...r, ...page]);
+      setMore(page.length === PAGE);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const setFilter = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    if (key === 'module') next.delete('type'); // types belong to one dashboard
+    setParams(next, { replace: true });
+  };
+
+  const open = async (n) => {
+    if (!n.read_at) {
+      try {
+        await markRead([n.id]);
+      } catch {
+        /* still open it */
+      }
+    }
+    if (n.url) window.location.href = n.url;
+    else setRows((r) => r.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)));
+  };
+
+  const readAll = async () => {
+    setBusy(true);
+    try {
+      await markAllRead();
+      const now = new Date().toISOString();
+      setRows((r) => (unread ? [] : r.map((x) => (x.read_at ? x : { ...x, read_at: now }))));
+      announceChange();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const groups = [];
+  for (const n of rows) {
+    const label = dayLabel(n.created_at);
+    if (!groups.length || groups[groups.length - 1].label !== label) groups.push({ label, items: [] });
+    groups[groups.length - 1].items.push(n);
+  }
+  const anyUnread = rows.some((n) => !n.read_at);
+
+  return (
+    <section aria-labelledby="notifs-title" className="notifs">
+      <div className="section-head">
+        <div>
+          <div className="eyebrow">{t('Every dashboard')}</div>
+          <h2 id="notifs-title">{t('Notifications')}</h2>
+          <p className="section-sub">{t('Alerts sent to you in the last 90 days, also the ones your phone missed.')}</p>
+        </div>
+        <button type="button" className="notif-readall" onClick={readAll} disabled={busy || !anyUnread}>
+          {t('Mark all as read')}
+        </button>
+      </div>
+
+      <div className="panel">
+        <div className="toolbar-row notif-filters">
+          <select className="login-input" value={module} onChange={(e) => setFilter('module', e.target.value)} aria-label={t('Dashboard')}>
+            <option value="">{t('All dashboards')}</option>
+            {MODULE_KEYS.map((m) => (
+              <option key={m} value={m}>{t(MODULE_LABEL[m])}</option>
+            ))}
+          </select>
+          <select
+            className="login-input"
+            value={type}
+            onChange={(e) => setFilter('type', e.target.value)}
+            disabled={!module}
+            aria-label={t('Type')}
+            title={module ? undefined : t('Pick a dashboard first')}
+          >
+            <option value="">{t('All types')}</option>
+            {module && Object.keys(TYPES[module]).map((c) => (
+              <option key={c} value={c}>{typeLabel(module, c)}</option>
+            ))}
+          </select>
+          <label className="notif-unread-toggle">
+            <input type="checkbox" checked={unread} onChange={(e) => setFilter('unread', e.target.checked ? '1' : '')} />
+            {t('Unread only')}
+          </label>
+        </div>
+
+        {error && <div className="hod-error" role="alert">{t("Couldn't load notifications: {error}", { error })}</div>}
+        {status === 'loading' && <p className="muted small" aria-busy="true">{t('Loading…')}</p>}
+        {status === 'ready' && rows.length === 0 && (
+          <p className="notif-empty muted">
+            {unread || module ? t('Nothing here with these filters.') : t('No notifications yet. Alerts from every dashboard will show up here.')}
+          </p>
+        )}
+
+        {groups.map((g) => (
+          <div key={g.label} className="notif-day">
+            <h3 className="notif-day-label">{g.label}</h3>
+            <ul className="notif-list">
+              {g.items.map((n) => {
+                const tone = TONE[`${n.module}:${n.category}`] || 'blue';
+                return (
+                  <li key={n.id}>
+                    <button type="button" className={`notif-item${n.read_at ? '' : ' is-unread'}`} onClick={() => open(n)}>
+                      <span className={`notif-icon tone-${tone}`} aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          {ICONS[n.module]}
+                        </svg>
+                      </span>
+                      <span className="notif-main">
+                        <span className="notif-title">
+                          {!n.read_at && <span className="notif-dot" aria-label={t('Unread')} />}
+                          {n.title}
+                        </span>
+                        {n.body && <span className="notif-body">{n.body}</span>}
+                        <span className="notif-meta">
+                          <span className={`notif-tag tone-${tone}`}>{t(MODULE_LABEL[n.module] || n.module)} · {typeLabel(n.module, n.category)}</span>
+                          <span>{timeOf(n.created_at)}</span>
+                          {!n.delivered && <span className="notif-missed">{t('Not on your phone: alerts were off')}</span>}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+
+        {more && (
+          <button type="button" className="secondary-button notif-more" onClick={loadMore} disabled={busy}>
+            {busy ? t('Loading…') : t('Show older')}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from './supabase.js';
+
+// Notification centre (15/10): every alert pushed to this person by any module (public.notifications, own rows only —
+// row-level security). Written by the module Workers; the GRN Chaser's come from a trigger on its chase_log.
+
+export const MODULE_KEYS = ['uptime', 'review', 'maintenance', 'grn'];
+export const MODULE_LABEL = { uptime: 'Uptime', review: 'Reviews', maintenance: 'Maintenance', grn: 'GRN' };
+
+// Types per module (category column). Unknown ones are shown as they are.
+export const TYPES = {
+  uptime: { critical_down: 'Outlet down', degraded: 'Partly down', healthy: 'Back online' },
+  review: { critical: 'Food safety', fs_check: 'Possible food safety', high: 'Low rating', warning: 'Complaint' },
+  maintenance: { technician: 'Repair job', central_kitchen: 'Stock at risk', no_technician: 'No technician free' },
+  grn: { chase: 'GRN reminder', escalation: 'Repeat miss', summary: 'Area summary', upload_reminder: 'Upload reminder' },
+};
+// red = needs someone now, amber = follow up, green = good news, blue = information
+export const TONE = {
+  'uptime:critical_down': 'red', 'uptime:degraded': 'amber', 'uptime:healthy': 'green',
+  'review:critical': 'red', 'review:fs_check': 'red', 'review:high': 'amber', 'review:warning': 'amber',
+  'maintenance:technician': 'amber', 'maintenance:central_kitchen': 'red', 'maintenance:no_technician': 'red',
+  'grn:chase': 'amber', 'grn:escalation': 'red', 'grn:summary': 'blue', 'grn:upload_reminder': 'blue',
+};
+
+export const PAGE = 50;
+const CHANGED = 'ops-notifs-changed';
+export const announceChange = () => window.dispatchEvent(new Event(CHANGED));
+
+// One page of the list. filters: { module, type, unread }
+export async function fetchNotifications({ module, type, unread }, offset = 0) {
+  let q = supabase
+    .from('notifications')
+    .select('id,module,category,title,body,url,delivered,created_at,read_at')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + PAGE - 1);
+  if (module) q = q.eq('module', module);
+  if (module && type) q = q.eq('category', type);
+  if (unread) q = q.is('read_at', null);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data || [];
+}
+
+export async function markRead(ids) {
+  if (!ids.length) return;
+  const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids).is('read_at', null);
+  if (error) throw error;
+  announceChange();
+}
+
+export async function markAllRead() {
+  const { data } = await supabase.auth.getUser();
+  if (!data?.user) return;
+  const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', data.user.id).is('read_at', null);
+  if (error) throw error;
+  announceChange();
+}
+
+export async function unreadCount() {
+  const { count, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+  if (error) throw error;
+  return count || 0;
+}
+
+// Unread count for the header bell: every minute, when the tab comes back, and right after marking things read.
+export function useUnreadCount(enabled = true) {
+  const [count, setCount] = useState(0);
+  const refresh = useCallback(() => {
+    if (!enabled) return;
+    unreadCount().then(setCount, () => {});
+  }, [enabled]);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    refresh();
+    const timer = setInterval(refresh, 60 * 1000);
+    const onVisible = () => document.visibilityState === 'visible' && refresh();
+    window.addEventListener(CHANGED, refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener(CHANGED, refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [enabled, refresh]);
+  return count;
+}

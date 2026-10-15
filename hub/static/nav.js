@@ -6,6 +6,7 @@
  * Hidden on wide screens (the "← Operations Hub" links are enough there), when signed out, for the admin account,
  * for anyone with only one dashboard, and while typing (so it never sits on top of the keyboard).
  *
+ * 15/10: last item = the notification centre (/notifications, everyone) with an unread count, refreshed every minute.
  * Who can open what: keep in sync with allowedRoles in src/modules.jsx (and CAN in worker/stats.js).
  * Role: read once per sign-in from Supabase (profiles, the person's own row) and kept for the browser session.
  */
@@ -30,12 +31,14 @@
       icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>' },
     { key: 'grn', href: '/grn', roles: OPS_STAFF,
       icon: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>' },
+    { key: 'notifications', href: '/notifications', roles: null,
+      icon: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>' },
   ];
   var LABELS = {
-    en: { home: 'Home', uptime: 'Uptime', review: 'Reviews', maintenance: 'Maintenance', grn: 'GRN', nav: 'Dashboards' },
-    ms: { home: 'Utama', uptime: 'Uptime', review: 'Ulasan', maintenance: 'Selenggara', grn: 'GRN', nav: 'Papan pemuka' },
-    zh: { home: '主页', uptime: '在线监控', review: '评价', maintenance: '维修', grn: 'GRN', nav: '看板' },
-    my: { home: 'ပင်မ', uptime: 'Uptime', review: 'သုံးသပ်ချက်', maintenance: 'ပြုပြင်ရေး', grn: 'GRN', nav: 'Dashboard များ' },
+    en: { home: 'Home', uptime: 'Uptime', review: 'Reviews', maintenance: 'Maintenance', grn: 'GRN', notifications: 'Alerts', unread: 'unread', nav: 'Dashboards' },
+    ms: { home: 'Utama', uptime: 'Uptime', review: 'Ulasan', maintenance: 'Selenggara', grn: 'GRN', notifications: 'Makluman', unread: 'belum dibaca', nav: 'Papan pemuka' },
+    zh: { home: '主页', uptime: '在线监控', review: '评价', maintenance: '维修', grn: 'GRN', notifications: '通知', unread: '未读', nav: '看板' },
+    my: { home: 'ပင်မ', uptime: 'Uptime', review: 'သုံးသပ်ချက်', maintenance: 'ပြုပြင်ရေး', grn: 'GRN', notifications: 'အသိပေး', unread: 'မဖတ်ရသေး', nav: 'Dashboard များ' },
   };
 
   var CSS =
@@ -43,11 +46,13 @@
     'box-shadow:0 -6px 20px #14203f14;padding:4px 4px calc(4px + env(safe-area-inset-bottom));font-family:inherit}' +
     '.ops-nav ul{display:flex;list-style:none;margin:0 auto;padding:0;max-width:640px}' +
     '.ops-nav li{flex:1 1 0;min-width:0}' +
-    '.ops-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px;color:#6b7690;' +
+    '.ops-nav a{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px;color:#6b7690;' +
     'text-decoration:none;font-size:11px;font-weight:700;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent}' +
     '.ops-nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.ops-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.ops-nav a[aria-current="page"]{color:#c8102e;background:#fdeef1}' +
+    '.ops-nav .ops-badge{position:absolute;top:1px;left:50%;margin-left:4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;' +
+    'background:#c8102e;color:#fff;font-size:10px;font-weight:800;line-height:18px;text-align:center;border:2px solid #fff;box-sizing:content-box}' +
     '.ops-nav a:focus-visible{outline:3px solid #1f3a93;outline-offset:-3px}' +
     '@media (max-width:900px){body.ops-nav-on .ops-nav{display:block}' +
     'body.ops-nav-on{padding-bottom:calc(64px + env(safe-area-inset-bottom))}' +
@@ -101,6 +106,8 @@
   var role = null;
   var uid = null;
   var loading = false;
+  var unread = 0; // notification centre count (15/10)
+  var unreadAt = 0;
 
   function draw() {
     var items = role ? ITEMS.filter(function (it) { return !it.roles || it.roles.indexOf(role) !== -1; }) : [];
@@ -109,7 +116,7 @@
     document.body.classList.toggle('ops-nav-on', show);
     if (!show) return;
     var l = lang();
-    var key = role + '|' + l + '|' + location.pathname;
+    var key = role + '|' + l + '|' + location.pathname + '|' + unread;
     if (shownFor === key) return;
     shownFor = key;
     var labels = LABELS[l];
@@ -121,8 +128,11 @@
     }
     nav.setAttribute('aria-label', labels.nav);
     nav.innerHTML = '<ul>' + items.map(function (it) {
-      return '<li><a href="' + it.href + '"' + (it.key === active ? ' aria-current="page"' : '') + '>' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true">' + it.icon + '</svg><span>' + labels[it.key] + '</span></a></li>';
+      var badge = it.key === 'notifications' && unread > 0;
+      return '<li><a href="' + it.href + '"' + (it.key === active ? ' aria-current="page"' : '') +
+        (badge ? ' aria-label="' + labels[it.key] + ' (' + unread + ' ' + labels.unread + ')"' : '') + '>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' + it.icon + '</svg><span>' + labels[it.key] + '</span>' +
+        (badge ? '<b class="ops-badge" aria-hidden="true">' + (unread > 99 ? '99+' : unread) + '</b>' : '') + '</a></li>';
     }).join('') + '</ul>';
   }
 
@@ -143,6 +153,23 @@
       .then(function () { loading = false; });
   }
 
+  // Unread notifications (own rows only, row-level security): a HEAD-style count, at most once a minute
+  // unless forced (tab comes back, or the hub says something was just marked read)
+  function loadUnread(s, force) {
+    if (!s || role === 'admin') return;
+    if (!force && Date.now() - unreadAt < 60000) return;
+    unreadAt = Date.now();
+    fetch(SUPABASE_URL + '/rest/v1/notifications?select=id&read_at=is.null', {
+      headers: { apikey: PUBLISHABLE_KEY, Authorization: 'Bearer ' + s.token, Prefer: 'count=exact', Range: '0-0' },
+    })
+      .then(function (r) {
+        var range = r.headers.get('content-range') || '';
+        var n = Number(range.split('/')[1]);
+        if (uid === s.uid && Number.isFinite(n) && n !== unread) { unread = n; draw(); }
+      })
+      .catch(function () { /* offline / expired token: next check */ });
+  }
+
   // Cheap check (no network unless the signed-in person changed): every few seconds and when the tab comes back
   function check() {
     var s = session();
@@ -158,6 +185,8 @@
     } else if (id && role === null && !loading && cached(id) === undefined) {
       loadRole(s);
     }
+    if (!id) unread = 0;
+    else loadUnread(s, false);
     draw();
   }
 
@@ -178,8 +207,11 @@
       if (e.key === TOKEN_KEY || e.key === 'ops.lang') { shownFor = null; check(); }
     });
     window.addEventListener('ops-lang', function () { shownFor = null; draw(); }); // language changed in this tab
+    window.addEventListener('ops-notifs-changed', function () { loadUnread(session(), true); }); // marked read in the hub
     window.addEventListener('popstate', draw); // hub page changes (SPA)
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { unreadAt = 0; check(); }
+    });
     document.addEventListener('focusin', typing);
     document.addEventListener('focusout', typing);
   }
