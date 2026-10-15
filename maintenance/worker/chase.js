@@ -41,6 +41,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const techBy = Object.fromEntries(techs.map((t) => [t.id, t]));
   const langBy = Object.fromEntries(techProfiles.map((p) => [p.user_id, p.preferred_language]));
 
+  const allNotes = []; // notification-centre rows of the whole run: saved in ONE request at the end (request budget)
   for (const { f, act } of todo) {
     try {
       await handle(f, act);
@@ -48,6 +49,13 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       // one bad fault must not stop the others; it is retried on the next run
       result.errors = (result.errors || 0) + 1;
       console.error(`maintenance chaser: fault #${f.fault_no} failed:`, err.message);
+    }
+  }
+  if (allNotes.length) {
+    try {
+      await pub.insert('notifications', allNotes);
+    } catch (err) {
+      console.error('notification centre: saving failed:', err.message);
     }
   }
   return result;
@@ -70,7 +78,11 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
         devices = await send(env, tech.user_id, { ...msg, tag: `mt-${f.id}`, urgency: f.urgency === 'urgent' ? 'high' : 'normal', url });
         note(tech.user_id, 'technician', msg, devices);
       }
-      Object.assign(patch, { last_chased_at: new Date(now).toISOString(), chase_count: (f.chase_count || 0) + 1 });
+      // 15/10: never earlier than the assignment. A fault this run's own assign_waiting just assigned has
+      // assigned_at AFTER `now` (taken at the start of the run); last_chased_at = now then looked like a re-assignment
+      // after the last chase, and the technician got the first "Urgent repair" push twice, 5 minutes apart (#32, 7/10).
+      const chasedAt = Math.max(now, Date.parse(f.assigned_at) || 0);
+      Object.assign(patch, { last_chased_at: new Date(chasedAt).toISOString(), chase_count: (f.chase_count || 0) + 1 });
       events.push({
         fault_id: f.id, event_type: 'notified', note: null, actor_name: 'Maintenance chaser',
         data: { to: 'technician', kind: act.kind, technician: tech?.name || null, reached: devices, ...(tech?.user_id ? {} : { error: 'technician has no login' }) },
@@ -115,12 +127,6 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
 
     await db.patch(`faults?id=eq.${f.id}`, patch);
     if (events.length) await db.insert('fault_events', events);
-    if (notes.length) {
-      try {
-        await pub.insert('notifications', notes);
-      } catch (err) {
-        console.error(`notification centre: saving failed for fault #${f.fault_no}:`, err.message);
-      }
-    }
+    allNotes.push(...notes); // saved after the loop, only for faults whose state was saved
   }
 }

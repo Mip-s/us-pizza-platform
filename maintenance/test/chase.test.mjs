@@ -63,3 +63,29 @@ test('nothing due: no pushes, no writes', async () => {
   assert.equal(r.tech_pushes, 0);
   assert.ok(!calls.some((c) => c.method === 'PATCH'));
 });
+
+// 15/10 (#32 on 7/10): a fault this run's own assign_waiting assigns gets assigned_at a moment AFTER the run's `now`.
+// last_chased_at must not be earlier than that, or the next run sends the first "Urgent repair" push again.
+test('assigned during this run: last_chased_at is not before assigned_at (no second first-push)', async () => {
+  const assignedAt = new Date(NOW + 1500).toISOString();
+  const calls = fakeSupabase([fault({ assigned_at: assignedAt, reported_at: '2026-10-08T10:20:00+08:00' })]);
+  await runChaser(env, NOW, { send: async () => 1 });
+  const patch = calls.find((c) => c.method === 'PATCH').body;
+  assert.ok(Date.parse(patch.last_chased_at) >= Date.parse(assignedAt));
+  // next run 5 minutes later: nothing to send (the 30-minute reminder isn't due yet)
+  const calls2 = fakeSupabase([fault({ assigned_at: assignedAt, last_chased_at: patch.last_chased_at, chase_count: 1, notified_supply_chain_at: patch.notified_supply_chain_at })]);
+  const sent = [];
+  const r = await runChaser(env, NOW + 5 * 60 * 1000, { send: async (_e, user) => { sent.push(user); return 1; } });
+  assert.equal(r.tech_pushes, 0);
+  assert.equal(sent.length, 0);
+  assert.equal(calls2.filter((c) => c.method === 'PATCH').length, 0);
+});
+
+test('notification centre: one insert for the whole run, one row per person told', async () => {
+  const calls = fakeSupabase([fault(), fault({ id: 'f2', fault_no: 41 })]);
+  await runChaser(env, NOW, { send: async () => 1 });
+  const inserts = calls.filter((c) => c.method === 'POST' && c.path === 'notifications');
+  assert.equal(inserts.length, 1);
+  assert.equal(inserts[0].body.length, 4); // 2 faults x (technician + Central Kitchen)
+  assert.deepEqual([...new Set(inserts[0].body.map((n) => n.category))].sort(), ['central_kitchen', 'technician']);
+});
