@@ -172,3 +172,30 @@ test('decide: 1-2 star "praise" that SetFit reads as negative (sarcasm) -> high,
   const posFast = classifier('model').decide(r, { categories: ['OTHER'], sentiment: 'positive', scores: {} });
   assert.equal(decideFromAi(R(1, 'Best pizza ever'), answer('x', { sentiment: 'positive' }), posFast).severity, 'misclick');
 });
+
+test('Workers AI daily limit (4006): the same request goes to the Modal app instead, then Modal for the rest of the run', async () => {
+  const AI = fakeAi(() => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); });
+  const modalCalls = [];
+  const e = env(AI, {
+    MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'key', MODAL_LLM_MODEL: 'qwen-modal',
+    __fetch: async (url, init) => {
+      const body = JSON.parse(init.body);
+      modalCalls.push(body);
+      const id = body.messages[1].content.match(/### id: (\S+)/)[1];
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reviews: [answer(id)] }) } }] }), { status: 200 });
+    },
+  });
+  const out = await judgeReviews(e, [
+    { id: 'm1', rating: 4, comment: 'Good', platform: 'grab' },
+    { id: 'm2', rating: 5, comment: 'Sedap', platform: 'grab' },
+  ]);
+  assert.equal(out.size, 2);
+  assert.equal(modalCalls.length, 2);
+  assert.ok(modalCalls.every((b) => b.model === 'qwen-modal' && b.chat_template_kwargs?.enable_thinking === false));
+  assert.ok(AI.calls.length <= 2); // stops asking Workers AI once it knows the limit is reached
+});
+
+test('Workers AI daily limit with no Modal configured (or LLM_FALLBACK none): permanent -> SetFit decides', async () => {
+  const AI = fakeAi(() => { throw new Error('4006: daily free allocation used'); });
+  await assert.rejects(judgeReviews(env(AI, { MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'k', MODAL_LLM_MODEL: 'q', LLM_FALLBACK: 'none' }), [{ id: 'z1', rating: 1, comment: 'Bad', platform: 'grab' }]), (err) => err.permanent === true);
+});

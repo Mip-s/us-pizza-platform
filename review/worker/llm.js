@@ -122,7 +122,25 @@ export function extractJson(text) {
 // only by the focused food-safety question, where it helps with slang and negation).
 export async function chatCompletion(env, { model, messages, temperature, max_tokens, timeoutMs = TIMEOUT_MS, label = 'chat', thinking = false }) {
   const skipThinking = env.LLM_DISABLE_THINKING === '1' && !thinking;
-  if (isWorkersAi(env)) return workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label, skipThinking });
+  if (!isWorkersAi(env)) return modalChat(env, { model, messages, temperature, max_tokens, timeoutMs, label, skipThinking });
+  // 15/10: Workers AI first; when today's free neurons are used up (4006), the same request goes to the Modal app
+  // (if it's configured and LLM_FALLBACK isn't "none"). Remembered for the rest of this run so it doesn't ask twice.
+  if (!env.__waiOut) {
+    try {
+      return await workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label, skipThinking });
+    } catch (err) {
+      if (!(err.quota && modalFallbackOn(env))) throw err;
+      console.warn(`Workers AI daily limit reached, using Modal: ${err.message}`);
+      env.__waiOut = true;
+    }
+  }
+  if (!modalFallbackOn(env)) throw Object.assign(new Error(`${label}: Workers AI daily limit reached`), { permanent: true });
+  return modalChat(env, { model: env.MODAL_LLM_MODEL, messages, temperature, max_tokens, timeoutMs: Math.max(timeoutMs, 5 * 60 * 1000), label: `${label} (Modal fallback)`, skipThinking });
+}
+// Modal as the backup of Workers AI: needs MODAL_LLM_URL + MODAL_LLM_KEY + MODAL_LLM_MODEL; LLM_FALLBACK "none" = off
+export const modalFallbackOn = (env) => env.LLM_FALLBACK !== 'none' && Boolean(env.MODAL_LLM_URL && env.MODAL_LLM_KEY && env.MODAL_LLM_MODEL);
+
+async function modalChat(env, { model, messages, temperature, max_tokens, timeoutMs, label, skipThinking }) {
   const res = await withTimeout(
     env,
     `${base(env)}/v1/chat/completions`,
@@ -202,7 +220,8 @@ async function workersAiOnce(env, { model, messages, temperature, max_tokens, ti
     const e = new Error(`${label} (Workers AI) ${String(err.message || err).slice(0, 200)}`);
     // 4006 = the free daily neuron allocation is used up: retrying today won't help -> fall back to SetFit now.
     // Bad input / unknown model: also permanent. Anything else (busy, network): retried.
-    e.permanent = /4006|allocation|neuron|4003|4004|invalid input|no such model|not found/i.test(String(err.message));
+    e.quota = /4006|allocation|neuron/i.test(String(err.message)); // daily free limit -> Modal fallback (chatCompletion)
+    e.permanent = e.quota || /4003|4004|invalid input|no such model|not found/i.test(String(err.message));
     throw e;
   } finally {
     clearTimeout(timer);

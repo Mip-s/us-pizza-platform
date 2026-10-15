@@ -46,6 +46,7 @@
     "LLM_DISABLE_THINKING": "1",
     "LLM_PROVIDER": "workers-ai",   // "workers-ai" | "modal" (15/10: Workers AI live; Modal app stays deployed as the fallback)
     "WORKERS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
+    "LLM_FALLBACK": "modal",   // 15/10: Workers AI daily neurons used up -> the Modal app answers instead ("none" = off)
     // 14/10: models decide (no keyword lists). SetFit v2 (FOOD_SAFETY label) sorts every review; HYBRID gate: SetFit alone
     // decides short, happy 4-5★ reviews it is sure about, the LLM reads everything else. "rules" = old keyword mode,
     // AI_GATE "all" = the LLM reads every review.
