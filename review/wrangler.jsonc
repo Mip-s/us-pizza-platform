@@ -27,6 +27,8 @@
   },
   // 14/10: pushes + AI checks run from a queue (free plan: 10k operations/day), each batch with its own
   // 50-request budget. Create it once:  npx wrangler queues create review-watcher-jobs
+  // 15/10: Workers AI for the AI check + weekly fixes (LLM_PROVIDER "workers-ai"); free plan = 10,000 neurons/day
+  "ai": { "binding": "AI" },
   "queues": {
     "producers": [{ "binding": "REVIEW_QUEUE", "queue": "review-watcher-jobs" }],
     "consumers": [{ "queue": "review-watcher-jobs", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }]
@@ -42,6 +44,8 @@
     "MODAL_LLM_MODEL": "Qwen/Qwen3.6-35B-A3B-FP8",
     // Qwen "thinks" before answering by default — off: faster, fewer tokens
     "LLM_DISABLE_THINKING": "1",
+    "LLM_PROVIDER": "modal",   // "workers-ai" | "modal" (Modal app stays deployed as the fallback)
+    "WORKERS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
     // 14/10: models decide (no keyword lists). SetFit v2 (FOOD_SAFETY label) sorts every review; HYBRID gate: SetFit alone
     // decides short, happy 4-5★ reviews it is sure about, the LLM reads everything else. "rules" = old keyword mode,
     // AI_GATE "all" = the LLM reads every review.

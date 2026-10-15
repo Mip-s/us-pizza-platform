@@ -1,9 +1,9 @@
-// AI check for reviews that need judgment (14/10) — same Modal app as the weekly fixes (review-watcher-llm,
-// Qwen3.6-35B-A3B on vLLM). SetFit sorts every review instantly; the reviews picked by needsJudgment() (rules.js)
+// AI check for reviews that need judgment (14/10) — same LLM as the weekly fixes: Workers AI or the Modal app,
+// whichever LLM_PROVIDER picks (llm.js). SetFit sorts every review instantly; the reviews picked by needsJudgment() (rules.js)
 // are read again here: negation ("not raw"), sarcasm, mixed reviews, Malay/Manglish slang, rating vs text.
 // Up to PER_REQUEST reviews per request. Only the review text, rating and platform are sent — never names.
 
-import { warmUp, modelName, withTimeout, base, headers, extractJson, llmEnabled } from './llm.js';
+import { warmUp, modelName, chatCompletion, extractJson, llmEnabled, llmOffReason } from './llm.js';
 import { CATEGORIES } from './rules.js';
 
 // 14/10: ONE review per request. With several per request the model once copied one review's answer onto its
@@ -75,42 +75,29 @@ export function parseJudgeReply(text) {
 }
 
 async function askOnce(env, model, reviews) {
-  const res = await withTimeout(
-    env,
-    `${base(env)}/v1/chat/completions`,
-    {
-      method: 'POST',
-      headers: headers(env),
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        max_tokens: 600 + reviews.length * 250,
-        ...(env.LLM_DISABLE_THINKING === '1' ? { chat_template_kwargs: { enable_thinking: false } } : {}),
-        messages: [
-          { role: 'system', content: JUDGE_SYSTEM },
-          { role: 'user', content: judgePrompt(reviews) },
-        ],
-      }),
-    },
-    TIMEOUT_MS
-  );
-  if (!res.ok) {
-    const err = new Error(`AI check ${res.status} ${(await res.text()).slice(0, 200)}`);
-    err.permanent = [400, 401, 403, 404].includes(res.status);
-    throw err;
-  }
-  const body = await res.json();
-  return parseJudgeReply(body?.choices?.[0]?.message?.content);
+  const reply = await chatCompletion(env, {
+    model,
+    temperature: 0,
+    max_tokens: 600 + reviews.length * 250,
+    messages: [
+      { role: 'system', content: JUDGE_SYSTEM },
+      { role: 'user', content: judgePrompt(reviews) },
+    ],
+    timeoutMs: TIMEOUT_MS,
+    label: 'AI check',
+  });
+  return parseJudgeReply(reply.content);
 }
 
 // reviews: [{ id, rating, comment, platform }] -> Map(id -> answer). Reviews the model skipped are simply missing.
 // Throws when the endpoint is off / down (the queue retries later, then falls back to the SetFit decision).
 export async function judgeReviews(env, reviews) {
   if (!reviews.length) return new Map();
-  if (!llmEnabled(env)) throw new Error('AI check is off (MODAL_LLM_URL / MODAL_LLM_KEY not set)');
+  if (!llmEnabled(env)) throw new Error(`AI check is off (${llmOffReason(env)})`);
   await warmUp(env); // cold start: waits until the GPU container answers (max 8 min, ~16 requests)
   const model = await modelName(env);
   const out = new Map();
+  out.model = model; // stored with each answer (llm_detail.model) so the dashboard / SQL can tell providers apart
   const groups = [];
   for (let i = 0; i < reviews.length; i += PER_REQUEST) groups.push(reviews.slice(i, i + PER_REQUEST));
   // up to PARALLEL requests at the same time (the GPU batches them); any failure fails the run (the queue retries)

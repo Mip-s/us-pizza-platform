@@ -7,6 +7,9 @@
 //   add --set holdout  to score the HOLDOUT set (review_cases_holdout.json: never used for tuning) — the honest score
 //   add --mode model   models only, no keyword/hint lists (needs the v2 SetFit model with FOOD_SAFETY)
 //   add --gate all     (model mode) the LLM reads every review; default hybrid = SetFit alone decides clearly-fine ones
+//   add --provider workers-ai | modal   which LLM does the AI check (default: LLM_PROVIDER in wrangler.jsonc).
+//       workers-ai runs through wrangler's getPlatformProxy (same env.AI binding as the Worker): needs `npx wrangler login`,
+//       no MODAL_LLM_KEY. Results go to eval_results_<set>_workers-ai.json so the Modal results are kept for comparison.
 //
 // PowerShell:  $env:SETFIT_API_KEY="..."; $env:MODAL_LLM_KEY="..."; node test/eval.mjs
 // URLs and model come from wrangler.jsonc (override with SETFIT_API_URL / MODAL_LLM_URL / MODAL_LLM_MODEL).
@@ -34,9 +37,20 @@ const env = {
   SETFIT_API_URL: v('SETFIT_API_URL'), SETFIT_API_KEY: process.env.SETFIT_API_KEY,
   MODAL_LLM_URL: v('MODAL_LLM_URL'), MODAL_LLM_MODEL: v('MODAL_LLM_MODEL'), MODAL_LLM_KEY: process.env.MODAL_LLM_KEY,
   LLM_DISABLE_THINKING: v('LLM_DISABLE_THINKING'),
+  LLM_PROVIDER: argv.includes('--provider') ? argv[argv.indexOf('--provider') + 1] : v('LLM_PROVIDER') || 'modal',
+  WORKERS_AI_MODEL: v('WORKERS_AI_MODEL'),
 };
+const wai = env.LLM_PROVIDER === 'workers-ai';
+let proxy = null;
+if (useAi && wai) {
+  const { getPlatformProxy } = await import('wrangler');
+  const { fileURLToPath } = await import('node:url');
+  proxy = await getPlatformProxy({ configPath: fileURLToPath(new URL('../wrangler.jsonc', here)), remoteBindings: true });
+  env.AI = proxy.env.AI;
+  if (!env.AI) { console.error('No AI binding in wrangler.jsonc'); process.exit(1); }
+}
 if (!rulesOnly && !env.SETFIT_API_KEY) { console.error('Set SETFIT_API_KEY (or use --rules-only)'); process.exit(1); }
-if (useAi && !env.MODAL_LLM_KEY) { console.error('Set MODAL_LLM_KEY (or use --no-ai)'); process.exit(1); }
+if (useAi && !wai && !env.MODAL_LLM_KEY) { console.error('Set MODAL_LLM_KEY (or use --no-ai / --provider workers-ai)'); process.exit(1); }
 
 const { cases } = JSON.parse(readFileSync(new URL(`./${casesFile}`, here), 'utf8'));
 const reviews = cases.map((c) => ({ id: c.id, rating: c.rating, comment: c.comment, platform: 'google' }));
@@ -61,7 +75,7 @@ let answers = new Map();
 const hard = reviews.filter((r) => reasons.get(r.id).length);
 if (useAi && hard.length) {
   const t0 = Date.now();
-  process.stdout.write(`AI check: ${hard.length} of ${reviews.length} reviews (first call may wait for the GPU)… `);
+  process.stdout.write(`AI check (${wai ? `Workers AI ${env.WORKERS_AI_MODEL || 'default model'}` : 'Modal'}): ${hard.length} of ${reviews.length} reviews${wai ? '' : ' (first call may wait for the GPU)'}… `);
   answers = await judgeReviews(env, hard);
   console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
@@ -97,7 +111,7 @@ const crit = rows.filter((r) => r.expect === 'critical');
 const critCaught = crit.filter((r) => r.got === 'critical').length;
 const falseCrit = rows.filter((r) => r.got === 'critical' && !r.ok).length;
 
-console.log(`\nSet: ${casesFile} · Classifier: ${mode}${mode === 'model' ? ` (gate: ${gate})` : ''} · Mode: ${rulesOnly ? 'rules only (no network)' : useAi ? 'SetFit + AI check' : 'SetFit only'}`);
+console.log(`\nSet: ${casesFile} · Classifier: ${mode}${mode === 'model' ? ` (gate: ${gate})` : ''} · Mode: ${rulesOnly ? 'rules only (no network)' : useAi ? `SetFit + AI check (${env.LLM_PROVIDER})` : 'SetFit only'}`);
 console.log(`Overall: ${okAll}/${rows.length} correct (${pct(okAll, rows.length)})`);
 console.log(`Food safety caught: ${critCaught}/${crit.length} · false food-safety alerts: ${falseCrit}` +
   '');
@@ -121,4 +135,6 @@ if (misses.length) {
       (r.setfit ? ` [SetFit: ${r.setfit.sentiment}${r.setfit.food_safety != null ? `, food safety ${Number(r.setfit.food_safety).toFixed(2)}` : ''}]` : ''));
   }
 }
-writeFileSync(new URL(setName === 'main' ? './eval_results.json' : `./eval_results_${setName}.json`, here), JSON.stringify({ mode: rulesOnly ? 'rules-only' : useAi ? 'ai' : 'no-ai', at: new Date().toISOString(), rows }, null, 1));
+const tag = useAi && wai ? '_workers-ai' : '';
+writeFileSync(new URL(setName === 'main' ? `./eval_results${tag}.json` : `./eval_results_${setName}${tag}.json`, here), JSON.stringify({ mode: rulesOnly ? 'rules-only' : useAi ? 'ai' : 'no-ai', provider: useAi ? env.LLM_PROVIDER : null, gate, at: new Date().toISOString(), rows }, null, 1));
+if (proxy) await proxy.dispose();

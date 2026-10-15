@@ -1,6 +1,14 @@
-// AI summary + suggested fix per outlet for the weekly trends (Modal shared endpoint, OpenAI-compatible).
+// AI summary + suggested fix per outlet for the weekly trends, and the shared LLM plumbing used by judge.js.
+//
+// 15/10: two providers, picked with LLM_PROVIDER:
+//   "workers-ai"  Cloudflare Workers AI (binding AI in wrangler.jsonc). No GPU to wake up (answers in seconds) and
+//                 ~10 neurons per review — far inside the free 10,000 neurons/day. Model: WORKERS_AI_MODEL
+//                 (default @cf/qwen/qwen3-30b-a3b-fp8).
+//   "modal"       (default when unset) own vLLM app on Modal — kept deployed as a fallback, costs nothing while idle.
 //
 // Settings (wrangler.jsonc vars + Worker secret):
+//   LLM_PROVIDER     "workers-ai" | "modal"
+//   WORKERS_AI_MODEL Workers AI model id
 //   MODAL_LLM_URL    endpoint base URL, e.g. https://mip-s--ep-review-watcher-llm-server.us-west.modal.direct
 //   MODAL_LLM_MODEL  model name; empty = use the first model the endpoint lists (GET /v1/models)
 //   MODAL_LLM_KEY    secret: Modal proxy token "wk-….ws-…"
@@ -34,7 +42,15 @@ const SYSTEM = [
   '{"outlets": [{"code": "<outlet code>", "summary": "...", "fix": "..."}]}',
 ].join('\n');
 
-export const llmEnabled = (env) => Boolean(env.MODAL_LLM_URL && env.MODAL_LLM_KEY);
+export const WORKERS_AI_DEFAULT_MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
+export const provider = (env) => (String(env?.LLM_PROVIDER || '').trim().toLowerCase() === 'workers-ai' ? 'workers-ai' : 'modal');
+const isWorkersAi = (env) => provider(env) === 'workers-ai';
+export const llmEnabled = (env) => (isWorkersAi(env) ? Boolean(env.AI) : Boolean(env.MODAL_LLM_URL && env.MODAL_LLM_KEY));
+// Why the LLM is off, for error messages
+export const llmOffReason = (env) =>
+  isWorkersAi(env)
+    ? 'the AI binding is missing on the review-watcher Worker (wrangler.jsonc "ai")'
+    : !env.MODAL_LLM_URL ? 'MODAL_LLM_URL is not set' : 'MODAL_LLM_KEY secret is not set on the review-watcher Worker';
 
 export const base = (env) => env.MODAL_LLM_URL.replace(/\/+$/, '').replace(/\/v1$/, '');
 export const headers = (env) => ({ Authorization: `Bearer ${env.MODAL_LLM_KEY}`, 'Content-Type': 'application/json' });
@@ -53,6 +69,7 @@ export async function withTimeout(env, url, init, timeoutMs = TIMEOUT_MS) {
 // 401/403 = wrong token (stop now). Anything else (200, 404 …) = the server is answering.
 // pollMs: 30 s by default (14/10, was 15 s) so a cold start costs at most ~16 of the run's 50 requests.
 export async function warmUp(env, { maxMs = WARMUP_MS, pollMs = WARMUP_POLL_MS } = {}) {
+  if (isWorkersAi(env)) return 0; // nothing to wake up
   const scale = env.LLM_WAIT_SCALE ?? 1;
   const deadline = Date.now() + maxMs;
   let last = 'no answer';
@@ -77,6 +94,7 @@ export async function warmUp(env, { maxMs = WARMUP_MS, pollMs = WARMUP_POLL_MS }
 }
 
 export async function modelName(env) {
+  if (isWorkersAi(env)) return env.WORKERS_AI_MODEL || WORKERS_AI_DEFAULT_MODEL;
   if (env.MODAL_LLM_MODEL) return env.MODAL_LLM_MODEL;
   const res = await withTimeout(env, `${base(env)}/v1/models`, { headers: headers(env) });
   if (!res.ok) throw new Error(`models ${res.status}`);
@@ -98,6 +116,84 @@ export function extractJson(text) {
     return null;
   }
 }
+// ---------- one chat completion on whichever provider is set ----------
+// -> { content, finish_reason }. Errors carry .status / .retryAfter / .permanent (permanent = retrying now can't help).
+export async function chatCompletion(env, { model, messages, temperature, max_tokens, timeoutMs = TIMEOUT_MS, label = 'chat' }) {
+  if (isWorkersAi(env)) return workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label });
+  const res = await withTimeout(
+    env,
+    `${base(env)}/v1/chat/completions`,
+    {
+      method: 'POST',
+      headers: headers(env),
+      body: JSON.stringify({
+        model,
+        temperature,
+        max_tokens,
+        ...(env.LLM_DISABLE_THINKING === '1' ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+        messages,
+      }),
+    },
+    timeoutMs
+  );
+  if (!res.ok) {
+    const err = new Error(`${label} ${res.status} ${(await res.text()).slice(0, 200)}`);
+    err.status = res.status;
+    err.retryAfter = Number(res.headers.get('retry-after')) || 0;
+    err.permanent = [400, 401, 403, 404].includes(res.status);
+    throw err;
+  }
+  const body = await res.json();
+  return { content: body?.choices?.[0]?.message?.content, finish_reason: body?.choices?.[0]?.finish_reason };
+}
+
+// Qwen3 "soft switch": /no_think at the end of the user turn skips the thinking step (Workers AI has no
+// chat_template_kwargs). Any empty <think></think> left in the reply is removed by extractJson().
+function noThink(messages) {
+  const out = messages.map((m) => ({ ...m }));
+  for (let i = out.length - 1; i >= 0; i--) {
+    if (out[i].role === 'user') {
+      out[i].content = `${out[i].content}\n/no_think`;
+      break;
+    }
+  }
+  return out;
+}
+
+async function workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label }) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const e = new Error('timed out');
+      e.name = 'AbortError';
+      reject(e);
+    }, timeoutMs);
+  });
+  let out;
+  try {
+    out = await Promise.race([
+      env.AI.run(model, {
+        messages: env.LLM_DISABLE_THINKING === '1' ? noThink(messages) : messages,
+        temperature,
+        max_tokens,
+      }),
+      timeout,
+    ]);
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    const e = new Error(`${label} (Workers AI) ${String(err.message || err).slice(0, 200)}`);
+    // 4006 = the free daily neuron allocation is used up: retrying today won't help -> fall back to SetFit now.
+    // Bad input / unknown model: also permanent. Anything else (busy, network): retried.
+    e.permanent = /4006|allocation|neuron|4003|4004|invalid input|no such model|not found/i.test(String(err.message));
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+  const choice = out?.choices?.[0];
+  const content = choice?.message?.content ?? out?.response ?? '';
+  return { content: typeof content === 'string' ? content : JSON.stringify(content), finish_reason: choice?.finish_reason };
+}
+
 const cleanPair = (o) => {
   const summary = String(o?.summary || '').trim().slice(0, 300);
   const fix = String(o?.fix || '').trim().slice(0, 400);
@@ -147,30 +243,17 @@ const setting = (v, def, min, max) => Math.min(Math.max(Number(v) || def, min), 
 
 // One request for a batch of outlets -> Map(code -> {summary, fix}). Throws on HTTP errors.
 async function askBatch(env, model, items) {
-  const res = await withTimeout(env, `${base(env)}/v1/chat/completions`, {
-    method: 'POST',
-    headers: headers(env),
-    body: JSON.stringify({
-      model,
-      temperature: 0.3,
-      max_tokens: 2000 + items.length * 500, // room for models that "think" before the JSON
-      ...(env.LLM_DISABLE_THINKING === '1' ? { chat_template_kwargs: { enable_thinking: false } } : {}),
-      messages: [
-        { role: 'system', content: SYSTEM },
-        { role: 'user', content: batchPrompt(items) },
-      ],
-    }),
+  const reply = await chatCompletion(env, {
+    model,
+    temperature: 0.3,
+    max_tokens: 2000 + items.length * 500, // room for models that "think" before the JSON
+    messages: [
+      { role: 'system', content: SYSTEM },
+      { role: 'user', content: batchPrompt(items) },
+    ],
   });
-  if (!res.ok) {
-    const err = new Error(`chat ${res.status} ${(await res.text()).slice(0, 200)}`);
-    err.status = res.status;
-    err.retryAfter = Number(res.headers.get('retry-after')) || 0;
-    err.permanent = [400, 401, 403, 404].includes(res.status);
-    throw err;
-  }
-  const body = await res.json();
-  const parsed = parseBatchReply(body?.choices?.[0]?.message?.content);
-  if (parsed.size === 0 && body?.choices?.[0]?.finish_reason === 'length') throw new Error('reply cut off (max_tokens) before the JSON');
+  const parsed = parseBatchReply(reply.content);
+  if (parsed.size === 0 && reply.finish_reason === 'length') throw new Error('reply cut off (max_tokens) before the JSON');
   return parsed;
 }
 
@@ -201,7 +284,7 @@ export async function suggestFixes(env, items) {
   out.error = null;
   if (items.length === 0) return out;
   if (!llmEnabled(env)) {
-    out.error = !env.MODAL_LLM_URL ? 'MODAL_LLM_URL is not set' : 'MODAL_LLM_KEY secret is not set on the review-watcher Worker';
+    out.error = llmOffReason(env);
     return out;
   }
   // Wait for the GPU to be up before sending outlets (otherwise every request gets an instant 503)
