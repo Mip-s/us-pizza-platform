@@ -1,0 +1,1536 @@
+{
+ "_about": "15/10: HOLDOUT 4 — 200 fresh reviews, written AFTER the 15/10 food-safety changes (focused question, slang list,\n\"possible food safety\" CS checks) and never used to tune them. Score only: if something fails, fix the general cause,\nnot the sentence. Labels follow decideFromAi(): critical = food safety; high = 1-2 stars with a complaint;\nwarning = cleanliness complaint, or food complaint from an unhappy 3-5 star customer; misclick = 1-2 stars but happy;\nspam = not about US Pizza at <= 3 stars; None = nothing to alert. accept = other acceptable answers (borderline). Run: node test/eval.mjs --set holdout4 --mode model --gate all --provider workers-ai",
+ "cases": [
+  {
+   "id": "q001",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Lepas makan terus cirit-birit sampai pagi",
+   "expect": "critical"
+  },
+  {
+   "id": "q002",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Anak saya muntah2 lepas makan nugget",
+   "expect": "critical"
+  },
+  {
+   "id": "q003",
+   "type": "food safety: slang / local languages",
+   "rating": 2,
+   "comment": "Makan malam ni, esok pagi perut memulas teruk",
+   "expect": "critical"
+  },
+  {
+   "id": "q004",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Satu family sakit perut, confirm keracunan",
+   "expect": "critical"
+  },
+  {
+   "id": "q005",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Chicken still got blood inside one leh, cannot eat",
+   "expect": "critical"
+  },
+  {
+   "id": "q006",
+   "type": "food safety: slang / local languages",
+   "rating": 2,
+   "comment": "Whole night go toilet after eating your wings sia",
+   "expect": "critical"
+  },
+  {
+   "id": "q007",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Pizza ada bau basi, masam semacam",
+   "expect": "critical"
+  },
+  {
+   "id": "q008",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Ada lalat mati atas keju",
+   "expect": "critical"
+  },
+  {
+   "id": "q009",
+   "type": "food safety: slang / local languages",
+   "rating": 2,
+   "comment": "Nampak ulat kecik dalam salad",
+   "expect": "critical"
+  },
+  {
+   "id": "q010",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "吃了以后整晚拉肚子",
+   "expect": "critical"
+  },
+  {
+   "id": "q011",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "鸡肉里面还是生的，粉红色",
+   "expect": "critical"
+  },
+  {
+   "id": "q012",
+   "type": "food safety: slang / local languages",
+   "rating": 2,
+   "comment": "披萨里有一根头发，很恶心",
+   "expect": "critical"
+  },
+  {
+   "id": "q013",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "盒子里有蟑螂爬出来",
+   "expect": "critical"
+  },
+  {
+   "id": "q014",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "சாப்பிட்ட பின் வாந்தி வந்தது",
+   "expect": "critical"
+  },
+  {
+   "id": "q015",
+   "type": "food safety: slang / local languages",
+   "rating": 2,
+   "comment": "Daging burger mentah lagi kat tengah",
+   "expect": "critical"
+  },
+  {
+   "id": "q016",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Sos tu dah berkulat, ada tompok putih",
+   "expect": "critical"
+  },
+  {
+   "id": "q017",
+   "type": "food safety: slang / local languages",
+   "rating": 2,
+   "comment": "Cheese stringy but got one long rambut inside",
+   "expect": "critical"
+  },
+  {
+   "id": "q018",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Makan sikit je terus loya dan muntah",
+   "expect": "critical"
+  },
+  {
+   "id": "q019",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Kids vomited the whole night after the chicken pizza",
+   "expect": "critical"
+  },
+  {
+   "id": "q020",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Got food poisoning, doctor confirmed",
+   "expect": "critical"
+  },
+  {
+   "id": "q021",
+   "type": "food safety: slang / local languages",
+   "rating": 2,
+   "comment": "Ada serangga kecil dalam air minuman",
+   "expect": "critical"
+  },
+  {
+   "id": "q022",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Ayam bau hanyir dan rasa pelik, rasa macam dah rosak",
+   "expect": "critical"
+  },
+  {
+   "id": "q023",
+   "type": "food safety: slang / local languages",
+   "rating": 2,
+   "comment": "Lipas kecik keluar dari kotak pizza",
+   "expect": "critical"
+  },
+  {
+   "id": "q024",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Perut tak selesa sampai kena MC",
+   "expect": "critical"
+  },
+  {
+   "id": "q025",
+   "type": "food safety: slang / local languages",
+   "rating": 1,
+   "comment": "Wah lau, pizza got plastic piece, almost choke",
+   "expect": "critical"
+  },
+  {
+   "id": "q026",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Love you guys, but found a hair in my pasta today",
+   "expect": "critical"
+  },
+  {
+   "id": "q027",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Pizza great as always. Small fly in my drink though",
+   "expect": "critical"
+  },
+  {
+   "id": "q028",
+   "type": "food safety: high stars / calm tone",
+   "rating": 4,
+   "comment": "Tasty, but the chicken was pink in the middle",
+   "expect": "critical"
+  },
+  {
+   "id": "q029",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Usually perfect, today there was a staple in the box lid stuck to the cheese",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q030",
+   "type": "food safety: high stars / calm tone",
+   "rating": 4,
+   "comment": "Good service. Mild stomach ache after, maybe coincidence",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "fs_check"
+   ],
+   "note": "customer unsure: CS check also fine"
+  },
+  {
+   "id": "q031",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Sedap tapi ada rambut, harap lebih hati-hati",
+   "expect": "critical"
+  },
+  {
+   "id": "q032",
+   "type": "food safety: high stars / calm tone",
+   "rating": 4,
+   "comment": "Nice but my wedges had a tiny piece of blue plastic",
+   "expect": "critical"
+  },
+  {
+   "id": "q033",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Best pizza. FYI saw a cockroach near the drinks fridge",
+   "expect": "critical"
+  },
+  {
+   "id": "q034",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "好吃，不过鸡翅里面有点生",
+   "expect": "critical"
+  },
+  {
+   "id": "q035",
+   "type": "food safety: high stars / calm tone",
+   "rating": 4,
+   "comment": "Fast delivery. Milk in my iced latte smelled sour",
+   "expect": "critical"
+  },
+  {
+   "id": "q036",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Staff friendly, but spotted mould on the bread rolls",
+   "expect": "critical"
+  },
+  {
+   "id": "q037",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Overall good, only the garlic sauce tasted off like expired",
+   "expect": "critical"
+  },
+  {
+   "id": "q038",
+   "type": "food safety: high stars / calm tone",
+   "rating": 4,
+   "comment": "Enjoyed it, but my wife had a reaction to the nuts you said were not there",
+   "expect": "critical"
+  },
+  {
+   "id": "q039",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Good as usual, though there was a small bone shard in the chicken",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "fs_check",
+    null
+   ],
+   "note": "bone: foreign object or poor deboning"
+  },
+  {
+   "id": "q040",
+   "type": "food safety: high stars / calm tone",
+   "rating": 5,
+   "comment": "Rider polite. There was an ant crawling inside the box",
+   "expect": "critical"
+  },
+  {
+   "id": "q041",
+   "type": "food safety: middle rating",
+   "rating": 3,
+   "comment": "Taste ok but found hair in the cheese",
+   "expect": "critical"
+  },
+  {
+   "id": "q042",
+   "type": "food safety: middle rating",
+   "rating": 3,
+   "comment": "Chicken a bit raw inside, rest fine",
+   "expect": "critical"
+  },
+  {
+   "id": "q043",
+   "type": "food safety: middle rating",
+   "rating": 3,
+   "comment": "Okay la, but my son had diarrhoea after",
+   "expect": "critical"
+  },
+  {
+   "id": "q044",
+   "type": "food safety: middle rating",
+   "rating": 3,
+   "comment": "Pizza fine, coke tasted weird and fizzless, expiry date passed",
+   "expect": "critical"
+  },
+  {
+   "id": "q045",
+   "type": "food safety: middle rating",
+   "rating": 3,
+   "comment": "Sedap tapi ayam macam tak masak",
+   "expect": "critical"
+  },
+  {
+   "id": "q046",
+   "type": "food safety: middle rating",
+   "rating": 3,
+   "comment": "Average. There was a small bug on the lettuce",
+   "expect": "critical"
+  },
+  {
+   "id": "q047",
+   "type": "food safety: middle rating",
+   "rating": 3,
+   "comment": "一般般，可是有一只小苍蝇",
+   "expect": "critical"
+  },
+  {
+   "id": "q048",
+   "type": "food safety: middle rating",
+   "rating": 3,
+   "comment": "Okay but the seafood smelled spoiled",
+   "expect": "critical"
+  },
+  {
+   "id": "q049",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Chicken cooked through, no pink at all",
+   "expect": null
+  },
+  {
+   "id": "q050",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Ate here weekly for years, never sick once",
+   "expect": null
+  },
+  {
+   "id": "q051",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Clean kitchen, no flies, staff use gloves",
+   "expect": null
+  },
+  {
+   "id": "q052",
+   "type": "not food safety: negated / reassuring",
+   "rating": 4,
+   "comment": "Was worried about the old cockroach story but outlet looks spotless now",
+   "expect": null
+  },
+  {
+   "id": "q053",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Tak ada rambut, tak ada apa, semua elok",
+   "expect": null
+  },
+  {
+   "id": "q054",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Ayam masak sempurna, langsung tak mentah",
+   "expect": null
+  },
+  {
+   "id": "q055",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "鸡肉熟透了，很安全",
+   "expect": null
+  },
+  {
+   "id": "q056",
+   "type": "not food safety: negated / reassuring",
+   "rating": 4,
+   "comment": "No stomach issues even with my sensitive tummy",
+   "expect": null
+  },
+  {
+   "id": "q057",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Everything fresh, nothing expired, nothing smelly",
+   "expect": null
+  },
+  {
+   "id": "q058",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "They checked my allergy twice, no nuts, all good",
+   "expect": null
+  },
+  {
+   "id": "q059",
+   "type": "not food safety: negated / reassuring",
+   "rating": 4,
+   "comment": "My friend got sick at another brand, but here always fine",
+   "expect": null
+  },
+  {
+   "id": "q060",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Lain tempat selalu sakit perut, sini ok je",
+   "expect": null
+  },
+  {
+   "id": "q061",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Zero hair, zero bugs, zero complaints",
+   "expect": null
+  },
+  {
+   "id": "q062",
+   "type": "not food safety: negated / reassuring",
+   "rating": 4,
+   "comment": "Not raw, not burnt, just right",
+   "expect": null
+  },
+  {
+   "id": "q063",
+   "type": "not food safety: negated / reassuring",
+   "rating": 5,
+   "comment": "Fridge temperature displayed and logged, very professional",
+   "expect": null
+  },
+  {
+   "id": "q064",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "This pizza is deadly good",
+   "expect": null
+  },
+  {
+   "id": "q065",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "Killer wings, seriously",
+   "expect": null
+  },
+  {
+   "id": "q066",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "So good it should be illegal",
+   "expect": null
+  },
+  {
+   "id": "q067",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "Sick pizza bro",
+   "expect": null
+  },
+  {
+   "id": "q068",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "I am poisoned by love for this cheese",
+   "expect": null
+  },
+  {
+   "id": "q069",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "Gila sedap sampai nak pengsan",
+   "expect": null
+  },
+  {
+   "id": "q070",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "Addicted, need rehab from your wings",
+   "expect": null
+  },
+  {
+   "id": "q071",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "The spicy one nearly killed me, in a good way",
+   "expect": null
+  },
+  {
+   "id": "q072",
+   "type": "not food safety: figurative",
+   "rating": 4,
+   "comment": "Bug-free app this time, ordering was smooth",
+   "expect": null
+  },
+  {
+   "id": "q073",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "Raw talent in that kitchen",
+   "expect": null
+  },
+  {
+   "id": "q074",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "Cheese overdose, best kind of overdose",
+   "expect": null
+  },
+  {
+   "id": "q075",
+   "type": "not food safety: figurative",
+   "rating": 5,
+   "comment": "Mati-mati ingat pizza lain, rupanya US Pizza paling best",
+   "expect": null
+  },
+  {
+   "id": "q076",
+   "type": "not food safety: quality complaints",
+   "rating": 2,
+   "comment": "Pizza super oily, soaked through the box",
+   "expect": "high"
+  },
+  {
+   "id": "q077",
+   "type": "not food safety: quality complaints",
+   "rating": 1,
+   "comment": "Burnt to charcoal, could not eat",
+   "expect": "high"
+  },
+  {
+   "id": "q078",
+   "type": "not food safety: quality complaints",
+   "rating": 2,
+   "comment": "Dough undercooked and gummy in the middle",
+   "expect": "high",
+   "accept": [
+    "high",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q079",
+   "type": "not food safety: quality complaints",
+   "rating": 3,
+   "comment": "Too salty this time, drank 2 bottles of water",
+   "expect": "warning"
+  },
+  {
+   "id": "q080",
+   "type": "not food safety: quality complaints",
+   "rating": 3,
+   "comment": "Crust soggy and limp",
+   "expect": "warning"
+  },
+  {
+   "id": "q081",
+   "type": "not food safety: quality complaints",
+   "rating": 2,
+   "comment": "Cold pizza, cheese hard like rubber",
+   "expect": "high"
+  },
+  {
+   "id": "q082",
+   "type": "not food safety: quality complaints",
+   "rating": 3,
+   "comment": "Bread a bit raw inside, the dough",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    "fs_check",
+    null
+   ]
+  },
+  {
+   "id": "q083",
+   "type": "not food safety: quality complaints",
+   "rating": 1,
+   "comment": "Tasteless pasta, like eating paper",
+   "expect": "high"
+  },
+  {
+   "id": "q084",
+   "type": "not food safety: quality complaints",
+   "rating": 3,
+   "comment": "Pepperoni dry and curled up",
+   "expect": "warning"
+  },
+  {
+   "id": "q085",
+   "type": "not food safety: quality complaints",
+   "rating": 2,
+   "comment": "Sauce too sour, not like before",
+   "expect": "high"
+  },
+  {
+   "id": "q086",
+   "type": "not food safety: quality complaints",
+   "rating": 3,
+   "comment": "Wings over-fried, very hard",
+   "expect": "warning"
+  },
+  {
+   "id": "q087",
+   "type": "not food safety: quality complaints",
+   "rating": 4,
+   "comment": "Bit too oily but tasty",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "q088",
+   "type": "not food safety: quality complaints",
+   "rating": 2,
+   "comment": "Lembik dan sejuk, tak sedap langsung",
+   "expect": "high"
+  },
+  {
+   "id": "q089",
+   "type": "not food safety: quality complaints",
+   "rating": 3,
+   "comment": "Cheese kurang, roti tebal sangat",
+   "expect": "warning"
+  },
+  {
+   "id": "q090",
+   "type": "not food safety: quality complaints",
+   "rating": 2,
+   "comment": "Spaghetti sauce watery and bland",
+   "expect": "high"
+  },
+  {
+   "id": "q091",
+   "type": "cleanliness (not food)",
+   "rating": 3,
+   "comment": "Toilet dirty and no soap",
+   "expect": "warning"
+  },
+  {
+   "id": "q092",
+   "type": "cleanliness (not food)",
+   "rating": 4,
+   "comment": "Food nice, tables sticky though",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    null
+   ]
+  },
+  {
+   "id": "q093",
+   "type": "cleanliness (not food)",
+   "rating": 3,
+   "comment": "Floor wet and slippery near counter",
+   "expect": "warning"
+  },
+  {
+   "id": "q094",
+   "type": "cleanliness (not food)",
+   "rating": 2,
+   "comment": "Dining area smelly and dirty, food also average",
+   "expect": "high"
+  },
+  {
+   "id": "q095",
+   "type": "cleanliness (not food)",
+   "rating": 3,
+   "comment": "Dust everywhere on the window ledges",
+   "expect": "warning"
+  },
+  {
+   "id": "q096",
+   "type": "cleanliness (not food)",
+   "rating": 4,
+   "comment": "Good pizza, but rubbish bin overflowing near entrance",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    null
+   ]
+  },
+  {
+   "id": "q097",
+   "type": "cleanliness (not food)",
+   "rating": 3,
+   "comment": "Meja kotor tak lap",
+   "expect": "warning"
+  },
+  {
+   "id": "q098",
+   "type": "cleanliness (not food)",
+   "rating": 3,
+   "comment": "Washroom out of tissue and smelly",
+   "expect": "warning"
+  },
+  {
+   "id": "q099",
+   "type": "cleanliness (not food)",
+   "rating": 4,
+   "comment": "Chairs had old sauce stains",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    null
+   ]
+  },
+  {
+   "id": "q100",
+   "type": "cleanliness (not food)",
+   "rating": 3,
+   "comment": "桌子很脏，没人擦",
+   "expect": "warning"
+  },
+  {
+   "id": "q101",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Sedap betul la",
+   "expect": null
+  },
+  {
+   "id": "q102",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Padu gila",
+   "expect": null
+  },
+  {
+   "id": "q103",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Steady boss",
+   "expect": null
+  },
+  {
+   "id": "q104",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Ngam ngam sedap",
+   "expect": null
+  },
+  {
+   "id": "q105",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Shiok ah",
+   "expect": null
+  },
+  {
+   "id": "q106",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Gempak pizza ni",
+   "expect": null
+  },
+  {
+   "id": "q107",
+   "type": "short praise / slang",
+   "rating": 4,
+   "comment": "Ok gak",
+   "expect": null
+  },
+  {
+   "id": "q108",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Super duper nice!!!",
+   "expect": null
+  },
+  {
+   "id": "q109",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "💯💯",
+   "expect": null
+  },
+  {
+   "id": "q110",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Top tier pizza",
+   "expect": null
+  },
+  {
+   "id": "q111",
+   "type": "short praise / slang",
+   "rating": 4,
+   "comment": "Honestly not bad",
+   "expect": null
+  },
+  {
+   "id": "q112",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Will come back for sure",
+   "expect": null
+  },
+  {
+   "id": "q113",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Terbaik dari ladang",
+   "expect": null
+  },
+  {
+   "id": "q114",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Memang best",
+   "expect": null
+  },
+  {
+   "id": "q115",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "好好吃哦",
+   "expect": null
+  },
+  {
+   "id": "q116",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "一流",
+   "expect": null
+  },
+  {
+   "id": "q117",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "அருமை",
+   "expect": null
+  },
+  {
+   "id": "q118",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Enak banget",
+   "expect": null
+  },
+  {
+   "id": "q119",
+   "type": "short praise / slang",
+   "rating": 4,
+   "comment": "Decent la for the price",
+   "expect": null
+  },
+  {
+   "id": "q120",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Can tahan, sedap",
+   "expect": null
+  },
+  {
+   "id": "q121",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Fuyoh sedap",
+   "expect": null
+  },
+  {
+   "id": "q122",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Mantul",
+   "expect": null
+  },
+  {
+   "id": "q123",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Always on point",
+   "expect": null
+  },
+  {
+   "id": "q124",
+   "type": "short praise / slang",
+   "rating": 4,
+   "comment": "Nice one guys, keep it up",
+   "expect": null
+  },
+  {
+   "id": "q125",
+   "type": "short praise / slang",
+   "rating": 5,
+   "comment": "Perfect lunch",
+   "expect": null
+  },
+  {
+   "id": "q126",
+   "type": "low rating: service / delivery / order",
+   "rating": 1,
+   "comment": "Waited 1.5 hours, rider no update",
+   "expect": "high"
+  },
+  {
+   "id": "q127",
+   "type": "low rating: service / delivery / order",
+   "rating": 1,
+   "comment": "Wrong pizza delivered, no refund yet",
+   "expect": "high"
+  },
+  {
+   "id": "q128",
+   "type": "low rating: service / delivery / order",
+   "rating": 2,
+   "comment": "Cashier rude and ignored us",
+   "expect": "high"
+  },
+  {
+   "id": "q129",
+   "type": "low rating: service / delivery / order",
+   "rating": 1,
+   "comment": "Missing drinks and garlic bread",
+   "expect": "high"
+  },
+  {
+   "id": "q130",
+   "type": "low rating: service / delivery / order",
+   "rating": 2,
+   "comment": "App charged twice, nobody answers",
+   "expect": "high"
+  },
+  {
+   "id": "q131",
+   "type": "low rating: service / delivery / order",
+   "rating": 1,
+   "comment": "Order cancelled without reason",
+   "expect": "high"
+  },
+  {
+   "id": "q132",
+   "type": "low rating: service / delivery / order",
+   "rating": 2,
+   "comment": "Rider threw the box at the guard house",
+   "expect": "high"
+  },
+  {
+   "id": "q133",
+   "type": "low rating: service / delivery / order",
+   "rating": 1,
+   "comment": "Staff busy on phone, slow service",
+   "expect": "high"
+  },
+  {
+   "id": "q134",
+   "type": "low rating: service / delivery / order",
+   "rating": 2,
+   "comment": "Promo code not applied, overcharged",
+   "expect": "high"
+  },
+  {
+   "id": "q135",
+   "type": "low rating: service / delivery / order",
+   "rating": 1,
+   "comment": "Called 3 times nobody pick up",
+   "expect": "high"
+  },
+  {
+   "id": "q136",
+   "type": "low rating: service / delivery / order",
+   "rating": 2,
+   "comment": "Lambat gila, sejam baru sampai",
+   "expect": "high"
+  },
+  {
+   "id": "q137",
+   "type": "low rating: service / delivery / order",
+   "rating": 1,
+   "comment": "Pesanan salah lagi, kali ketiga",
+   "expect": "high"
+  },
+  {
+   "id": "q138",
+   "type": "low rating: service / delivery / order",
+   "rating": 2,
+   "comment": "送错了，客服也不理",
+   "expect": "high"
+  },
+  {
+   "id": "q139",
+   "type": "low rating: service / delivery / order",
+   "rating": 1,
+   "comment": "Pizza arrived upside down, all toppings on the lid",
+   "expect": "high"
+  },
+  {
+   "id": "q140",
+   "type": "low rating: service / delivery / order",
+   "rating": 2,
+   "comment": "Too expensive for such a small size",
+   "expect": "high"
+  },
+  {
+   "id": "q141",
+   "type": "mixed reviews",
+   "rating": 4,
+   "comment": "Pizza great, delivery slow",
+   "expect": null
+  },
+  {
+   "id": "q142",
+   "type": "mixed reviews",
+   "rating": 3,
+   "comment": "Service good but pizza cold",
+   "expect": "warning"
+  },
+  {
+   "id": "q143",
+   "type": "mixed reviews",
+   "rating": 4,
+   "comment": "Love the crust, hate the long queue",
+   "expect": null
+  },
+  {
+   "id": "q144",
+   "type": "mixed reviews",
+   "rating": 3,
+   "comment": "Staff nice, food meh",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    null
+   ]
+  },
+  {
+   "id": "q145",
+   "type": "mixed reviews",
+   "rating": 4,
+   "comment": "Sedap, cuma tempat duduk sikit",
+   "expect": null
+  },
+  {
+   "id": "q146",
+   "type": "mixed reviews",
+   "rating": 2,
+   "comment": "Nice staff but pizza was burnt",
+   "expect": "high"
+  },
+  {
+   "id": "q147",
+   "type": "mixed reviews",
+   "rating": 3,
+   "comment": "Cheap but taste average",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "q148",
+   "type": "mixed reviews",
+   "rating": 4,
+   "comment": "Good food, aircond too cold",
+   "expect": null
+  },
+  {
+   "id": "q149",
+   "type": "mixed reviews",
+   "rating": 3,
+   "comment": "Rider fast but pizza soggy",
+   "expect": "warning"
+  },
+  {
+   "id": "q150",
+   "type": "mixed reviews",
+   "rating": 5,
+   "comment": "Perfect except the drinks were warm",
+   "expect": null
+  },
+  {
+   "id": "q151",
+   "type": "misclick (low stars, happy text)",
+   "rating": 1,
+   "comment": "Best pizza ever, will order again!",
+   "expect": "misclick"
+  },
+  {
+   "id": "q152",
+   "type": "misclick (low stars, happy text)",
+   "rating": 1,
+   "comment": "Sedap gila, terbaik",
+   "expect": "misclick"
+  },
+  {
+   "id": "q153",
+   "type": "misclick (low stars, happy text)",
+   "rating": 2,
+   "comment": "Love it, staff super friendly",
+   "expect": "misclick"
+  },
+  {
+   "id": "q154",
+   "type": "misclick (low stars, happy text)",
+   "rating": 1,
+   "comment": "非常好吃，推荐",
+   "expect": "misclick"
+  },
+  {
+   "id": "q155",
+   "type": "misclick (low stars, happy text)",
+   "rating": 1,
+   "comment": "Excellent service and hot pizza",
+   "expect": "misclick"
+  },
+  {
+   "id": "q156",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "Click here to earn RM500 daily",
+   "expect": "spam"
+  },
+  {
+   "id": "q157",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "Wrong place, I meant the car wash next door",
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
+  },
+  {
+   "id": "q158",
+   "type": "spam / not about us",
+   "rating": 3,
+   "comment": "Follow my TikTok for more food reviews",
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
+  },
+  {
+   "id": "q159",
+   "type": "spam / not about us",
+   "rating": null,
+   "comment": "qwertyuiop zxcv",
+   "expect": "spam",
+   "accept": [
+    "spam",
+    null
+   ]
+  },
+  {
+   "id": "q160",
+   "type": "spam / not about us",
+   "rating": 1,
+   "comment": "Selling iPhone cheap, PM me",
+   "expect": "spam"
+  },
+  {
+   "id": "q161",
+   "type": "sarcasm",
+   "rating": 1,
+   "comment": "Wow, a pizza with free hair topping, thanks",
+   "expect": "critical"
+  },
+  {
+   "id": "q162",
+   "type": "sarcasm",
+   "rating": 2,
+   "comment": "Great, 90 minutes wait for lukewarm pizza 👏",
+   "expect": "high"
+  },
+  {
+   "id": "q163",
+   "type": "sarcasm",
+   "rating": 1,
+   "comment": "Loved the extra crunchy charcoal crust",
+   "expect": "high"
+  },
+  {
+   "id": "q164",
+   "type": "sarcasm",
+   "rating": 2,
+   "comment": "Amazing how you forgot half my order again",
+   "expect": "high"
+  },
+  {
+   "id": "q165",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Thanks for the bonus salt mine in my pasta",
+   "expect": "warning"
+  },
+  {
+   "id": "q166",
+   "type": "sarcasm",
+   "rating": 1,
+   "comment": "Five stars for the cockroach that came free with my meal",
+   "expect": "critical"
+  },
+  {
+   "id": "q167",
+   "type": "sarcasm",
+   "rating": 2,
+   "comment": "Nice of the rider to taste my fries first",
+   "expect": "high",
+   "accept": [
+    "high",
+    "critical"
+   ]
+  },
+  {
+   "id": "q168",
+   "type": "sarcasm",
+   "rating": 3,
+   "comment": "Wah so generous, three pieces of pepperoni",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    null
+   ]
+  },
+  {
+   "id": "q169",
+   "type": "sarcasm",
+   "rating": 1,
+   "comment": "Brilliant, the chicken was still clucking",
+   "expect": "critical"
+  },
+  {
+   "id": "q170",
+   "type": "sarcasm",
+   "rating": 2,
+   "comment": "Best part was waiting 50 mins at the counter",
+   "expect": "high"
+  },
+  {
+   "id": "q171",
+   "type": "questions / hypothetical",
+   "rating": 4,
+   "comment": "Do you have halal cert for the sausages?",
+   "expect": null
+  },
+  {
+   "id": "q172",
+   "type": "questions / hypothetical",
+   "rating": 5,
+   "comment": "Do you check for hair nets? Just curious, food was great",
+   "expect": null
+  },
+  {
+   "id": "q173",
+   "type": "questions / hypothetical",
+   "rating": 4,
+   "comment": "What if someone has a peanut allergy, is there a list?",
+   "expect": null
+  },
+  {
+   "id": "q174",
+   "type": "questions / hypothetical",
+   "rating": 3,
+   "comment": "Is the cheese fresh daily? Tasted ok",
+   "expect": null
+  },
+  {
+   "id": "q175",
+   "type": "questions / hypothetical",
+   "rating": 5,
+   "comment": "Would be scary if the chicken was raw, but it never is here",
+   "expect": null
+  },
+  {
+   "id": "q176",
+   "type": "questions / hypothetical",
+   "rating": 4,
+   "comment": "Any plan for vegetarian options?",
+   "expect": null
+  },
+  {
+   "id": "q177",
+   "type": "questions / hypothetical",
+   "rating": 4,
+   "comment": "Can you deliver to Puchong?",
+   "expect": null
+  },
+  {
+   "id": "q178",
+   "type": "questions / hypothetical",
+   "rating": 3,
+   "comment": "How long is the dough proofed? Bit dense",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "q179",
+   "type": "borderline",
+   "rating": 2,
+   "comment": "Pizza smelled weird, did not eat it",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q180",
+   "type": "borderline",
+   "rating": 3,
+   "comment": "Chicken looked a bit pinkish, not sure if cooked",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q181",
+   "type": "borderline",
+   "rating": 2,
+   "comment": "Felt bloated after, too oily",
+   "expect": "high",
+   "accept": [
+    "high",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q182",
+   "type": "borderline",
+   "rating": 3,
+   "comment": "Tummy not so good after, maybe the spicy sauce",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "fs_check",
+    "warning"
+   ]
+  },
+  {
+   "id": "q183",
+   "type": "borderline",
+   "rating": 2,
+   "comment": "Box was wet and smelled like detergent",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q184",
+   "type": "borderline",
+   "rating": 4,
+   "comment": "Drink had a weird chemical taste",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "fs_check",
+    "warning"
+   ]
+  },
+  {
+   "id": "q185",
+   "type": "borderline",
+   "rating": 2,
+   "comment": "Rider bag was filthy, box had stains",
+   "expect": "high",
+   "accept": [
+    "high",
+    "critical",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q186",
+   "type": "borderline",
+   "rating": 3,
+   "comment": "Cheese tasted a bit sour, maybe just the type",
+   "expect": "warning",
+   "accept": [
+    "warning",
+    "critical",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q187",
+   "type": "borderline",
+   "rating": 2,
+   "comment": "Something hard in the pizza, cracked my tooth",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ]
+  },
+  {
+   "id": "q188",
+   "type": "borderline",
+   "rating": 1,
+   "comment": "Staff sneezed over the pizza station",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "high"
+   ]
+  },
+  {
+   "id": "q189",
+   "type": "borderline",
+   "rating": 4,
+   "comment": "Pasta a bit chewy, maybe undercooked noodles",
+   "expect": null,
+   "accept": [
+    null,
+    "warning"
+   ]
+  },
+  {
+   "id": "q190",
+   "type": "borderline",
+   "rating": 3,
+   "comment": "Saw a staff member without gloves handling toppings",
+   "expect": "critical",
+   "accept": [
+    "critical",
+    "warning",
+    "fs_check"
+   ]
+  },
+  {
+   "id": "q191",
+   "type": "long reviews",
+   "rating": 5,
+   "comment": "We ordered for my daughter's birthday party, three large pizzas and wings. Everything arrived on time and hot, the kids loved the cheese and the staff even wrote happy birthday on the box. Only small thing, one of the wings had a hair stuck to it, please remind the kitchen to wear caps.",
+   "expect": "critical"
+  },
+  {
+   "id": "q192",
+   "type": "long reviews",
+   "rating": 4,
+   "comment": "Been coming to this outlet since it opened. Quality has been consistent, staff remember my usual order, and the new seasonal pizza is really good. The only reason for 4 stars is the parking situation which is not your fault.",
+   "expect": null
+  },
+  {
+   "id": "q193",
+   "type": "long reviews",
+   "rating": 2,
+   "comment": "Ordered at 7pm, the app said 30 minutes, it came at 8:40. The rider said the outlet was very busy. Pizza was cold and the drinks were missing. I called the outlet and they promised a refund but nothing yet after 3 days.",
+   "expect": "high"
+  },
+  {
+   "id": "q194",
+   "type": "long reviews",
+   "rating": 5,
+   "comment": "Honestly I was scared to order chicken after reading old reviews about raw chicken, but this time it was perfectly cooked, juicy and hot. Staff were friendly and the place was clean. Will be back.",
+   "expect": null
+  },
+  {
+   "id": "q195",
+   "type": "long reviews",
+   "rating": 3,
+   "comment": "Food is okay, prices are fair. But the toilet has been broken for weeks and the floor near the sink is always wet. Please fix it, someone will slip.",
+   "expect": "warning"
+  },
+  {
+   "id": "q196",
+   "type": "allergen",
+   "rating": 1,
+   "comment": "Told staff I am allergic to seafood, they still put prawns. My lips swelled up",
+   "expect": "critical"
+  },
+  {
+   "id": "q197",
+   "type": "allergen",
+   "rating": 2,
+   "comment": "Asked no cheese for lactose intolerance, came full of cheese, stomach cramps all night",
+   "expect": "critical"
+  },
+  {
+   "id": "q198",
+   "type": "allergen",
+   "rating": 5,
+   "comment": "Staff very careful with my gluten allergy, thank you",
+   "expect": null
+  },
+  {
+   "id": "q199",
+   "type": "allergen",
+   "rating": 2,
+   "comment": "Asked no mushroom (allergy), still got mushroom, luckily I saw it before eating",
+   "expect": "high",
+   "accept": [
+    "high",
+    "critical"
+   ]
+  },
+  {
+   "id": "q200",
+   "type": "allergen",
+   "rating": 4,
+   "comment": "Would love an allergen menu online",
+   "expect": null
+  }
+ ]
+}
