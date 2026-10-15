@@ -177,7 +177,7 @@ export async function complaintSignals(env, outletIds, now) {
     const at = (id) => (by[id] ||= { critical: 0, high: 0, warning: 0, oldest: null, negative: 0 });
     for (const a of alerts) {
       // 14/10: "rating looks like a mistake" (1-2★, happy text) is a CS task, not an outlet problem: ignored here
-      if (a.severity === 'misclick' || a.severity === 'spam') continue; // CS-only items
+      if (a.severity === 'misclick' || a.severity === 'spam' || a.severity === 'fs_check') continue; // CS-only items (fs_check 15/10)
       const r = one(a.reviews);
       const why = one(r?.review_classifications)?.summary_reason || '';
       const sev = ['critical', 'high', 'warning'].includes(a.severity) ? a.severity
