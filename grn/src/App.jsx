@@ -160,17 +160,7 @@ export default function App() {
   const board = (data?.board || []).filter((b) => b.submission_type === type && inScope(b.outlet_id));
   const boardBy = Object.fromEntries(board.map((b) => [b.outlet_id, b]));
 
-  // Open GRNs of the last week: missing (reached the upload limit) first, then not keyed yet; repeat offenders first
-  const week = localDate(Date.now() - 7 * DAY);
-  const openNow = checks
-    .filter((c) => (c.status === 'missing' || (c.status === 'pending' && c.uploads_seen > 0)) && c.business_date >= week)
-    .sort((a, b) => Number(b.status === 'missing') - Number(a.status === 'missing')
-      || Number(boardBy[b.outlet_id]?.is_repeat_offender || 0) - Number(boardBy[a.outlet_id]?.is_repeat_offender || 0)
-      || a.business_date.localeCompare(b.business_date));
-  const missingNow = openNow.filter((c) => c.status === 'missing');
-  const notKeyed = openNow.filter((c) => c.status === 'pending');
   const lateDays = data?.rules.find((r) => r.submission_type === TYPE)?.match_after_days ?? 2; // missing after this
-  const recovered7 = checks.filter((c) => c.status === 'keyed_after_missing' && c.business_date >= localDate(Date.now() - 7 * DAY)).length;
   const offenders = board.filter((b) => b.is_repeat_offender)
     .sort((a, b) => b.misses_in_window - a.misses_in_window || a.code.localeCompare(b.code));
 
@@ -204,6 +194,11 @@ export default function App() {
   const listedIds = new Set(outletRows.map((r) => r.o.outlet_id));
   const rangeChecks = checks.filter((c) => listedIds.has(c.outlet_id) && c.business_date >= days7[0] && c.business_date <= today && DECIDED.includes(c.status));
   const rangeOnTime = rangeChecks.filter((c) => c.status === 'on_time').length;
+  // 15/10: the other tiles count the same outlets and days too (was: always the last 7 days, all outlets in the filters)
+  const inRange = (c) => listedIds.has(c.outlet_id) && c.business_date >= days7[0] && c.business_date <= today;
+  const missingNow = checks.filter((c) => c.status === 'missing' && inRange(c));
+  const notKeyed = checks.filter((c) => c.status === 'pending' && c.uploads_seen > 0 && inRange(c)); // seen by an upload, still in the late window
+  const recovered7 = checks.filter((c) => c.status === 'keyed_after_missing' && inRange(c)).length;
 
   const chases = (data?.chases || []).filter((c) => !c.outlet_id || inScope(c.outlet_id)); // no outlet = summaries / upload reminders
 
@@ -322,10 +317,10 @@ export default function App() {
               <span className="tile-label">{t('Not keyed yet')}</span><span className="tile-value">{notKeyed.length}</span><span className="muted small">{t('being reminded · missing after the late window ({n} days)', { n: lateDays })}</span>
             </div>
             <div className={`tile ${missingNow.length ? 'tile-alert' : ''}`}>
-              <span className="tile-label">{t('Missing · 7 days')}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{t('outlet-days with a PO without a GRN')}</span>
+              <span className="tile-label">{t('Missing · {n} days', { n: shownDays })}</span><span className="tile-value">{missingNow.length}</span><span className="muted small">{t('outlet-days with a PO without a GRN')}</span>
             </div>
             <div className="tile">
-              <span className="tile-label">{t('Keyed after missing · 7 days')}</span><span className="tile-value">{recovered7}</span><span className="muted small">{t('keyed only after being chased · still a miss')}</span>
+              <span className="tile-label">{t('Keyed after missing · {n} days', { n: shownDays })}</span><span className="tile-value">{recovered7}</span><span className="muted small">{t('keyed only after being chased · still a miss')}</span>
             </div>
             <div className={`tile ${offenders.length ? 'tile-alert' : ''}`}>
               <span className="tile-label">{t('Repeat offenders')}</span><span className="tile-value">{offenders.length}</span>
