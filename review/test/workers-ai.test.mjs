@@ -1,7 +1,8 @@
 // 15/10: Workers AI provider (LLM_PROVIDER "workers-ai") — same judge / weekly-fix code, env.AI.run instead of Modal.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { judgeReviews } from '../worker/judge.js';
+import { judgeReviews, FS_SYSTEM } from '../worker/judge.js';
+import { decideFromAi, classifier } from '../worker/rules.js';
 import { suggestFixes, llmEnabled, provider, WORKERS_AI_DEFAULT_MODEL } from '../worker/llm.js';
 
 const answer = (id, extra = {}) => ({
@@ -18,7 +19,7 @@ const fakeAi = (reply) => {
     },
   };
 };
-const env = (AI, extra = {}) => ({ LLM_PROVIDER: 'workers-ai', LLM_DISABLE_THINKING: '1', AI, ...extra });
+const env = (AI, extra = {}) => ({ LLM_PROVIDER: 'workers-ai', LLM_DISABLE_THINKING: '1', AI_FS_CHECK: '0', AI, ...extra });
 
 test('provider: workers-ai only when asked; needs the AI binding', () => {
   assert.equal(provider({}), 'modal');
@@ -81,4 +82,69 @@ test('judge: a reply that is not valid JSON is asked once more straight away', a
   const out = await judgeReviews(env(AI), [{ id: 'e1', rating: 1, comment: 'Ayam tak masak lah', platform: 'grab' }]);
   assert.equal(out.has('e1'), true);
   assert.equal(AI.calls.length, 2);
+});
+
+// ---------- 15/10: focused food-safety question + "possible food safety" for CS ----------
+const fsEnv = (AI) => env(AI, { AI_FS_CHECK: '1' });
+const twoReads = (mainFs, focusedFs) => fakeAi((_, input) => {
+  if (input.messages[0].content === FS_SYSTEM) {
+    return { choices: [{ message: { content: `<think>bug = insect in food</think>${JSON.stringify({ food_safety: focusedFs, evidence: focusedFs ? 'bug in my salad' : '' })}` } }] };
+  }
+  const id = input.messages[1].content.match(/### id: (\S+)/)[1];
+  return { choices: [{ message: { content: JSON.stringify({ reviews: [answer(id, { food_safety: mainFs, sentiment: 'neutral' })] }) } }] };
+});
+
+test('food-safety question: asked next to the full check, may think (no /no_think), and its answer decides', async () => {
+  const AI = twoReads(false, true);
+  const out = await judgeReviews(fsEnv(AI), [{ id: 'f1', rating: 5, comment: 'Found a bug in my salad', platform: 'grab' }]);
+  const a = out.get('f1');
+  assert.equal(a.food_safety, true);
+  assert.equal(a.fs_main, false);
+  assert.equal(a.fs_disagree, true);
+  assert.equal(a.food_safety_evidence, 'bug in my salad');
+  const fsCall = AI.calls.find((c) => c.input.messages[0].content === FS_SYSTEM);
+  assert.ok(fsCall && !fsCall.input.messages[1].content.includes('/no_think'));
+});
+
+test('food-safety question failing never fails the run: the full check decides', async () => {
+  const AI = fakeAi((_, input) => {
+    if (input.messages[0].content === FS_SYSTEM) throw new Error('3040: Capacity temporarily exceeded');
+    return { choices: [{ message: { content: JSON.stringify({ reviews: [answer('g1', { food_safety: true })] }) } }] };
+  });
+  const out = await judgeReviews(fsEnv(AI), [{ id: 'g1', rating: 1, comment: 'Hair in pizza', platform: 'grab' }]);
+  assert.equal(out.get('g1').food_safety, true);
+  assert.equal(out.get('g1').fs_disagree, undefined);
+});
+
+const R = (rating, comment) => ({ id: 'x', rating, comment, platform: 'grab' });
+const fastOf = (r) => classifier('model').decide(r, { categories: ['FOOD_QUALITY'], sentiment: 'neutral', scores: {} });
+
+test('decide: the two AI reads disagree and the focused one says no -> CS checks it (pushed, CS only)', () => {
+  const r = R(4, 'Spaghetti swimming in oil');
+  const d = decideFromAi(r, answer('x', { food_safety: false, fs_disagree: true, sentiment: 'neutral' }), fastOf(r));
+  assert.equal(d.severity, 'fs_check');
+  assert.deepEqual(d.route, ['cs']);
+  assert.equal(d.row.requires_alert, true);
+  assert.match(d.row.summary_reason, /possible food safety, please check \(the two AI reads disagree\)/);
+});
+
+test('decide: SetFit fairly sure + not a happy review -> CS checks; a happy review is left alone', () => {
+  const r = R(5, 'Found a bug in my salad');
+  const d = decideFromAi(r, answer('x', { food_safety: false, sentiment: 'neutral' }), fastOf(r), { setfitFs: 0.7 });
+  assert.equal(d.severity, 'fs_check');
+  const happy = R(5, 'They have an allergen chart, very helpful');
+  assert.equal(decideFromAi(happy, answer('x', { food_safety: false, sentiment: 'positive' }), fastOf(happy), { setfitFs: 0.72 }).severity, null);
+});
+
+test('decide: a 1-2 star alert keeps its level (high) when food safety is only possible', () => {
+  const r = R(1, 'Eat already whole night, confirm the chicken problem');
+  const d = decideFromAi(r, answer('x', { food_safety: false, fs_disagree: true, sentiment: 'negative', complaint_categories: ['FOOD_QUALITY'] }), fastOf(r));
+  assert.equal(d.severity, 'high');
+  assert.ok(d.route.includes('cs') && d.route.includes('outlet'));
+  assert.match(d.row.summary_reason, /possible food safety/);
+});
+
+test('decide: food safety confirmed -> critical as before', () => {
+  const r = R(5, 'Found a bug in my salad');
+  assert.equal(decideFromAi(r, answer('x', { food_safety: true, fs_disagree: true, sentiment: 'negative' }), fastOf(r)).severity, 'critical');
 });

@@ -34,6 +34,7 @@ const SEVERITY = {
   warning: { label: 'Complaint', icon: '!', cls: 'amber' },
   misclick: { label: 'Rating looks like a mistake', icon: 'i', cls: 'blue' }, // 1-2★ but happy text: CS may ask to fix the stars
   spam: { label: 'Spam: report to platform', icon: '⊘', cls: 'grey' }, // not about us, 3★ or less: CS asks the platform to remove it
+  fs_check: { label: 'Possible food safety: please check', icon: '?', cls: 'red' }, // 15/10: AI not sure -> CS reads it, calls the outlet if real
 };
 const QUIET = new Set(['misclick', 'spam']); // CS-only, no push, listed after the real alerts
 const isSpam = (cls) => Boolean(cls?.llm_detail?.spam);

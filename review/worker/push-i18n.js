@@ -6,6 +6,7 @@ export const pickLang = (l) => (LANGS.includes(l) ? l : 'en');
 
 const ms = {
   '🚨 Food-safety complaint · {name}': '🚨 Aduan keselamatan makanan · {name}',
+  '🔎 Possible food safety, please check · {name}': '🔎 Mungkin isu keselamatan makanan, sila semak · {name}',
   '⚠️ {stars}{platform} review · {name}': '⚠️ Ulasan {stars}{platform} · {name}',
   '📝 {stars}{platform} review · {name}': '📝 Ulasan {stars}{platform} · {name}',
   Review: 'Ulasan', 'Unknown outlet': 'Cawangan tidak diketahui',
@@ -16,6 +17,7 @@ const ms = {
 };
 const zh = {
   '🚨 Food-safety complaint · {name}': '🚨 食品安全投诉 · {name}',
+  '🔎 Possible food safety, please check · {name}': '🔎 可能涉及食品安全，请核查 · {name}',
   '⚠️ {stars}{platform} review · {name}': '⚠️ {stars}{platform} 评论 · {name}',
   '📝 {stars}{platform} review · {name}': '📝 {stars}{platform} 评论 · {name}',
   Review: '评论', 'Unknown outlet': '未知分店',
@@ -26,6 +28,7 @@ const zh = {
 };
 const my = {
   '🚨 Food-safety complaint · {name}': '🚨 အစားအစာ ဘေးကင်းရေး တိုင်ကြားချက် · {name}',
+  '🔎 Possible food safety, please check · {name}': '🔎 အစားအစာ ဘေးကင်းရေး ဖြစ်နိုင်၊ စစ်ဆေးပါ · {name}',
   '⚠️ {stars}{platform} review · {name}': '⚠️ {stars}{platform} သုံးသပ်ချက် · {name}',
   '📝 {stars}{platform} review · {name}': '📝 {stars}{platform} သုံးသပ်ချက် · {name}',
   Review: 'သုံးသပ်ချက်', 'Unknown outlet': 'အမည်မသိ ဆိုင်ခွဲ',

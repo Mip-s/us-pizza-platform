@@ -125,8 +125,8 @@ async function runAiChecks(env, msgs) {
     const ai = answers.get(id);
     const fast = classifier(env.CLASSIFIER_MODE).decide(x.review, { categories: x.cls.categories, sentiment: x.cls.sentiment });
     if (ai) {
-      const d = decideFromAi(x.review, ai, fast);
-      upserts.push({ ...d.row, source: 'llm', llm_status: 'done', llm_detail: { ...ai, reasons: x.cls.llm_detail?.reasons || [], model: answers.model || null } });
+      const d = decideFromAi(x.review, ai, fast, { setfitFs: x.cls.llm_detail?.setfit_fs });
+      upserts.push({ ...d.row, source: 'llm', llm_status: 'done', llm_detail: { ...ai, reasons: x.cls.llm_detail?.reasons || [], setfit_fs: x.cls.llm_detail?.setfit_fs ?? null, model: answers.model || null } });
       if (x.alert) {
         if (x.alert.status === 'pending' && retried(id)) resend.push(x.alert.id); // made in an earlier, failed try
         // Already alerted (the deadline passed, or an earlier try): the AI confirms, or downgrades — a person closes it

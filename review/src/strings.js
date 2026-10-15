@@ -11,6 +11,7 @@ const FIX = {
 
 const ms = {
   'Spam: report to platform': 'Spam: lapor kepada platform', 'For CS · no push (low priority): flag it for removal on {platform}': 'Untuk CS · tiada notifikasi (keutamaan rendah): lapor untuk dibuang di {platform}', 'the platform': 'platform', '{n} spam not counted': '{n} spam tidak dikira', 'Spam / not about us': 'Spam / bukan tentang kita', 'The AI says this is not a review of US Pizza (ad, gibberish or another shop). Not counted in the numbers.': 'AI kata ini bukan ulasan US Pizza (iklan, tulisan rawak atau kedai lain). Tidak dikira dalam angka.',
+  'Possible food safety: please check': 'Mungkin isu keselamatan makanan: sila semak',
   'Rating looks like a mistake': 'Bintang mungkin tersilap', 'For CS · no push (low priority): the customer may have tapped the wrong star': 'Untuk CS · tiada notifikasi (keutamaan rendah): pelanggan mungkin tersilap tekan bintang',
   'Outlet / HOD': 'Cawangan / HOD', 'not delivered yet': 'belum dihantar', 'Not delivered': 'Tidak dihantar', 'alerts off: {who}': 'amaran dimatikan: {who}', 'Nobody in this group has turned on alerts in the Operations Hub': 'Tiada sesiapa dalam kumpulan ini menghidupkan amaran di Operations Hub',
   'Per page': 'Setiap halaman', 'All': 'Semua',
@@ -79,6 +80,7 @@ const ms = {
 
 const zh = {
   'Spam: report to platform': '垃圾评论：向平台举报', 'For CS · no push (low priority): flag it for removal on {platform}': '给客服 · 不推送（低优先级）：在 {platform} 举报删除', 'the platform': '平台', '{n} spam not counted': '{n} 条垃圾评论未计入', 'Spam / not about us': '垃圾 / 与我们无关', 'The AI says this is not a review of US Pizza (ad, gibberish or another shop). Not counted in the numbers.': 'AI 判断这不是 US Pizza 的评论（广告、乱码或其他店铺），不计入数据。',
+  'Possible food safety: please check': '可能涉及食品安全：请核查',
   'Rating looks like a mistake': '评分可能点错了', 'For CS · no push (low priority): the customer may have tapped the wrong star': '给客服 · 不推送（低优先级）：顾客可能点错了星级',
   'Outlet / HOD': '分店 / HOD', 'not delivered yet': '尚未送达', 'Not delivered': '未送达', 'alerts off: {who}': '未开启提醒：{who}', 'Nobody in this group has turned on alerts in the Operations Hub': '该组没有人在 Operations Hub 开启提醒',
   'Per page': '每页', 'All': '全部',
@@ -147,6 +149,7 @@ const zh = {
 
 const my = {
   'Spam: report to platform': 'Spam: ပလက်ဖောင်းသို့ တိုင်ကြားရန်', 'For CS · no push (low priority): flag it for removal on {platform}': 'CS အတွက် · အသိပေးချက် မပို့ (ဦးစားပေး နိမ့်): {platform} တွင် ဖယ်ရှားရန် တိုင်ကြားပါ', 'the platform': 'ပလက်ဖောင်း', '{n} spam not counted': 'spam {n} ခု မရေတွက်', 'Spam / not about us': 'Spam / ကျွန်ုပ်တို့အကြောင်း မဟုတ်', 'The AI says this is not a review of US Pizza (ad, gibberish or another shop). Not counted in the numbers.': 'AI အရ ဤသည်မှာ US Pizza သုံးသပ်ချက် မဟုတ်ပါ (ကြော်ငြာ၊ အဓိပ္ပာယ်မဲ့ စာ သို့မဟုတ် အခြားဆိုင်)။ ကိန်းဂဏန်းများတွင် မထည့်ပါ။',
+  'Possible food safety: please check': 'အစားအစာ ဘေးကင်းရေး ဖြစ်နိုင်: စစ်ဆေးပါ',
   'Rating looks like a mistake': 'ကြယ်ပွင့် မှားနှိပ်ထားပုံရ', 'For CS · no push (low priority): the customer may have tapped the wrong star': 'CS အတွက် · အသိပေးချက် မပို့ (ဦးစားပေး နိမ့်): ဖောက်သည် ကြယ်ပွင့် မှားနှိပ်ခဲ့ပုံရ',
   'Outlet / HOD': 'ဆိုင်ခွဲ / HOD', 'not delivered yet': 'မပို့ရသေး', 'Not delivered': 'မပို့ရ', 'alerts off: {who}': 'သတိပေးချက် ပိတ်ထား: {who}', 'Nobody in this group has turned on alerts in the Operations Hub': 'ဤအဖွဲ့တွင် Operations Hub ၌ သတိပေးချက် ဖွင့်ထားသူ မရှိ',
   'Per page': 'တစ်မျက်နှာလျှင်', 'All': 'အားလုံး',

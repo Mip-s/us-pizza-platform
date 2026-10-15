@@ -24,6 +24,8 @@ export const JUDGE_SYSTEM = [
   '- sentiment: "positive", "neutral" or "negative" = how the customer really feels overall. Sarcasm counts as what they mean ("Great, 2 hours for a cold pizza 👍" = negative; "sedap sangat sampai rasa macam makan kotak 😂" = tastes like cardboard = negative FOOD_QUALITY). A mixed review with a real complaint is "negative", unless the complaint is minor and they are clearly happy overall.',
   '- food_safety: true ONLY if the customer reports a real food-safety or hygiene problem they experienced or saw: a foreign object in the food (hair, plastic, metal, insect), raw or undercooked meat, spoiled / expired / rotten / bad-smelling food, someone ill after eating (stomach ache, vomiting, diarrhoea, food poisoning), an allergic reaction, pests or dirty food handling at the outlet.',
   '  Undercooked counts even when the customer only says it looks or feels that way: "macam tak masak", "mcm tk masak", "x masak lagi", "mentah", "pink inside", "still red in the middle" (chicken or meat) = true.',
+  '  Slang for illness or undercooked food: "lao sai", "cirit-birit", "buang air" (diarrhoea), "muntah" (vomit), "sakit perut" (stomach ache), "keracunan" (poisoning), "拉肚子", "肚子痛", "tak masak", "mentah", "basi" (spoiled), "lipas" (cockroach), "lalat" (fly), "ulat" (worm), "rambut" (hair).',
+  '  The star rating does not matter for food_safety: a 5-star review that reports a bug, hair or raw chicken is still true. Undercooked dough or bread alone is food quality (false); undercooked meat, chicken or egg is true.',
   '  food_safety is false when it is negated ("not raw at all", "tak basi langsung", "no hair in it"), hypothetical, a question, or the word means something else ("Rawang outlet", "raw honesty", "staff rambut kemas").',
   '- food_safety_evidence: the exact words from the review that show the food-safety problem, "" if none.',
   '- sarcastic: true or false.',
@@ -35,6 +37,53 @@ export const JUDGE_SYSTEM = [
 ].join('\n');
 
 const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood', google: 'Google' };
+
+// ---------- focused food-safety question (15/10) ----------
+// One yes/no question per review, asked next to the full check. Small models answer a single question much more
+// reliably than one field of an 8-field JSON. The model may think first (thinking: true). Its answer decides
+// food_safety; when it disagrees with the full check, decideFromAi() sends the review to CS ("possible food safety").
+export const FS_SYSTEM = [
+  'You check ONE customer review of US Pizza (a pizza chain in Malaysia and Singapore) for FOOD SAFETY only.',
+  'The review may be in English, Malay, Manglish, Singlish, Chinese, Tamil or a mix, with slang, typos and emojis.',
+  'food_safety = true only if the customer reports a food-safety or hygiene problem they experienced or saw:',
+  '- a foreign object in the food or drink (hair, plastic, metal, glass, insect, bug, fly, cockroach, worm)',
+  '- raw or undercooked meat, chicken, seafood or egg (also when it only looks or feels raw: "pink inside", "macam tak masak")',
+  '- spoiled, expired, rotten, mouldy, sour-smelling or bad-smelling food',
+  '- someone ill after eating (stomach ache, vomiting, diarrhoea, food poisoning) or an allergic reaction',
+  '- pests (rats, cockroaches, flies) or dirty food handling where food is made or packed',
+  'Slang: lao sai / cirit-birit / buang air / 拉肚子 = diarrhoea; muntah = vomit; sakit perut / 肚子痛 = stomach ache; keracunan = poisoning;',
+  'tak masak / mentah / 没熟 = undercooked; basi = spoiled; berkulat = mouldy; lipas / 蟑螂 = cockroach; lalat = fly; ulat = worm; rambut / 头发 = hair.',
+  'The star rating does not matter: a 5-star review that reports a bug or hair is still true.',
+  'food_safety = false when: it is negated or reassuring ("not raw", "tak basi langsung", "never got sick"); hypothetical or a question;',
+  'figurative ("killer pizza", "dangerously cheesy", "addictive"); or only about taste or quality (oily, salty, dry, burnt, soggy, cold, small, late),',
+  'undercooked dough or bread, or dirty floors, tables, toilets or walls away from the food.',
+  'Reply with ONLY a JSON object: {"food_safety": true or false, "evidence": "<the exact words that show it, or empty>"}',
+].join('\n');
+
+const bool0 = (v) => v === true || v === 'true';
+export function parseFsReply(text) {
+  const o = extractJson(text);
+  if (!o || !('food_safety' in o)) return null;
+  return { food_safety: bool0(o.food_safety), evidence: String(o.evidence || '').slice(0, 300) };
+}
+
+async function askFoodSafety(env, model, review) {
+  const rating = review.rating == null ? 'no rating' : `${Number(review.rating)} stars`;
+  const text = String(review.comment || '').replace(/\s+/g, ' ').trim().slice(0, MAX_CHARS);
+  const reply = await chatCompletion(env, {
+    model,
+    temperature: 0,
+    max_tokens: 2000, // room to think first
+    thinking: true,
+    messages: [
+      { role: 'system', content: FS_SYSTEM },
+      { role: 'user', content: `Review (${rating}):\n${text}` },
+    ],
+    timeoutMs: TIMEOUT_MS,
+    label: 'food-safety check',
+  });
+  return parseFsReply(reply.content);
+}
 
 export function judgePrompt(reviews) {
   return (
@@ -103,8 +152,21 @@ export async function judgeReviews(env, reviews) {
   // up to PARALLEL requests at the same time (the GPU batches them); any failure fails the run (the queue retries)
   // 15/10: a reply that isn't valid JSON (Workers AI: ~1 in 200) is asked once more right away instead of
   // waiting 2 min for the queue retry — matters most for food-safety reviews.
+  // 15/10: the focused food-safety question runs next to the full check (AI_FS_CHECK "0" turns it off).
+  // A failed food-safety question never fails the run: the full check's food_safety is used instead.
+  const fsOn = env.AI_FS_CHECK !== '0';
+  const fsAnswers = new Map();
+  const askFs = async (r) => {
+    try {
+      const a = await askFoodSafety(env, model, r);
+      if (a) fsAnswers.set(String(r.id), a);
+    } catch (err) {
+      if (err.budget) throw err;
+      console.warn(`food-safety check failed for ${r.id}: ${err.message}`);
+    }
+  };
   const ask = async (group, retry) => {
-    const got = await askOnce(env, model, group);
+    const [got] = await Promise.all([askOnce(env, model, group), fsOn && retry ? Promise.all(group.map(askFs)) : null]);
     for (const [id, a] of got) out.set(id, a);
     const missing = group.filter((r) => !out.has(String(r.id)));
     if (retry && missing.length) await ask(missing, false);
@@ -112,5 +174,15 @@ export async function judgeReviews(env, reviews) {
   await Promise.all(Array.from({ length: Math.min(PARALLEL, groups.length) }, async () => {
     while (groups.length) await ask(groups.shift(), true);
   }));
+  // food_safety: the focused answer decides; fs_disagree marks reviews where the two reads differ (decideFromAi)
+  for (const [id, a] of out) {
+    a.fs_main = a.food_safety;
+    const f = fsAnswers.get(id);
+    if (!f) continue;
+    a.fs_focused = f.food_safety;
+    a.fs_disagree = f.food_safety !== a.food_safety;
+    a.food_safety = f.food_safety;
+    if (f.food_safety && f.evidence) a.food_safety_evidence = f.evidence;
+  }
   return out;
 }

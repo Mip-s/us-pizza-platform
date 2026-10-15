@@ -165,7 +165,9 @@ export function decide(review, model) {
 // Same severity -> who gets it, used by both the fast pass and the AI check
 // misclick (14/10): 1-2★ but the review is clearly happy -> CS may ask the customer to fix the stars. Quiet: no push.
 // spam (14/10): not a review of US Pizza (ad, gibberish, wrong shop) at 3★ or less -> CS reports it to the platform.
-export const ROUTE = { critical: ['outlet', 'cs', 'ops'], high: ['outlet', 'cs'], warning: ['outlet'], misclick: ['cs'], spam: ['cs'] };
+// fs_check (15/10): possible food safety the AI didn't confirm -> CS reads it and calls the outlet if it's real (pushed).
+export const ROUTE = { critical: ['outlet', 'cs', 'ops'], high: ['outlet', 'cs'], warning: ['outlet'], misclick: ['cs'], spam: ['cs'], fs_check: ['cs'] };
+export const MODEL_FS_CHECK = 0.6; // SetFit FOOD_SAFETY score that sends a not-happy review to CS when the AI says no
 export const QUIET = new Set(['misclick', 'spam']); // CS-only dashboard items, never pushed
 
 // ---------- which reviews the AI (LLM) double-checks (14/10) ----------
@@ -205,7 +207,8 @@ export function needsJudgment(review, model, fast) {
 // ---------- decision from the AI check ----------
 // ai: { categories, complaint_categories, sentiment, food_safety, food_safety_evidence, sarcastic, spam, summary }
 // Same alert policy as decide(), but on the AI's reading of the review (negation, sarcasm, mixed reviews).
-export function decideFromAi(review, ai, fast) {
+// opts.setfitFs: SetFit's FOOD_SAFETY score for this review (stored in llm_detail.setfit_fs at classify time)
+export function decideFromAi(review, ai, fast, opts = {}) {
   const rating = review.rating == null ? null : Number(review.rating);
   const categories = (ai.categories || []).filter((c) => CATEGORIES.includes(c));
   const complaints = (ai.complaint_categories || []).filter((c) => CATEGORIES.includes(c));
@@ -225,8 +228,15 @@ export function decideFromAi(review, ai, fast) {
   else if (!spam && rating != null && rating <= 2 && sentiment === 'positive' && !complaints.length) severity = 'misclick';
   // spam that drags the rating down (or has no stars): CS can ask Google / Grab / foodpanda to remove it
   else if (spam && (rating == null || rating <= 3)) severity = 'spam';
-  const route = severity ? ROUTE[severity] : [];
-  const menu = Boolean(severity) && !QUIET.has(severity) && complaints.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
+  // 15/10: possible food safety the AI didn't confirm -> a person checks: the two AI reads disagree, or SetFit is
+  // fairly sure while the customer isn't happy. A low-rating / complaint alert keeps its level and CS is added.
+  const sfFs = Number(opts.setfitFs);
+  const possibleFs = !spam && !ai.food_safety &&
+    (Boolean(ai.fs_disagree) || (opts.setfitFs != null && Number.isFinite(sfFs) && sfFs >= MODEL_FS_CHECK && sentiment !== 'positive'));
+  if (possibleFs && (!severity || severity === 'misclick')) severity = 'fs_check';
+  const route = severity ? [...ROUTE[severity]] : [];
+  if (possibleFs && severity && !route.includes('cs')) route.push('cs');
+  const menu = Boolean(severity) && !QUIET.has(severity) && severity !== 'fs_check' && complaints.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
 
   const evidence = ai.food_safety && ai.food_safety_evidence ? [ai.food_safety_evidence] : [];
   const safety = ai.food_safety ? (fast.safetyFound?.length ? fast.safetyFound : evidence) : [];
@@ -239,6 +249,7 @@ export function decideFromAi(review, ai, fast) {
   else if (watch.length) why.push(`mentions: ${watch.join(', ')}`);
   if (spam) why.push(severity === 'spam' ? 'spam / not about us → report to platform' : 'spam / not about us');
   if (severity === 'misclick') why.push('rating looks like a mistake');
+  if (possibleFs) why.push(`possible food safety, please check (${ai.fs_disagree ? 'the two AI reads disagree' : `SetFit ${sfFs.toFixed(2)}`})`);
   const names = { outlet: 'Outlet', cs: 'CS', ops: 'HOD' };
   if (route.length) why.push(`→ ${[...route.map((r) => names[r]), ...(menu ? ['Menu review'] : [])].join(', ')}`);
   why.push('AI checked');

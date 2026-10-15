@@ -40,6 +40,8 @@ export function pushText(review, row, severity, outletName, lang = 'en') {
   const title =
     severity === 'critical'
       ? T('🚨 Food-safety complaint · {name}', { name })
+      : severity === 'fs_check'
+      ? T('🔎 Possible food safety, please check · {name}', { name })
       : severity === 'high'
       ? T('⚠️ {stars}{platform} review · {name}', { stars, platform, name })
       : T('📝 {stars}{platform} review · {name}', { stars, platform, name });

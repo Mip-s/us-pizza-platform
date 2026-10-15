@@ -68,7 +68,8 @@ export async function handleData(request, env) {
   // "rating looks like a mistake" is a CS task: only CS and operations see it (14/10)
   // "spam → report to platform" too (14/10)
   const seesMisclick = who.role === 'customer_service' || who.role === 'operations_team';
-  const visibleAlerts = seesMisclick ? alerts : alerts.filter((a) => a.severity !== 'misclick' && a.severity !== 'spam');
+  // 15/10: "possible food safety, please check" is a CS task too (unconfirmed: not shown to outlets until CS confirms)
+  const visibleAlerts = seesMisclick ? alerts : alerts.filter((a) => !['misclick', 'spam', 'fs_check'].includes(a.severity));
   return json({
     ...base,
     days,

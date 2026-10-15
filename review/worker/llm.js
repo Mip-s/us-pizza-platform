@@ -118,8 +118,11 @@ export function extractJson(text) {
 }
 // ---------- one chat completion on whichever provider is set ----------
 // -> { content, finish_reason }. Errors carry .status / .retryAfter / .permanent (permanent = retrying now can't help).
-export async function chatCompletion(env, { model, messages, temperature, max_tokens, timeoutMs = TIMEOUT_MS, label = 'chat' }) {
-  if (isWorkersAi(env)) return workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label });
+// thinking: true lets a Qwen-style model think before answering even when LLM_DISABLE_THINKING is on (15/10: used
+// only by the focused food-safety question, where it helps with slang and negation).
+export async function chatCompletion(env, { model, messages, temperature, max_tokens, timeoutMs = TIMEOUT_MS, label = 'chat', thinking = false }) {
+  const skipThinking = env.LLM_DISABLE_THINKING === '1' && !thinking;
+  if (isWorkersAi(env)) return workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label, skipThinking });
   const res = await withTimeout(
     env,
     `${base(env)}/v1/chat/completions`,
@@ -130,7 +133,7 @@ export async function chatCompletion(env, { model, messages, temperature, max_to
         model,
         temperature,
         max_tokens,
-        ...(env.LLM_DISABLE_THINKING === '1' ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+        ...(skipThinking ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         messages,
       }),
     },
@@ -160,7 +163,7 @@ function noThink(messages) {
   return out;
 }
 
-async function workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label }) {
+async function workersAiChat(env, { model, messages, temperature, max_tokens, timeoutMs, label, skipThinking }) {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
@@ -173,7 +176,7 @@ async function workersAiChat(env, { model, messages, temperature, max_tokens, ti
   try {
     out = await Promise.race([
       env.AI.run(model, {
-        messages: env.LLM_DISABLE_THINKING === '1' ? noThink(messages) : messages,
+        messages: skipThinking ? noThink(messages) : messages,
         temperature,
         max_tokens,
       }),

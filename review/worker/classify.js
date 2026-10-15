@@ -114,7 +114,9 @@ async function classifyBatch(env, monitored) {
       ...d.fast.row,
       source: predById.has(d.review.id) ? 'setfit' : 'rating',
       llm_status: d.reasons.length ? 'pending' : null,
-      llm_detail: d.reasons.length ? { reasons: d.reasons, fast_severity: d.fast.fallbackSeverity } : null,
+      llm_detail: d.reasons.length
+        ? { reasons: d.reasons, fast_severity: d.fast.fallbackSeverity, setfit_fs: predById.get(d.review.id)?.scores?.FOOD_SAFETY ?? null }
+        : null,
     })),
     { onConflict: 'review_id', ignoreDuplicates: true }
   );

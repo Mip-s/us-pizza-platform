@@ -119,6 +119,7 @@ function world({ reviews, ai = null, monitored = ['o1', 'o2'] }) {
   const env = {
     SUPABASE_URL: 'https://sb.test', SUPABASE_SERVICE_ROLE_KEY: 'svc', SETFIT_API_URL: 'https://modal.test/predict', SETFIT_API_KEY: 'k',
     MODAL_LLM_URL: 'https://llm.test', MODAL_LLM_KEY: 'key', MODAL_LLM_MODEL: 'qwen', LLM_WAIT_SCALE: 0,
+    AI_FS_CHECK: '0', // 15/10: these tests count requests; the food-safety question has its own tests (workers-ai.test.mjs)
     REVIEW_QUEUE: { sendBatch: async (msgs) => s.queue.push(...msgs.map((m) => m.body)) },
   };
   const reply = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } });

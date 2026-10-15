@@ -84,7 +84,7 @@ if (useAi && hard.length) {
 const rows = cases.map((c) => {
   const f = fast.get(c.id);
   const ai = answers.get(c.id);
-  const final = ai ? decideFromAi(c, ai, f) : f;
+  const final = ai ? decideFromAi(c, ai, f, { setfitFs: preds.get(c.id)?.scores?.FOOD_SAFETY }) : f;
   const got = final.severity || null;
   // if the AI were down: what the rules alone would alert (the deadline / fallback path)
   const fallback = reasons.get(c.id).length ? f.fallbackSeverity || null : f.severity || null;
@@ -115,6 +115,13 @@ console.log(`\nSet: ${casesFile} · Classifier: ${mode}${mode === 'model' ? ` (g
 console.log(`Overall: ${okAll}/${rows.length} correct (${pct(okAll, rows.length)})`);
 console.log(`Food safety caught: ${critCaught}/${crit.length} · false food-safety alerts: ${falseCrit}` +
   '');
+{
+  const fsCheckCrit = crit.filter((r) => r.got === 'fs_check').length;
+  const fsCheckOther = rows.filter((r) => r.got === 'fs_check' && r.expect !== 'critical').length;
+  const csAdded = rows.filter((r) => r.expect === 'critical' && r.got !== 'critical' && r.got !== 'fs_check' && r.ai && (r.ai.fs_disagree || false)).length;
+  console.log(`Sent to CS as "possible food safety": ${fsCheckCrit} real food-safety review(s) (caught by a person) + ${fsCheckOther} other(s)` + (csAdded ? ` · ${csAdded} more flagged on a low-rating alert` : ''));
+  console.log(`Food safety caught incl. CS checks: ${critCaught + fsCheckCrit}/${crit.length}`);
+}
 if (useAi) {
   const fbCaught = rows.filter((r) => (r.expect === 'critical') && r.fallback === 'critical').length;
   const fbFalse = rows.filter((r) => r.fallback === 'critical' && !(r.expect === 'critical' || (r.accept || []).includes('critical'))).length;
