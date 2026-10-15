@@ -44,13 +44,13 @@
     "MODAL_LLM_MODEL": "Qwen/Qwen3.6-35B-A3B-FP8",
     // Qwen "thinks" before answering by default — off: faster, fewer tokens
     "LLM_DISABLE_THINKING": "1",
-    "LLM_PROVIDER": "modal",   // "workers-ai" | "modal" (Modal app stays deployed as the fallback)
+    "LLM_PROVIDER": "workers-ai",   // "workers-ai" | "modal" (15/10: Workers AI live; Modal app stays deployed as the fallback)
     "WORKERS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
     // 14/10: models decide (no keyword lists). SetFit v2 (FOOD_SAFETY label) sorts every review; HYBRID gate: SetFit alone
     // decides short, happy 4-5★ reviews it is sure about, the LLM reads everything else. "rules" = old keyword mode,
     // AI_GATE "all" = the LLM reads every review.
     "CLASSIFIER_MODE": "model",
-    "AI_GATE": "hybrid"
+    "AI_GATE": "all"   // 15/10: the AI reads every review (free on Workers AI); "hybrid" = SetFit alone decides clearly-fine ones
     // (optional) LLM_BATCH / LLM_CONCURRENCY — defaults 1 outlet per request, 6 at a time
   },
   "observability": { "enabled": true }
