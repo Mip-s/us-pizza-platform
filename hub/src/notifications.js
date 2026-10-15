@@ -11,7 +11,10 @@ export const MODULE_LABEL = { uptime: 'Uptime', review: 'Reviews', maintenance: 
 export const TYPES = {
   uptime: { critical_down: 'Outlet down', degraded: 'Partly down', healthy: 'Back online' },
   review: { critical: 'Food safety', fs_check: 'Possible food safety', high: 'Low rating', warning: 'Complaint' },
-  maintenance: { technician: 'Repair job', central_kitchen: 'Stock at risk', no_technician: 'No technician free' },
+  maintenance: {
+    technician: 'Repair job', central_kitchen: 'Stock at risk', back_working: 'Back working', no_technician: 'No technician free',
+    on_hold: 'On hold too long', queue_waiting: 'Waiting in queue', stale_urgent: 'Open for days', confirm_fix: 'Confirm the fix',
+  },
   grn: { chase: 'GRN reminder', escalation: 'Repeat miss', summary: 'Area summary', upload_reminder: 'Upload reminder' },
 };
 // red = needs someone now, amber = follow up, green = good news, blue = information
@@ -19,6 +22,8 @@ export const TONE = {
   'uptime:critical_down': 'red', 'uptime:degraded': 'amber', 'uptime:healthy': 'green',
   'review:critical': 'red', 'review:fs_check': 'red', 'review:high': 'amber', 'review:warning': 'amber',
   'maintenance:technician': 'amber', 'maintenance:central_kitchen': 'red', 'maintenance:no_technician': 'red',
+  'maintenance:back_working': 'green', 'maintenance:on_hold': 'amber', 'maintenance:queue_waiting': 'amber',
+  'maintenance:stale_urgent': 'red', 'maintenance:confirm_fix': 'blue',
   'grn:chase': 'amber', 'grn:escalation': 'red', 'grn:summary': 'blue', 'grn:upload_reminder': 'blue',
 };
 
