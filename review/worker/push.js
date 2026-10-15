@@ -90,8 +90,10 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
   };
 
   // All devices or none: never send to only some of them and then retry (that would double-alert people)
-  need(env, subs.length + 1);
+  // (+1: the notification-centre rows below)
+  need(env, subs.length + 2);
   const sent = { ...none };
+  const reached = new Map(); // user -> devices reached
   await Promise.all(
     subs.map(async (s) => {
       try {
@@ -104,6 +106,7 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
         if (res.ok) {
           sent[groupOf.get(s.user_id)] += 1;
           sent.total += 1;
+          reached.set(s.user_id, (reached.get(s.user_id) || 0) + 1);
         } else console.warn('push rejected', res.status, (await res.text()).slice(0, 120));
         // Expired subscriptions are cleaned up by the uptime Worker (same table).
       } catch (err) {
@@ -111,5 +114,18 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
       }
     })
   );
+  // 15/10: notification centre (hub /notifications) — one row per person, also for people with alerts off
+  // (delivered = false), in the language they got it in. One request; never fails the alert.
+  try {
+    await db.insert(
+      'notifications',
+      [...groupOf.keys()].map((uid) => {
+        const d = JSON.parse(dataBy[langOf.get(uid) || 'en']);
+        return { user_id: uid, module: 'review', category: severity, title: d.title, body: d.body, url: d.url, outlet_id: review.outlet_id || null, delivered: (reached.get(uid) || 0) > 0 };
+      })
+    );
+  } catch (err) {
+    console.error('notification centre: saving failed:', err.message);
+  }
   return sent;
 }
