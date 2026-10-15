@@ -336,7 +336,7 @@ export function weeklyTrends(rows, week) {
 // =====================================================================================================
 const topScore = (o) => (o && typeof o === 'object' ? Math.max(0, ...Object.values(o).map(Number).filter(Number.isFinite)) : null);
 export const MODEL_FS_ALERT = 0.5; // SetFit FOOD_SAFETY score that counts as food safety
-export const MODEL_FS_ASK = 0.1; // ...that is enough to ask the LLM
+export const MODEL_FS_ASK = 0.3; // ...that is enough to ask the LLM (15/10: 0.1 -> 0.3 with the v3 model: no food-safety review in the 4 test sets skips the AI; happy 4-5★ reviews sent to the LLM 65% -> 47%)
 export const MODEL_SURE = 0.8; // SetFit at least this sure -> no LLM needed
 
 export function decideModel(review, model) {
