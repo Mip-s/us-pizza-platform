@@ -74,3 +74,11 @@ test('weekly fixes: run on Workers AI without any Modal warm-up', async () => {
   assert.equal(out.size, 2);
   assert.equal(out.get(1).fix, 'Check the heat bags.');
 });
+
+test('judge: a reply that is not valid JSON is asked once more straight away', async () => {
+  let n = 0;
+  const AI = fakeAi(() => (++n === 1 ? { choices: [{ message: { content: 'Sure! Here is' } }] } : { choices: [{ message: { content: JSON.stringify({ reviews: [answer('e1')] }) } }] }));
+  const out = await judgeReviews(env(AI), [{ id: 'e1', rating: 1, comment: 'Ayam tak masak lah', platform: 'grab' }]);
+  assert.equal(out.has('e1'), true);
+  assert.equal(AI.calls.length, 2);
+});

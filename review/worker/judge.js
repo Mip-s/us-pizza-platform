@@ -101,11 +101,16 @@ export async function judgeReviews(env, reviews) {
   const groups = [];
   for (let i = 0; i < reviews.length; i += PER_REQUEST) groups.push(reviews.slice(i, i + PER_REQUEST));
   // up to PARALLEL requests at the same time (the GPU batches them); any failure fails the run (the queue retries)
+  // 15/10: a reply that isn't valid JSON (Workers AI: ~1 in 200) is asked once more right away instead of
+  // waiting 2 min for the queue retry — matters most for food-safety reviews.
+  const ask = async (group, retry) => {
+    const got = await askOnce(env, model, group);
+    for (const [id, a] of got) out.set(id, a);
+    const missing = group.filter((r) => !out.has(String(r.id)));
+    if (retry && missing.length) await ask(missing, false);
+  };
   await Promise.all(Array.from({ length: Math.min(PARALLEL, groups.length) }, async () => {
-    while (groups.length) {
-      const got = await askOnce(env, model, groups.shift());
-      for (const [id, a] of got) out.set(id, a);
-    }
+    while (groups.length) await ask(groups.shift(), true);
   }));
   return out;
 }
