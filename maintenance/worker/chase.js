@@ -56,6 +56,10 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
     const ctx = { fault: f, outlet: outletBy[f.outlet_id], assetLabel: assetBy[f.asset_id]?.label || typeBy[f.asset_type]?.label || f.asset_type };
     const url = `/maintenance?q=${encodeURIComponent(`#${f.fault_no}`)}`;
     const events = [];
+    // 15/10: notification centre (hub /notifications) — one row per person told, saved in one request per fault
+    const notes = [];
+    const note = (userId, category, msg, devices) =>
+      notes.push({ user_id: userId, module: 'maintenance', category, title: msg.title, body: msg.body || null, url, outlet_id: f.outlet_id || null, delivered: devices > 0 });
     const patch = {};
 
     if (act.chaseTech) {
@@ -64,6 +68,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       if (tech?.user_id) {
         const msg = compose(act.kind, langBy[tech.user_id], ctx);
         devices = await send(env, tech.user_id, { ...msg, tag: `mt-${f.id}`, urgency: f.urgency === 'urgent' ? 'high' : 'normal', url });
+        note(tech.user_id, 'technician', msg, devices);
       }
       Object.assign(patch, { last_chased_at: new Date(now).toISOString(), chase_count: (f.chase_count || 0) + 1 });
       events.push({
@@ -78,7 +83,9 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       let reached = 0;
       for (const u of ckUsers) {
         const msg = compose('ck', u.preferred_language, ctx);
-        reached += (await send(env, u.user_id, { ...msg, tag: `mt-ck-${f.id}`, urgency: 'high', url })) ? 1 : 0;
+        const d = await send(env, u.user_id, { ...msg, tag: `mt-ck-${f.id}`, urgency: 'high', url });
+        note(u.user_id, 'central_kitchen', msg, d);
+        reached += d ? 1 : 0;
       }
       patch.notified_supply_chain_at = new Date(now).toISOString();
       events.push({
@@ -93,7 +100,9 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       let reached = 0;
       for (const u of opsUsers) {
         const msg = compose('no_tech', u.preferred_language, ctx);
-        reached += (await send(env, u.user_id, { ...msg, tag: `mt-ops-${f.id}`, urgency: f.urgency === 'urgent' ? 'high' : 'normal', url })) ? 1 : 0;
+        const d = await send(env, u.user_id, { ...msg, tag: `mt-ops-${f.id}`, urgency: f.urgency === 'urgent' ? 'high' : 'normal', url });
+        note(u.user_id, 'no_technician', msg, d);
+        reached += d ? 1 : 0;
       }
       patch.last_chased_at = new Date(now).toISOString(); // marks "ops told"; a later assignment starts the technician chase fresh
       events.push({
@@ -106,5 +115,12 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
 
     await db.patch(`faults?id=eq.${f.id}`, patch);
     if (events.length) await db.insert('fault_events', events);
+    if (notes.length) {
+      try {
+        await pub.insert('notifications', notes);
+      } catch (err) {
+        console.error(`notification centre: saving failed for fault #${f.fault_no}:`, err.message);
+      }
+    }
   }
 }
