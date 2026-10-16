@@ -362,7 +362,8 @@ test('hybrid: SetFit alone decides short, sure, happy 4-5★ reviews; everything
   assert.deepEqual(j(4, '好吃，服务好', m('positive', 0.9)), []);
   assert.deepEqual(j(5, '', m('positive', 0.9)), []); // stars only
   assert.deepEqual(j(5, 'Chicken was raw, please check', m('positive', 0.6)), ['SetFit not sure']);
-  assert.deepEqual(j(5, 'Love it, found a hair', m('positive', 0.9, 0.4)), ['SetFit: possible food safety']);
+  assert.deepEqual(j(5, 'Love it, found a hair', m('positive', 0.9, 0.55)), ['SetFit: possible food safety']);
+  assert.deepEqual(j(5, 'Love the cheese crust', m('positive', 0.95, 0.4)), []); // 16/10 (v4, ask at 0.5): food praise ~0.3-0.4 skips the AI
   // 16/10: mixed / complaint words send a happy review to the AI (the fly scored only 0.29 food safety)
   assert.deepEqual(j(5, 'Pizza great as always. Small fly in my drink though', m('positive', 1, 0.29)), ['mixed review (but / though / tapi …)']);
   assert.deepEqual(j(5, 'Pizza dry and tasteless, very disappointed', m('positive', 1, 0.29)), ['complaint word']);
