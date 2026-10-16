@@ -168,7 +168,7 @@ async function modalChat(env, { model, messages, temperature, max_tokens, timeou
     throw err;
   }
   const body = await res.json();
-  return { content: body?.choices?.[0]?.message?.content, finish_reason: body?.choices?.[0]?.finish_reason };
+  return { content: body?.choices?.[0]?.message?.content, finish_reason: body?.choices?.[0]?.finish_reason, provider: 'modal', model };
 }
 
 // Qwen3 "soft switch": /no_think at the end of the user turn skips the thinking step (Workers AI has no
@@ -231,7 +231,7 @@ async function workersAiOnce(env, { model, messages, temperature, max_tokens, ti
   }
   const choice = out?.choices?.[0];
   const content = choice?.message?.content ?? out?.response ?? '';
-  return { content: typeof content === 'string' ? content : JSON.stringify(content), finish_reason: choice?.finish_reason };
+  return { content: typeof content === 'string' ? content : JSON.stringify(content), finish_reason: choice?.finish_reason, provider: 'workers-ai', model };
 }
 
 const cleanPair = (o) => {

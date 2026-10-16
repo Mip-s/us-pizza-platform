@@ -135,7 +135,10 @@ async function askOnce(env, model, reviews) {
     timeoutMs: TIMEOUT_MS,
     label: 'AI check',
   });
-  return parseJudgeReply(reply.content);
+  // 16/10: who actually answered (Workers AI, or Modal when today's free neurons ran out) — stored in llm_detail
+  const answers = parseJudgeReply(reply.content);
+  for (const a of answers.values()) Object.assign(a, { provider: reply.provider || null, model: reply.model || model });
+  return answers;
 }
 
 // reviews: [{ id, rating, comment, platform }] -> Map(id -> answer). Reviews the model skipped are simply missing.

@@ -133,8 +133,8 @@ export function decide(review, model) {
   else if (lowStarWithComment) [severity, route] = ['high', ['outlet', 'cs']];
   else if (negativeCore) [severity, route] = ['warning', ['outlet']];
 
-  // Menu team: recommended when a negative review is about the food or price (no channel yet)
-  const menu = Boolean(severity) && sentiment === 'negative' && categories.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
+  // Menu team: recommended when a negative review is about the food itself (16/10: not food safety, not price)
+  const menu = Boolean(severity) && severity !== 'critical' && sentiment === 'negative' && categories.includes('FOOD_QUALITY');
 
   const why = [];
   if (rating != null) why.push(`${rating}★`);
@@ -240,7 +240,10 @@ export function decideFromAi(review, ai, fast, opts = {}) {
   if (possibleFs && (!severity || severity === 'misclick')) severity = 'fs_check';
   const route = severity ? [...ROUTE[severity]] : [];
   if (possibleFs && severity && !route.includes('cs')) route.push('cs');
-  const menu = Boolean(severity) && !QUIET.has(severity) && severity !== 'fs_check' && complaints.some((c) => c === 'FOOD_QUALITY' || c === 'PRICE');
+  // 16/10: Menu review = complaints about the food itself (recipe: too salty, too spicy, crust too hard) — not food
+  // safety (2/10: hair / bugs / spoiled go to HOD, not the menu team) and not price or billing ("Charged twice").
+  const menu = Boolean(severity) && !QUIET.has(severity) && severity !== 'fs_check' && severity !== 'critical' && !ai.food_safety &&
+    complaints.includes('FOOD_QUALITY');
 
   const evidence = ai.food_safety && ai.food_safety_evidence ? [ai.food_safety_evidence] : [];
   const safety = ai.food_safety ? (fast.safetyFound?.length ? fast.safetyFound : evidence) : [];
@@ -425,16 +428,33 @@ const wordCount = (text) => {
   const cjk = (t.match(/[\u3040-\u30ff\u3400-\u9fff]/gu) || []).length; // Chinese/Japanese: ~2 characters per word
   return t.split(/\s+/).filter(Boolean).length + Math.floor(cjk / 2);
 };
+// 16/10: words that make a happy review a mixed one ("Pizza great as always. Small fly in my drink though", 5★, SetFit
+// food safety 0.29 — skipped by the gate before) and plain complaint words SetFit sometimes reads as happy ("Pizza dry
+// and tasteless, very disappointed", 5★). Used ONLY to decide whether the AI reads a review, never to classify it.
+// Test sets (940 reviews): sends 16 more happy reviews to the AI, and no review expecting an alert skips it any more.
+export const CONTRAST_RE = /\b(but|though|tho|however|except|unfortunately|only issue|wish|tapi|cuma|cumanya|kecuali|sayang|malangnya|walaupun|lain kali)\b|但|可是|不过|就是|可惜/i;
+export const COMPLAINT_RE = /disappoint|tasteless|\bbland|\bdry\b|\bcold\b|\blate\b|\bslow|dirty|wrong|missing|kecewa|teruk|lambat|sejuk|salah|tak sedap|失望|难吃/i;
+// 16/10: very short 3★ reviews ("ok", "Biasa je", "Normal", "Ok la") — SetFit alone when it is sure they're neutral
+export const HYBRID_MID_MAX_WORDS = 3;
+export const MODEL_SURE_MID = 0.9;
+export const MODEL_FS_MID = 0.1;
 export function needsJudgmentHybrid(review, model, fast) {
-  if (!String(review.comment || '').trim()) return []; // stars only: nothing to read
+  const text = String(review.comment || '').trim();
+  if (!text) return []; // stars only: nothing to read
   const rating = review.rating == null ? null : Number(review.rating);
   const sure = topScore(model?.sentiment_scores);
+  const words = wordCount(text);
+  const mixed = CONTRAST_RE.test(text);
+  if (rating === 3 && fast.row.sentiment === 'neutral' && sure != null && sure >= MODEL_SURE_MID &&
+    fast.fsScore < MODEL_FS_MID && words <= HYBRID_MID_MAX_WORDS && !mixed) return [];
   const why = [];
   if (rating == null || rating <= 3) why.push('3★ or lower / no rating');
   if (fast.row.sentiment !== 'positive') why.push('SetFit: not positive');
   if (sure != null && sure < MODEL_SURE) why.push('SetFit not sure');
   if (fast.fsScore >= MODEL_FS_ASK) why.push('SetFit: possible food safety');
-  if (wordCount(review.comment) > HYBRID_MAX_WORDS) why.push('long review');
+  if (words > HYBRID_MAX_WORDS) why.push('long review');
+  if (mixed) why.push('mixed review (but / though / tapi …)');
+  if (COMPLAINT_RE.test(text)) why.push('complaint word');
   return why;
 }
 

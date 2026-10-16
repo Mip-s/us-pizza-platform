@@ -52,7 +52,7 @@
     // decides short, happy 4-5★ reviews it is sure about, the LLM reads everything else. "rules" = old keyword mode,
     // AI_GATE "all" = the LLM reads every review.
     "CLASSIFIER_MODE": "model",
-    "AI_GATE": "all"   // 15/10: the AI reads every review (free on Workers AI); "hybrid" = SetFit alone decides clearly-fine ones
+    "AI_GATE": "hybrid"   // 16/10: back to hybrid — SetFit alone decides clearly-fine reviews (saves ~60% of neurons); "all" = the AI reads every review
     // (optional) LLM_BATCH / LLM_CONCURRENCY — defaults 1 outlet per request, 6 at a time
   },
   "observability": { "enabled": true }

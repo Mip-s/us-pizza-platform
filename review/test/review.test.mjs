@@ -16,7 +16,7 @@ test('food-safety words -> critical alert, even with a good rating', () => {
   assert.equal(row.requires_alert, true);
   assert.deepEqual(row.flagged_items, ['ada rambut', 'rambut dalam']);
   assert.match(row.summary_reason, /food-safety words: ada rambut, rambut dalam/);
-  assert.match(row.summary_reason, /→ Outlet, CS, HOD, Menu review/);
+  assert.match(row.summary_reason, /→ Outlet, CS, HOD$/); // 16/10: food safety is never a Menu review
 });
 
 test('routing: critical -> outlet+CS+HOD, low-star with comment -> outlet+CS, negative food -> outlet', () => {

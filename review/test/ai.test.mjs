@@ -362,10 +362,31 @@ test('hybrid: SetFit alone decides short, sure, happy 4-5★ reviews; everything
   assert.deepEqual(j(4, '好吃，服务好', m('positive', 0.9)), []);
   assert.deepEqual(j(5, '', m('positive', 0.9)), []); // stars only
   assert.deepEqual(j(5, 'Chicken was raw, please check', m('positive', 0.6)), ['SetFit not sure']);
-  assert.deepEqual(j(5, 'Love it but found a hair', m('positive', 0.9, 0.4)), ['SetFit: possible food safety']);
+  assert.deepEqual(j(5, 'Love it, found a hair', m('positive', 0.9, 0.4)), ['SetFit: possible food safety']);
+  // 16/10: mixed / complaint words send a happy review to the AI (the fly scored only 0.29 food safety)
+  assert.deepEqual(j(5, 'Pizza great as always. Small fly in my drink though', m('positive', 1, 0.29)), ['mixed review (but / though / tapi …)']);
+  assert.deepEqual(j(5, 'Pizza dry and tasteless, very disappointed', m('positive', 1, 0.29)), ['complaint word']);
+  assert.deepEqual(j(5, 'Sedap tapi lambat', m('positive', 0.95)), ['mixed review (but / though / tapi …)', 'complaint word']);
+  // 16/10: very short 3★ that SetFit is sure is neutral: SetFit alone; otherwise the AI
+  assert.deepEqual(j(3, 'Biasa je', m('neutral', 0.95)), []);
+  assert.deepEqual(j(3, 'Normal', m('neutral', 0.85)), ['3★ or lower / no rating', 'SetFit: not positive']);
+  assert.deepEqual(j(3, '2/10 would not recommend', m('neutral', 1, 0)), ['3★ or lower / no rating', 'SetFit: not positive']);
+  assert.deepEqual(j(3, 'Ok but pricey', m('neutral', 0.95)), ['3★ or lower / no rating', 'SetFit: not positive', 'mixed review (but / though / tapi …)']);
   assert.deepEqual(j(4, 'Kids loved the pizza and the staff were very friendly to them. The only problem was the toilet: no soap, no tissue and a strong smell.', m('positive', 0.95)), ['long review']);
   assert.deepEqual(j(3, 'ok', m('positive', 0.9)), ['3★ or lower / no rating']);
   assert.deepEqual(j(5, 'worst pizza', m('negative', 0.9)), ['SetFit: not positive']);
   assert.equal(classifier('model').needsJudgment, needsJudgmentHybrid); // default gate
   assert.equal(classifier('model', 'all').needsJudgment, needsJudgmentModel);
+});
+
+// ---------------- Menu review (16/10) ----------------
+test('Menu review: only food/recipe complaints — never food safety, never price or billing', () => {
+  const r = (rating, comment) => ({ id: 'x', rating, comment });
+  const ai = (o) => ({ categories: [], complaint_categories: [], sentiment: 'negative', food_safety: false, spam: false, summary: 's', ...o });
+  const fast = (rev) => decide(rev, { categories: [], sentiment: 'negative' });
+  const why = (rev, o) => decideFromAi(rev, ai(o), fast(rev)).row.summary_reason;
+  assert.match(why(r(3, 'Bit salty this time'), { categories: ['FOOD_QUALITY'], complaint_categories: ['FOOD_QUALITY'] }), /Menu review/);
+  assert.doesNotMatch(why(r(1, 'Ada lipas dalam kotak'), { categories: ['FOOD_QUALITY'], complaint_categories: ['FOOD_QUALITY'], food_safety: true, food_safety_evidence: 'lipas' }), /Menu review/);
+  assert.doesNotMatch(why(r(1, 'Charged twice'), { categories: ['PRICE', 'SERVICE'], complaint_categories: ['PRICE'] }), /Menu review/);
+  assert.doesNotMatch(why(r(2, 'Box crushed, pizza ruined'), { categories: ['DELIVERY'], complaint_categories: ['DELIVERY'] }), /Menu review/);
 });
