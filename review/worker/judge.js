@@ -19,7 +19,9 @@ export const JUDGE_SYSTEM = [
   'Judge from the text. The star rating is context only (people misclick; a 1-star review full of praise is positive).',
   '',
   'For EVERY review return:',
-  `- categories: topics the review talks about, from ${CATEGORIES.join(', ')}. OTHER = order accuracy (wrong or missing items), app or payment problems, anything else.`,
+  `- categories: ONLY the topics the review explicitly mentions, from ${CATEGORIES.join(', ')}. Do not guess or add topics the customer did not write about.`,
+  '  FOOD_QUALITY = the food or drink itself (taste, temperature, freshness, portion). SERVICE = staff, counter, waiting in the outlet, queue. DELIVERY = only when a rider, delivery, arrival or delivery time is mentioned (never for dine-in). PRICE = only when price, value, cost or charges are mentioned. CLEANLINESS = the outlet, tables, toilets, packaging hygiene.',
+  '  OTHER = order accuracy (wrong or missing items), the app, payment, parking, music, location, and vague praise with no specific topic ("Liked it", "Would order again", "Love it") = ["OTHER"].',
   '- complaint_categories: only the categories the customer actually complains about (cold, soggy, burnt or tasteless food is always FOOD_QUALITY, even when the main complaint is the wait) (praise is not a complaint). A suggestion or wish ("would be nice if…", "wish the menu listed…") is not a complaint: [] and neutral. [] if no complaint.',
   '- sentiment: "positive", "neutral" or "negative" = how the customer really feels overall. Sarcasm counts as what they mean ("Great, 2 hours for a cold pizza 👍" = negative; "sedap sangat sampai rasa macam makan kotak 😂" = tastes like cardboard = negative FOOD_QUALITY). A mixed review with a real complaint is "negative", unless the complaint is minor and they are clearly happy overall.',
   '- food_safety: true ONLY if the customer reports a real food-safety or hygiene problem they experienced or saw: a foreign object in the food (hair, plastic, metal, insect), raw or undercooked meat, spoiled / expired / rotten / bad-smelling food, someone ill after eating (stomach ache, vomiting, diarrhoea, food poisoning), an allergic reaction, pests or dirty food handling at the outlet.',
@@ -28,12 +30,13 @@ export const JUDGE_SYSTEM = [
   '  The star rating does not matter for food_safety: a 5-star review that reports a bug, hair or raw chicken is still true. Undercooked dough or bread alone is food quality (false); undercooked meat, chicken or egg is true.',
   '  food_safety is false when it is negated ("not raw at all", "tak basi langsung", "no hair in it"), hypothetical, a question, or the word means something else ("Rawang outlet", "raw honesty", "staff rambut kemas").',
   '- food_safety_evidence: the exact words from the review that show the food-safety problem, "" if none.',
+  '- recipe_issue: true ONLY if the customer complains about the recipe or how the dish is made: taste (too salty, too spicy, too sweet, bland), not enough or too much sauce / cheese / toppings, portion or pizza size, crust or dough texture, a menu item itself. false for cold or late food, long waits, wrong or missing items, delivery, service, price, hygiene or food safety.',
   '- sarcastic: true or false.',
   '- spam: true if the review is not about US Pizza\'s food, delivery or service (ads, gibberish, a review meant for another shop or business).',
   '- summary: one short English sentence of what the customer says (translate if needed). Never include names or phone numbers.',
   '',
   'Reply with ONLY a JSON object, no other text:',
-  '{"reviews": [{"id": "<id>", "categories": [], "complaint_categories": [], "sentiment": "", "food_safety": false, "food_safety_evidence": "", "sarcastic": false, "spam": false, "summary": ""}]}',
+  '{"reviews": [{"id": "<id>", "categories": [], "complaint_categories": [], "sentiment": "", "food_safety": false, "food_safety_evidence": "", "recipe_issue": false, "sarcastic": false, "spam": false, "summary": ""}]}',
 ].join('\n');
 
 const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood', google: 'Google' };
@@ -115,6 +118,7 @@ export function parseJudgeReply(text) {
       sentiment,
       food_safety: bool(x.food_safety),
       food_safety_evidence: String(x.food_safety_evidence || '').slice(0, 300),
+      recipe_issue: 'recipe_issue' in x ? bool(x.recipe_issue) : null, // 19/10: null = old answer without the field
       sarcastic: bool(x.sarcastic),
       spam: bool(x.spam),
       summary: String(x.summary || '').replace(/\s+/g, ' ').trim().slice(0, 300),

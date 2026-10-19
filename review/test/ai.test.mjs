@@ -376,6 +376,12 @@ test('hybrid: SetFit alone decides short, sure, happy 4-5★ reviews; everything
   assert.deepEqual(j(4, 'Kids loved the pizza and the staff were very friendly to them. The only problem was the toilet: no soap, no tissue and a strong smell.', m('positive', 0.95)), ['long review']);
   assert.deepEqual(j(3, 'ok', m('positive', 0.9)), ['3★ or lower / no rating']);
   assert.deepEqual(j(5, 'worst pizza', m('negative', 0.9)), ['SetFit: not positive']);
+  // 19/10: short neutral 4-5★ that SetFit is sure about: SetFit alone; unsure / complaint / mixed: the AI
+  assert.deepEqual(j(4, 'Would order again', m('neutral', 0.9)), []);
+  assert.deepEqual(j(5, 'Love the pepperoni', m('neutral', 0.85)), []);
+  assert.deepEqual(j(4, 'Liked it', m('neutral', 0.6)), ['SetFit: not positive', 'SetFit not sure']);
+  assert.deepEqual(j(4, 'Ok but pizza cold', m('neutral', 0.95)), ['SetFit: not positive', 'mixed review (but / though / tapi …)', 'complaint word']);
+  assert.deepEqual(j(4, 'Liked it, found a hair', m('neutral', 0.95, 0.6)), ['SetFit: not positive', 'SetFit: possible food safety']);
   assert.equal(classifier('model').needsJudgment, needsJudgmentHybrid); // default gate
   assert.equal(classifier('model', 'all').needsJudgment, needsJudgmentModel);
 });
@@ -387,6 +393,9 @@ test('Menu review: only food/recipe complaints — never food safety, never pric
   const fast = (rev) => decide(rev, { categories: [], sentiment: 'negative' });
   const why = (rev, o) => decideFromAi(rev, ai(o), fast(rev)).row.summary_reason;
   assert.match(why(r(3, 'Bit salty this time'), { categories: ['FOOD_QUALITY'], complaint_categories: ['FOOD_QUALITY'] }), /Menu review/);
+  // 19/10: recipe_issue decides when the AI gives it
+  assert.match(why(r(3, 'Bit salty this time'), { categories: ['FOOD_QUALITY'], complaint_categories: ['FOOD_QUALITY'], recipe_issue: true }), /Menu review/);
+  assert.doesNotMatch(why(r(1, 'Waited 2 hours, pizza cold'), { categories: ['DELIVERY', 'FOOD_QUALITY'], complaint_categories: ['DELIVERY', 'FOOD_QUALITY'], recipe_issue: false }), /Menu review/);
   assert.doesNotMatch(why(r(1, 'Ada lipas dalam kotak'), { categories: ['FOOD_QUALITY'], complaint_categories: ['FOOD_QUALITY'], food_safety: true, food_safety_evidence: 'lipas' }), /Menu review/);
   assert.doesNotMatch(why(r(1, 'Charged twice'), { categories: ['PRICE', 'SERVICE'], complaint_categories: ['PRICE'] }), /Menu review/);
   assert.doesNotMatch(why(r(2, 'Box crushed, pizza ruined'), { categories: ['DELIVERY'], complaint_categories: ['DELIVERY'] }), /Menu review/);

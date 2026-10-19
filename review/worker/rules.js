@@ -242,8 +242,10 @@ export function decideFromAi(review, ai, fast, opts = {}) {
   if (possibleFs && severity && !route.includes('cs')) route.push('cs');
   // 16/10: Menu review = complaints about the food itself (recipe: too salty, too spicy, crust too hard) — not food
   // safety (2/10: hair / bugs / spoiled go to HOD, not the menu team) and not price or billing ("Charged twice").
+  // 19/10: ...and only when the AI says it's about the recipe (recipe_issue) — "Waited 2 hours, pizza cold" is not a menu
+  // problem. Older answers without the field keep the previous rule.
   const menu = Boolean(severity) && !QUIET.has(severity) && severity !== 'fs_check' && severity !== 'critical' && !ai.food_safety &&
-    complaints.includes('FOOD_QUALITY');
+    complaints.includes('FOOD_QUALITY') && (ai.recipe_issue == null ? true : ai.recipe_issue === true);
 
   const evidence = ai.food_safety && ai.food_safety_evidence ? [ai.food_safety_evidence] : [];
   const safety = ai.food_safety ? (fast.safetyFound?.length ? fast.safetyFound : evidence) : [];
@@ -436,6 +438,7 @@ export const CONTRAST_RE = /\b(but|though|tho|however|except|unfortunately|only 
 export const COMPLAINT_RE = /disappoint|tasteless|\bbland|\bdry\b|\bcold\b|\blate\b|\bslow|dirty|wrong|missing|kecewa|teruk|lambat|sejuk|salah|tak sedap|失望|难吃/i;
 // 16/10: very short 3★ reviews ("ok", "Biasa je", "Normal", "Ok la") — SetFit alone when it is sure they're neutral
 export const HYBRID_MID_MAX_WORDS = 3;
+export const HYBRID_NEUTRAL_MAX_WORDS = 8; // 19/10: short neutral 4-5★ reviews SetFit is sure about skip the AI
 export const MODEL_SURE_MID = 0.9;
 export const MODEL_FS_MID = 0.1;
 export function needsJudgmentHybrid(review, model, fast) {
@@ -447,6 +450,10 @@ export function needsJudgmentHybrid(review, model, fast) {
   const mixed = CONTRAST_RE.test(text);
   if (rating === 3 && fast.row.sentiment === 'neutral' && sure != null && sure >= MODEL_SURE_MID &&
     fast.fsScore < MODEL_FS_MID && words <= HYBRID_MID_MAX_WORDS && !mixed) return [];
+  // 19/10: short 4-5★ reviews SetFit is sure are neutral ("Liked it", "Would order again", "Love the pepperoni"):
+  // SetFit alone, like the sure positive ones — no contrast or complaint words, no food-safety signal.
+  if (rating != null && rating >= 4 && fast.row.sentiment === 'neutral' && sure != null && sure >= MODEL_SURE &&
+    fast.fsScore < MODEL_FS_ASK && words <= HYBRID_NEUTRAL_MAX_WORDS && !mixed && !COMPLAINT_RE.test(text)) return [];
   const why = [];
   if (rating == null || rating <= 3) why.push('3★ or lower / no rating');
   if (fast.row.sentiment !== 'positive') why.push('SetFit: not positive');
