@@ -198,9 +198,10 @@ export async function complaintSignals(env, outletIds, now) {
     for (const id of outletIds) {
       const o = by[id];
       const open = o ? o.critical + o.high + o.warning : 0;
-      if (o?.critical) out[id] = { status: 'red', text: `Food-safety complaint · ${open} open`, since: o.oldest, open };
-      else if (o?.high) out[id] = { status: 'red', text: `Low-rating review · ${open} open`, since: o.oldest, open };
-      else if (open) out[id] = { status: 'amber', text: `Complaint · ${open} open`, since: o.oldest, open };
+      const urgent = o ? o.critical + o.high : 0; // 21/10: alerts (food-safety or low-rating), for the hub card count
+      if (o?.critical) out[id] = { status: 'red', text: `Food-safety complaint · ${open} open`, since: o.oldest, open, urgent };
+      else if (o?.high) out[id] = { status: 'red', text: `Low-rating review · ${open} open`, since: o.oldest, open, urgent };
+      else if (open) out[id] = { status: 'amber', text: `Complaint · ${open} open`, since: o.oldest, open, urgent };
       else if (o?.negative >= SPIKE_NEGATIVE) out[id] = { status: 'amber', text: `${o.negative} negative reviews in 7 days` };
       else if (seen.has(id) || o) out[id] = { status: 'green', text: 'No open complaints' };
       else out[id] = { status: 'grey', text: 'No reviews yet' };

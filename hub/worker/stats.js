@@ -70,7 +70,8 @@ export async function handleStats(request, env) {
       const c = complaints[id];
       if (!c?.open) continue;
       open += c.open;
-      if (c.status === 'red') urgent += 1;
+      // 21/10: count the urgent ALERTS (was: outlets shown red, so "5 open · 1 urgent" with 3 urgent alerts)
+      urgent += c.urgent || 0;
     }
     out.review = { open, urgent };
   }
