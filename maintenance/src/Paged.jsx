@@ -4,7 +4,8 @@
 //     {(shown) => <table>…{shown.map(…)}…</table>}
 //   </PagedSection>
 // Optional: actions (header controls), top (filters / messages above the list), anchor (section id; a link to
-// #anchor opens it even if collapsed), loading (shows Loading… instead of the empty text).
+// #anchor opens it even if collapsed), loading (shows Loading… instead of the empty text),
+// showCount (default true: the red count bubble — turn off for lists where the number isn't "things to act on").
 import { useEffect, useState } from 'react';
 import { t } from './i18n.js';
 
@@ -12,7 +13,7 @@ const KEY = (id) => `section.${id}.open`;
 const SIZE_KEY = (id) => `section.${id}.perPage`;
 export const PAGE_SIZES = [10, 25, 50, 100, 0]; // 0 = all on one page
 
-export function PagedSection({ id, title, items, note, actions = null, top = null, anchor, loading = false, pageSize = 10, defaultOpen = true, className = '', empty = null, children }) {
+export function PagedSection({ id, title, items, note, actions = null, top = null, anchor, loading = false, showCount = true, pageSize = 10, defaultOpen = true, className = '', empty = null, children }) {
   const [open, setOpen] = useState(() => {
     if (anchor && typeof window !== 'undefined' && window.location.hash === `#${anchor}`) return true;
     try {
@@ -55,7 +56,7 @@ export function PagedSection({ id, title, items, note, actions = null, top = nul
           <button type="button" className="paged-toggle" aria-expanded={open} aria-controls={`paged-${id}`} onClick={toggle}>
             <span className="paged-chevron" aria-hidden="true">{open ? '▾' : '▸'}</span>
             {title}
-            {items.length > 0 && <span className="paged-count">{items.length}</span>}
+            {showCount && items.length > 0 && <span className="paged-count">{items.length}</span>}
           </button>
         </h2>
         {open && note && <span className="muted small">{note}</span>}
