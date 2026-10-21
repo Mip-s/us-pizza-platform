@@ -7,6 +7,7 @@
 //   /review, /review/* -> Review Watcher Worker (service binding REVIEW)
 //   /maintenance, /maintenance/* -> Maintenance Tracker Worker (service binding MAINTENANCE)
 //   /grn, /grn/* -> GRN & Stock Chaser Worker (service binding GRN)
+//   /exception, /exception/* -> Exception Agent Worker (service binding EXCEPTION)
 //   everything else -> the React app (./dist)
 
 import { handleHod } from './hod.js';
@@ -25,6 +26,7 @@ export default {
     if (pathname === '/review' || pathname.startsWith('/review/')) return env.REVIEW.fetch(request);
     if (pathname === '/maintenance' || pathname.startsWith('/maintenance/')) return env.MAINTENANCE.fetch(request);
     if (pathname === '/grn' || pathname.startsWith('/grn/')) return env.GRN.fetch(request);
+    if (pathname === '/exception' || pathname.startsWith('/exception/')) return env.EXCEPTION.fetch(request);
 
     try {
       if (pathname === '/api/health') return json({ ok: true });

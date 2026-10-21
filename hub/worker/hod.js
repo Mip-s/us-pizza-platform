@@ -13,6 +13,7 @@
 //   (Z report dropped 6/10 — not needed)
 //   stock      — GRN repeat offenders (Codemax deliveries vs GRNs)  (live, GRN & Stock Chaser)
 //   complaints — open review alerts + negative-review spike         (live, Review Watcher)
+//   sales      — daily sales far below expected                       (Exception Agent, after each daily upload)
 //
 // Health: red = needs attention, amber = warning, green = fine, grey = no data.
 
@@ -239,6 +240,48 @@ export async function stockSignals(env, auth) {
   }
 }
 
+// Sales signal per outlet, from the Exception Agent (schema exception_agent; service key, only these outlets).
+//   red   = an open exception in the last 7 days: no sales in the report, or below 30% of expected
+//   amber = an open exception in the last 7 days (below half of expected)
+//   green = sales uploaded in the last 7 days, nothing open · grey = no sales data for this outlet yet
+// Text: the worst open one ("Sales 36% of normal (20/10)" / "No sales in the report (20/10)"), translated in HodPanel.
+export async function salesSignals(env, outletIds, now) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY || !outletIds.length) return null;
+  const get = (path) =>
+    fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
+      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Accept-Profile': 'exception_agent' },
+    });
+  const since = new Date(now + TZ_OFFSET_MIN * MIN - 7 * 24 * 60 * MIN).toISOString().slice(0, 10);
+  const ids = `in.(${outletIds.join(',')})`;
+  try {
+    const [eRes, sRes] = await Promise.all([
+      get(`exceptions?select=outlet_id,business_date,kind,pct_of_expected&status=neq.resolved&business_date=gte.${since}&outlet_id=${ids}&order=pct_of_expected.asc`),
+      get(`daily_sales?select=outlet_id&business_date=gte.${since}&outlet_id=${ids}&limit=5000`),
+    ]);
+    if (!eRes.ok || !sRes.ok) return null; // schema not exposed yet / not deployed: "Not connected yet"
+    const [open, recent] = await Promise.all([eRes.json(), sRes.json()]);
+    const seen = new Set(recent.map((r) => r.outlet_id));
+    const by = {};
+    for (const e of open) (by[e.outlet_id] ||= []).push(e);
+    const dm = (d) => `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`;
+    const out = {};
+    for (const id of outletIds) {
+      const list = by[id];
+      if (list?.length) {
+        const worst = list.find((e) => e.kind === 'no_sales') || list[0];
+        const text = worst.kind === 'no_sales' ? `No sales in the report (${dm(worst.business_date)})` : `Sales ${worst.pct_of_expected}% of normal (${dm(worst.business_date)})`;
+        const red = list.some((e) => e.kind === 'no_sales' || e.pct_of_expected < 30);
+        out[id] = { status: red ? 'red' : 'amber', text, open: list.length };
+      } else {
+        out[id] = seen.has(id) ? { status: 'green', text: 'Sales normal', open: 0 } : { status: 'grey', text: 'No sales data yet', open: 0 };
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleHod(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'not signed in' }, 401);
@@ -258,11 +301,12 @@ export async function handleHod(request, env) {
   const outlets = await outletsRes.json();
 
   const now = Date.now();
-  const [{ stationsBy, hoursBy }, stock, complaints, faults] = await Promise.all([
+  const [{ stationsBy, hoursBy }, stock, complaints, faults, sales] = await Promise.all([
     loadStations(env),
     stockSignals(env, auth),
     complaintSignals(env, outlets.map((o) => o.outlet_id), now),
     loadOpenFaults(env, auth).then((list) => faultSignals(list, now)),
+    salesSignals(env, outlets.map((o) => o.outlet_id), now),
   ]);
   const rows = outlets.map((o) => {
     const signals = {
@@ -270,6 +314,7 @@ export async function handleHod(request, env) {
       faults: faults ? faults(o.outlet_id) : NOT_CONNECTED,
       stock: stock ? stock[o.outlet_id] || { status: 'grey', text: 'No Codemax data yet' } : NOT_CONNECTED,
       complaints: complaints ? complaints[o.outlet_id] : NOT_CONNECTED,
+      sales: sales ? sales[o.outlet_id] : NOT_CONNECTED,
     };
     const health = Object.values(signals).reduce((w, s) => (RANK[s.status] > RANK[w] ? s.status : w), 'grey');
     const reasons = Object.values(signals).filter((s) => s.status === 'red' || s.status === 'amber').map((s) => s.text);

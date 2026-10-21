@@ -4,8 +4,8 @@ import { supabase } from './supabase.js';
 // Notification centre (15/10): every alert pushed to this person by any module (public.notifications, own rows only —
 // row-level security). Written by the module Workers; the GRN Chaser's come from a trigger on its chase_log.
 
-export const MODULE_KEYS = ['uptime', 'review', 'maintenance', 'grn'];
-export const MODULE_LABEL = { uptime: 'Uptime', review: 'Reviews', maintenance: 'Maintenance', grn: 'GRN' };
+export const MODULE_KEYS = ['uptime', 'review', 'maintenance', 'grn', 'exception'];
+export const MODULE_LABEL = { uptime: 'Uptime', review: 'Reviews', maintenance: 'Maintenance', grn: 'GRN', exception: 'Exceptions' };
 
 // Types per module (category column). Unknown ones are shown as they are.
 export const TYPES = {
@@ -16,6 +16,7 @@ export const TYPES = {
     on_hold: 'On hold too long', queue_waiting: 'Waiting in queue', stale_urgent: 'Open for days', confirm_fix: 'Confirm the fix',
   },
   grn: { chase: 'GRN reminder', escalation: 'Repeat miss', summary: 'Area summary', upload_reminder: 'Upload reminder' },
+  exception: { sales_drop: 'Sales below normal' },
 };
 // red = needs someone now, amber = follow up, green = good news, blue = information
 export const TONE = {
@@ -25,6 +26,7 @@ export const TONE = {
   'maintenance:back_working': 'green', 'maintenance:on_hold': 'amber', 'maintenance:queue_waiting': 'amber',
   'maintenance:stale_urgent': 'red', 'maintenance:confirm_fix': 'blue',
   'grn:chase': 'amber', 'grn:escalation': 'red', 'grn:summary': 'blue', 'grn:upload_reminder': 'blue',
+  'exception:sales_drop': 'red',
 };
 
 export const PAGE = 50;

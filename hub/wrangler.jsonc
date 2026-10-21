@@ -9,15 +9,16 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/uptime", "/uptime/*", "/review", "/review/*", "/maintenance", "/maintenance/*", "/grn", "/grn/*"]
+    "run_worker_first": ["/api/*", "/uptime", "/uptime/*", "/review", "/review/*", "/maintenance", "/maintenance/*", "/grn", "/grn/*", "/exception", "/exception/*"]
   },
   // Mounted dashboards (each its own Worker + repo), forwarded internally:
-  //   /uptime/* -> POS Uptime Monitor, /review/* -> Review Watcher, /maintenance/* -> Maintenance Tracker, /grn/* -> GRN & Stock Chaser
+  //   /uptime/* -> POS Uptime Monitor, /review/* -> Review Watcher, /maintenance/* -> Maintenance Tracker, /grn/* -> GRN & Stock Chaser, /exception/* -> Exception Agent
   "services": [
     { "binding": "UPTIME", "service": "uptime-us-pizza-dashboard" },
     { "binding": "REVIEW", "service": "review-watcher" },
     { "binding": "MAINTENANCE", "service": "maintenance-tracker" },
-    { "binding": "GRN", "service": "grn-chaser" }
+    { "binding": "GRN", "service": "grn-chaser" },
+    { "binding": "EXCEPTION", "service": "us-pizza-exception" }
   ],
   // Read-only use of the uptime monitor's live state (same database as uptime-us-pizza-dashboard)
   "d1_databases": [

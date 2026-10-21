@@ -31,14 +31,16 @@
       icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>' },
     { key: 'grn', href: '/grn', roles: OPS_STAFF,
       icon: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>' },
+    { key: 'exception', href: '/exception', roles: OPS_STAFF,
+      icon: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>' },
     { key: 'notifications', href: '/notifications', roles: null,
       icon: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>' },
   ];
   var LABELS = {
-    en: { home: 'Home', uptime: 'Uptime', review: 'Reviews', maintenance: 'Maintenance', grn: 'GRN', notifications: 'Alerts', unread: 'unread', nav: 'Dashboards' },
-    ms: { home: 'Utama', uptime: 'Uptime', review: 'Ulasan', maintenance: 'Selenggara', grn: 'GRN', notifications: 'Makluman', unread: 'belum dibaca', nav: 'Papan pemuka' },
-    zh: { home: '主页', uptime: '在线监控', review: '评价', maintenance: '维修', grn: 'GRN', notifications: '通知', unread: '未读', nav: '看板' },
-    my: { home: 'ပင်မ', uptime: 'Uptime', review: 'သုံးသပ်ချက်', maintenance: 'ပြုပြင်ရေး', grn: 'GRN', notifications: 'အသိပေး', unread: 'မဖတ်ရသေး', nav: 'Dashboard များ' },
+    en: { home: 'Home', uptime: 'Uptime', review: 'Reviews', maintenance: 'Maintenance', grn: 'GRN', exception: 'Sales', notifications: 'Alerts', unread: 'unread', nav: 'Dashboards' },
+    ms: { home: 'Utama', uptime: 'Uptime', review: 'Ulasan', maintenance: 'Selenggara', grn: 'GRN', exception: 'Jualan', notifications: 'Makluman', unread: 'belum dibaca', nav: 'Papan pemuka' },
+    zh: { home: '主页', uptime: '在线监控', review: '评价', maintenance: '维修', grn: 'GRN', exception: '销售', notifications: '通知', unread: '未读', nav: '看板' },
+    my: { home: 'ပင်မ', uptime: 'Uptime', review: 'သုံးသပ်ချက်', maintenance: 'ပြုပြင်ရေး', grn: 'GRN', exception: 'ရောင်းအား', notifications: 'အသိပေး', unread: 'မဖတ်ရသေး', nav: 'Dashboard များ' },
   };
 
   var CSS =

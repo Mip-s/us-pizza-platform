@@ -1,6 +1,20 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  "Flags outlets whose daily sales fall far below what an AI model expected; area managers and HOD are alerted.": "Menanda outlet yang jualan hariannya jauh di bawah jangkaan model AI; pengurus kawasan dan HOD dimaklumkan.",
+  "Exceptions": "Pengecualian",
+  "Sales below normal": "Jualan di bawah biasa",
+  "Sales": "Jualan",
+  "Open in Exception Agent": "Buka dalam Ejen Pengecualian",
+  "Live: devices, faults, GRN, complaints, sales.": "Langsung: peranti, kerosakan, GRN, aduan, jualan.",
+  "Sales {pct}% of normal ({day})": "Jualan {pct}% daripada biasa ({day})",
+  "No sales in the report ({day})": "Tiada jualan dalam laporan ({day})",
+  "Sales normal": "Jualan biasa",
+  "No sales data yet": "Belum ada data jualan",
+  "1 outlet with sales far below normal": "1 outlet dengan jualan jauh di bawah biasa",
+  "{n} outlets with sales far below normal": "{n} outlet dengan jualan jauh di bawah biasa",
+  "Sales normal at every outlet": "Jualan biasa di setiap outlet",
+  "No sales uploaded yet": "Belum ada jualan dimuat naik",
   // Notification centre (15/10)
   "← Back": "← Kembali",
   "Notifications": "Notifikasi",
@@ -273,6 +287,20 @@ const ms = {
 };
 
 const zh = {
+  "Flags outlets whose daily sales fall far below what an AI model expected; area managers and HOD are alerted.": "标记每日销售远低于 AI 模型预测的分店；区域经理和 HOD 会收到提醒。",
+  "Exceptions": "异常",
+  "Sales below normal": "销售低于正常",
+  "Sales": "销售",
+  "Open in Exception Agent": "在异常监察中打开",
+  "Live: devices, faults, GRN, complaints, sales.": "已接入：设备、故障、GRN、投诉、销售。",
+  "Sales {pct}% of normal ({day})": "销售为正常的 {pct}%（{day}）",
+  "No sales in the report ({day})": "报表中没有销售（{day}）",
+  "Sales normal": "销售正常",
+  "No sales data yet": "尚无销售数据",
+  "1 outlet with sales far below normal": "1 家分店销售远低于正常",
+  "{n} outlets with sales far below normal": "{n} 家分店销售远低于正常",
+  "Sales normal at every outlet": "所有分店销售正常",
+  "No sales uploaded yet": "尚未上传销售",
   // Notification centre (15/10)
   "← Back": "← 返回",
   "Notifications": "通知",
@@ -540,6 +568,20 @@ const zh = {
 };
 
 const my = {
+  "Flags outlets whose daily sales fall far below what an AI model expected; area managers and HOD are alerted.": "နေ့စဉ်ရောင်းအားသည် AI မော်ဒယ် မျှော်မှန်းထားသည်ထက် အလွန်နည်းသော ဆိုင်ခွဲများကို အမှတ်အသားပြုပြီး ဒေသမန်နေဂျာနှင့် HOD ကို အသိပေးသည်။",
+  "Exceptions": "ခြွင်းချက်များ",
+  "Sales below normal": "ရောင်းအား ပုံမှန်အောက်",
+  "Sales": "ရောင်းအား",
+  "Open in Exception Agent": "ခြွင်းချက် စောင့်ကြည့်ရေး တွင် ဖွင့်ပါ",
+  "Live: devices, faults, GRN, complaints, sales.": "တိုက်ရိုက်: စက်ပစ္စည်း၊ ချို့ယွင်းချက်၊ GRN၊ တိုင်ကြားချက်၊ ရောင်းအား။",
+  "Sales {pct}% of normal ({day})": "ရောင်းအား ပုံမှန်၏ {pct}% ({day})",
+  "No sales in the report ({day})": "အစီရင်ခံစာတွင် ရောင်းအား မရှိ ({day})",
+  "Sales normal": "ရောင်းအား ပုံမှန်",
+  "No sales data yet": "ရောင်းအားဒေတာ မရှိသေးပါ",
+  "1 outlet with sales far below normal": "ရောင်းအား ပုံမှန်ထက် အလွန်နည်းသော ဆိုင်ခွဲ ၁ ခု",
+  "{n} outlets with sales far below normal": "ရောင်းအား ပုံမှန်ထက် အလွန်နည်းသော ဆိုင်ခွဲ {n} ခု",
+  "Sales normal at every outlet": "ဆိုင်ခွဲတိုင်းတွင် ရောင်းအား ပုံမှန်",
+  "No sales uploaded yet": "ရောင်းအား မတင်ရသေးပါ",
   // Notification centre (15/10)
   "← Back": "← နောက်သို့",
   "Notifications": "အသိပေးချက်များ",

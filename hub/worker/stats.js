@@ -8,8 +8,9 @@
 //   maintenance { open, urgent, overdue, toConfirm, mine }   open faults (not fixed) / urgent / past fix-by /
 //                                                            fixed, waiting for the outlet to confirm / technician: their jobs
 //   grn         { missing, offenders }         POs without a GRN now / repeat-offender outlets
+//   exception   { open, outlets, data }        open sales exceptions (7 days) / outlets with one / outlets with sales data
 // A module the role can't open (or whose data can't be read) is left out; the card then shows no line.
-import { deviceSignal, loadStations, complaintSignals, stockSignals, loadOpenFaults } from './hod.js';
+import { deviceSignal, loadStations, complaintSignals, stockSignals, loadOpenFaults, salesSignals } from './hod.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -21,6 +22,7 @@ const CAN = {
   review: [...OPS_STAFF, 'customer_service'],
   maintenance: [...OPS_STAFF, 'technician', 'central_kitchen'],
   grn: OPS_STAFF,
+  exception: OPS_STAFF,
 };
 
 const settle = (p) => p.then((v) => v, () => null);
@@ -45,11 +47,12 @@ export async function handleStats(request, env) {
   const can = (k) => CAN[k].includes(role);
   const now = Date.now();
 
-  const [stations, complaints, stock, faults] = await Promise.all([
+  const [stations, complaints, stock, faults, sales] = await Promise.all([
     can('uptime') && ids.length ? settle(loadStations(env)) : null,
     can('review') && ids.length ? settle(complaintSignals(env, ids, now)) : null,
     can('grn') ? settle(stockSignals(env, auth)) : null,
     can('maintenance') ? loadOpenFaults(env, auth) : null,
+    can('exception') && ids.length ? settle(salesSignals(env, ids, now)) : null,
   ]);
 
   const out = { generated_at: now };
@@ -100,6 +103,21 @@ export async function handleStats(request, env) {
       if (s.status === 'red') offenders += 1;
     }
     out.grn = { missing, offenders };
+  }
+  if (sales) {
+    let open = 0;
+    let outlets = 0;
+    let data = 0;
+    for (const id of ids) {
+      const s = sales[id];
+      if (!s) continue;
+      if (s.status !== 'grey') data += 1;
+      if (s.open) {
+        open += s.open;
+        outlets += 1;
+      }
+    }
+    out.exception = { open, outlets, data };
   }
   return json(out);
 }

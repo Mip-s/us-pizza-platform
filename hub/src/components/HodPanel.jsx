@@ -28,6 +28,10 @@ export function signalText(text) {
       if (m) return t(`Urgent fault ${m[1]} ({n})`, { n: m[2] });
       m = part.match(/^Fault waiting (\d+)\+ days \((\d+)\)$/);
       if (m) return t('Fault waiting {d}+ days ({n})', { d: m[1], n: m[2] });
+      m = part.match(/^Sales (\d+)% of normal \((\d+\/\d+)\)$/);
+      if (m) return t('Sales {pct}% of normal ({day})', { pct: m[1], day: m[2] });
+      m = part.match(/^No sales in the report \((\d+\/\d+)\)$/);
+      if (m) return t('No sales in the report ({day})', { day: m[1] });
       m = part.match(/^(\d+) faults open$/);
       if (m) return t('{n} faults open', { n: m[1] });
       m = part.match(/^(.+) down$/);
@@ -59,6 +63,7 @@ const SIGNAL_LINK = {
   devices: (o) => `/uptime?q=${encodeURIComponent(o.code)}`,
   faults: (o) => `/maintenance?q=${encodeURIComponent(o.code)}`,
   stock: (o) => `/grn?q=${encodeURIComponent(o.code)}`,
+  sales: (o) => `/exception?q=${encodeURIComponent(o.code)}`,
   // Open complaint -> outlet's alerts (Needs action). Negative-review spike, nothing open -> its Weekly trends row.
   complaints: (o) =>
     `/review?outlet=${encodeURIComponent(o.outlet_id)}&q=${encodeURIComponent(o.code)}` +
@@ -69,6 +74,7 @@ const OPEN_IN = {
   faults: 'Open in Maintenance Tracker',
   stock: 'Open in GRN & Stock Chaser',
   complaints: 'Open in Review Watcher',
+  sales: 'Open in Exception Agent',
 };
 const linkFor = (key, o) => SIGNAL_LINK[key]?.(o) || null;
 
@@ -77,6 +83,7 @@ const SIGNALS = [
   { key: 'faults', label: 'Faults' }, // Maintenance Tracker (9/10); Z report dropped 6/10
   { key: 'stock', label: 'GRN' },
   { key: 'complaints', label: 'Complaints' },
+  { key: 'sales', label: 'Sales' },
 ];
 
 // Region order: largest first, then the rest alphabetically
@@ -234,7 +241,7 @@ export default function HodPanel({ scoped = false }) {
           <p className="section-sub">
             {data ? t('Updated {time} · refreshes every minute', { time: clock(data.generated_at) }) : t('Loading…')}
             {' · '}
-            {t('Live: devices, faults, GRN, complaints.')}
+            {t('Live: devices, faults, GRN, complaints, sales.')}
           </p>
         </div>
         <button type="button" className="ghost-button" onClick={load} disabled={loading}>

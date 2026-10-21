@@ -48,5 +48,11 @@ export function cardStat(key, stats, role) {
     if (s.missing) return { level: 'amber', text: missing };
     return { level: 'green', text: t('Every PO has a GRN') };
   }
+
+  if (key === 'exception') {
+    if (s.outlets) return { level: 'red', text: plural(s.outlets, '1 outlet with sales far below normal', '{n} outlets with sales far below normal') };
+    if (s.data) return { level: 'green', text: t('Sales normal at every outlet') };
+    return { level: 'grey', text: t('No sales uploaded yet') };
+  }
   return null;
 }

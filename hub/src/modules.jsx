@@ -56,9 +56,8 @@ export const MODULES = [
   {
     key: 'exception',
     name: 'Exception Agent',
-    desc: 'Flags unusual activity for review: voids, refunds, discounts, cash variances and other exceptions.',
-    url: null,
-    hidden: true, // not built yet (9/10): hidden instead of a "Coming soon" card
+    desc: 'Flags outlets whose daily sales fall far below what an AI model expected; area managers and HOD are alerted.',
+    url: '/exception', // served inside the hub (forwarded to the us-pizza-exception Worker)
     allowedRoles: OPS_STAFF,
     icon: (
       <Icon>
