@@ -50,8 +50,8 @@ export function cardStat(key, stats, role) {
   }
 
   if (key === 'exception') {
-    if (s.outlets) return { level: 'red', text: plural(s.outlets, '1 outlet with sales far below normal', '{n} outlets with sales far below normal') };
-    if (s.data) return { level: 'green', text: t('Sales normal at every outlet') };
+    if (s.outlets) return { level: 'red', text: plural(s.outlets, '1 outlet with open exceptions', '{n} outlets with open exceptions') };
+    if (s.data) return { level: 'green', text: t('No exceptions at any outlet') };
     return { level: 'grey', text: t('No sales uploaded yet') };
   }
   return null;

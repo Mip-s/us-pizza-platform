@@ -16,7 +16,7 @@ export const TYPES = {
     on_hold: 'On hold too long', queue_waiting: 'Waiting in queue', stale_urgent: 'Open for days', confirm_fix: 'Confirm the fix',
   },
   grn: { chase: 'GRN reminder', escalation: 'Repeat miss', summary: 'Area summary', upload_reminder: 'Upload reminder' },
-  exception: { sales_drop: 'Sales below normal' },
+  exception: { sales_drop: 'Sales below normal', daily: 'Daily exceptions' },
 };
 // red = needs someone now, amber = follow up, green = good news, blue = information
 export const TONE = {
@@ -26,7 +26,7 @@ export const TONE = {
   'maintenance:back_working': 'green', 'maintenance:on_hold': 'amber', 'maintenance:queue_waiting': 'amber',
   'maintenance:stale_urgent': 'red', 'maintenance:confirm_fix': 'blue',
   'grn:chase': 'amber', 'grn:escalation': 'red', 'grn:summary': 'blue', 'grn:upload_reminder': 'blue',
-  'exception:sales_drop': 'red',
+  'exception:sales_drop': 'red', 'exception:daily': 'red',
 };
 
 export const PAGE = 50;

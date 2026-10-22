@@ -241,10 +241,12 @@ export async function stockSignals(env, auth) {
 }
 
 // Sales signal per outlet, from the Exception Agent (schema exception_agent; service key, only these outlets).
-//   red   = an open exception in the last 7 days: no sales in the report, or below 30% of expected
-//   amber = an open exception in the last 7 days (below half of expected)
+//   red   = an open exception in the last 7 days: no sales in the report, below 30% of expected, or a discount /
+//           void spike with RM500+ at stake
+//   amber = any other open exception in the last 7 days (sales below half of expected, smaller discount / void spikes)
 //   green = sales uploaded in the last 7 days, nothing open · grey = no sales data for this outlet yet
-// Text: the worst open one ("Sales 36% of normal (20/10)" / "No sales in the report (20/10)"), translated in HodPanel.
+// Text: the worst open one ("No sales in the report (20/10)" > "Sales 36% of normal (20/10)" > "Discounts 41% of
+// sales (20/10)" / "Voids RM620 (20/10)", most RM at stake first), translated in HodPanel.
 export async function salesSignals(env, outletIds, now) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY || !outletIds.length) return null;
   const get = (path) =>
@@ -255,7 +257,7 @@ export async function salesSignals(env, outletIds, now) {
   const ids = `in.(${outletIds.join(',')})`;
   try {
     const [eRes, sRes] = await Promise.all([
-      get(`exceptions?select=outlet_id,business_date,kind,pct_of_expected&status=neq.resolved&business_date=gte.${since}&outlet_id=${ids}&order=pct_of_expected.asc`),
+      get(`exceptions?select=outlet_id,business_date,kind,pct_of_expected,value,impact&status=neq.resolved&business_date=gte.${since}&outlet_id=${ids}&order=impact.desc.nullslast`),
       get(`daily_sales?select=outlet_id&business_date=gte.${since}&outlet_id=${ids}&limit=5000`),
     ]);
     if (!eRes.ok || !sRes.ok) return null; // schema not exposed yet / not deployed: "Not connected yet"
@@ -268,9 +270,14 @@ export async function salesSignals(env, outletIds, now) {
     for (const id of outletIds) {
       const list = by[id];
       if (list?.length) {
-        const worst = list.find((e) => e.kind === 'no_sales') || list[0];
-        const text = worst.kind === 'no_sales' ? `No sales in the report (${dm(worst.business_date)})` : `Sales ${worst.pct_of_expected}% of normal (${dm(worst.business_date)})`;
-        const red = list.some((e) => e.kind === 'no_sales' || e.pct_of_expected < 30);
+        const drops = list.filter((e) => e.kind === 'sales_drop').sort((a, b) => a.pct_of_expected - b.pct_of_expected);
+        const worst = list.find((e) => e.kind === 'no_sales') || drops[0] || list[0]; // list: most RM at stake first
+        const day = dm(worst.business_date);
+        const text = worst.kind === 'no_sales' ? `No sales in the report (${day})`
+          : worst.kind === 'sales_drop' ? `Sales ${worst.pct_of_expected}% of normal (${day})`
+          : worst.kind === 'discount_spike' ? `Discounts ${Math.round(worst.value)}% of sales (${day})`
+          : `Voids RM${Math.round(worst.value)} (${day})`;
+        const red = list.some((e) => e.kind === 'no_sales' || (e.kind === 'sales_drop' && e.pct_of_expected < 30) || Number(e.impact) >= 500);
         out[id] = { status: red ? 'red' : 'amber', text, open: list.length };
       } else {
         out[id] = seen.has(id) ? { status: 'green', text: 'Sales normal', open: 0 } : { status: 'grey', text: 'No sales data yet', open: 0 };

@@ -32,6 +32,10 @@ export function signalText(text) {
       if (m) return t('Sales {pct}% of normal ({day})', { pct: m[1], day: m[2] });
       m = part.match(/^No sales in the report \((\d+\/\d+)\)$/);
       if (m) return t('No sales in the report ({day})', { day: m[1] });
+      m = part.match(/^Discounts (\d+)% of sales \((\d+\/\d+)\)$/);
+      if (m) return t('Discounts {pct}% of sales ({day})', { pct: m[1], day: m[2] });
+      m = part.match(/^Voids RM(\d+) \((\d+\/\d+)\)$/);
+      if (m) return t('Voids RM{rm} ({day})', { rm: m[1], day: m[2] });
       m = part.match(/^(\d+) faults open$/);
       if (m) return t('{n} faults open', { n: m[1] });
       m = part.match(/^(.+) down$/);

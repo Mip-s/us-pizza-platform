@@ -56,7 +56,7 @@ export const MODULES = [
   {
     key: 'exception',
     name: 'Exception Agent',
-    desc: 'Flags outlets whose daily sales fall far below what an AI model expected; area managers and HOD are alerted.',
+    desc: 'Flags outlets whose sales fall far below what an AI model expected, or whose discounts or voids jump above their usual; a ranked list goes to area managers and HOD after each upload.',
     url: '/exception', // served inside the hub (forwarded to the us-pizza-exception Worker)
     allowedRoles: OPS_STAFF,
     icon: (

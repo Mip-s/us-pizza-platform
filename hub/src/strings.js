@@ -1,6 +1,13 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  "Flags outlets whose sales fall far below what an AI model expected, or whose discounts or voids jump above their usual; a ranked list goes to area managers and HOD after each upload.": "Menanda outlet yang jualannya jauh di bawah jangkaan model AI, atau diskaun atau pembatalannya melonjak melebihi biasa; senarai mengikut kedudukan dihantar kepada pengurus kawasan dan HOD selepas setiap muat naik.",
+  "Discounts {pct}% of sales ({day})": "Diskaun {pct}% daripada jualan ({day})",
+  "Voids RM{rm} ({day})": "Pembatalan RM{rm} ({day})",
+  "Daily exceptions": "Pengecualian harian",
+  "1 outlet with open exceptions": "1 outlet dengan pengecualian terbuka",
+  "{n} outlets with open exceptions": "{n} outlet dengan pengecualian terbuka",
+  "No exceptions at any outlet": "Tiada pengecualian di mana-mana outlet",
   "Flags outlets whose daily sales fall far below what an AI model expected; area managers and HOD are alerted.": "Menanda outlet yang jualan hariannya jauh di bawah jangkaan model AI; pengurus kawasan dan HOD dimaklumkan.",
   "Exceptions": "Pengecualian",
   "Sales below normal": "Jualan di bawah biasa",
@@ -287,6 +294,13 @@ const ms = {
 };
 
 const zh = {
+  "Flags outlets whose sales fall far below what an AI model expected, or whose discounts or voids jump above their usual; a ranked list goes to area managers and HOD after each upload.": "标记销售远低于 AI 模型预期、或折扣和作废高于平时的分店；每次上传后将排序清单发送给区域经理和 HOD。",
+  "Discounts {pct}% of sales ({day})": "折扣占销售 {pct}%（{day}）",
+  "Voids RM{rm} ({day})": "作废 RM{rm}（{day}）",
+  "Daily exceptions": "每日异常",
+  "1 outlet with open exceptions": "1 家分店有未处理异常",
+  "{n} outlets with open exceptions": "{n} 家分店有未处理异常",
+  "No exceptions at any outlet": "所有分店均无异常",
   "Flags outlets whose daily sales fall far below what an AI model expected; area managers and HOD are alerted.": "标记每日销售远低于 AI 模型预测的分店；区域经理和 HOD 会收到提醒。",
   "Exceptions": "异常",
   "Sales below normal": "销售低于正常",
@@ -568,6 +582,13 @@ const zh = {
 };
 
 const my = {
+  "Flags outlets whose sales fall far below what an AI model expected, or whose discounts or voids jump above their usual; a ranked list goes to area managers and HOD after each upload.": "AI မော်ဒယ် မျှော်မှန်းထားသည်ထက် ရောင်းအား အလွန်နည်းသော သို့မဟုတ် လျှော့စျေး၊ ပယ်ဖျက်မှု ပုံမှန်ထက် တက်လာသော ဆိုင်ခွဲများကို အမှတ်အသားပြုပြီး တင်ပြီးတိုင်း အဆင့်စီစာရင်းကို ဒေသမန်နေဂျာနှင့် HOD ထံ ပို့သည်။",
+  "Discounts {pct}% of sales ({day})": "လျှော့စျေး ရောင်းအား၏ {pct}% ({day})",
+  "Voids RM{rm} ({day})": "ပယ်ဖျက်မှု RM{rm} ({day})",
+  "Daily exceptions": "နေ့စဉ် ချွင်းချက်များ",
+  "1 outlet with open exceptions": "ဖွင့်ထားသော ချွင်းချက်ရှိသည့် ဆိုင်ခွဲ ၁ ခု",
+  "{n} outlets with open exceptions": "ဖွင့်ထားသော ချွင်းချက်ရှိသည့် ဆိုင်ခွဲ {n} ခု",
+  "No exceptions at any outlet": "မည်သည့် ဆိုင်ခွဲတွင်မျှ ချွင်းချက် မရှိ",
   "Flags outlets whose daily sales fall far below what an AI model expected; area managers and HOD are alerted.": "နေ့စဉ်ရောင်းအားသည် AI မော်ဒယ် မျှော်မှန်းထားသည်ထက် အလွန်နည်းသော ဆိုင်ခွဲများကို အမှတ်အသားပြုပြီး ဒေသမန်နေဂျာနှင့် HOD ကို အသိပေးသည်။",
   "Exceptions": "ခြွင်းချက်များ",
   "Sales below normal": "ရောင်းအား ပုံမှန်အောက်",

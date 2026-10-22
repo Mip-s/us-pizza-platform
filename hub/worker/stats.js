@@ -8,7 +8,7 @@
 //   maintenance { open, urgent, overdue, toConfirm, mine }   open faults (not fixed) / urgent / past fix-by /
 //                                                            fixed, waiting for the outlet to confirm / technician: their jobs
 //   grn         { missing, offenders }         POs without a GRN now / repeat-offender outlets
-//   exception   { open, outlets, data }        open sales exceptions (7 days) / outlets with one / outlets with sales data
+//   exception   { open, outlets, data }        open exceptions (sales / discount / void, 7 days) / outlets with one / outlets with sales data
 // A module the role can't open (or whose data can't be read) is left out; the card then shows no line.
 import { deviceSignal, loadStations, complaintSignals, stockSignals, loadOpenFaults, salesSignals } from './hod.js';
 
