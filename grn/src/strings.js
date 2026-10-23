@@ -177,6 +177,10 @@ const ms = {
   "{n} cancelled": "{n} dibatalkan",
   "Uploaded: {n} purchase orders ({grns} GRNs) for {outlets} outlets.": "Dimuat naik: {n} pesanan belian ({grns} GRN) untuk {outlets} outlet.",
   "{n} outlets now checked.": "{n} outlet kini disemak.",
+  "Account": "Akaun",
+  "Alerts off": "Makluman dimatikan",
+  "Turn on alerts": "Hidupkan makluman",
+  "Change password": "Tukar kata laluan",
 };
 
 const zh = {
@@ -356,6 +360,10 @@ const zh = {
   "{n} cancelled": "{n} 张已取消",
   "Uploaded: {n} purchase orders ({grns} GRNs) for {outlets} outlets.": "已上传：{outlets} 家门店的 {n} 张采购单（{grns} 张 GRN）。",
   "{n} outlets now checked.": "现在检查 {n} 家门店。",
+  "Account": "账户",
+  "Alerts off": "提醒已关闭",
+  "Turn on alerts": "开启提醒",
+  "Change password": "修改密码",
 };
 
 const my = {
@@ -535,6 +543,10 @@ const my = {
   "{n} cancelled": "{n} ခု ပယ်ဖျက်",
   "Uploaded: {n} purchase orders ({grns} GRNs) for {outlets} outlets.": "တင်ပြီး- ဆိုင် {outlets} ခုအတွက် အဝယ်အော်ဒါ {n} (GRN {grns})။",
   "{n} outlets now checked.": "ယခု ဆိုင် {n} ခုကို စစ်ဆေးသည်။",
+  "Account": "အကောင့်",
+  "Alerts off": "သတိပေးချက် ပိတ်ထား",
+  "Turn on alerts": "သတိပေးချက် ဖွင့်ရန်",
+  "Change password": "စကားဝှက် ပြောင်းရန်",
 };
 
 const STRINGS = { ms, zh, my };

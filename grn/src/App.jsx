@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import { loadAll, saveRule, localDate, ROLES, outletContacts } from './data.js';
-import LangSelect from './LangSelect.jsx';
+import AccountMenu from './AccountMenu.jsx';
 import Upload from './Upload.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
 
@@ -238,38 +238,27 @@ export default function App() {
       </div>
 
       <header className="top">
-        <div>
+        <div className="top-row">
           <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
+          <div className="top-tools">
+            <button type="button" className="icon-tool" onClick={handleRefresh} disabled={refreshing} title={t('Refresh')} aria-label={t('Refresh')}>
+              <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
+            </button>
+            <AccountMenu
+              name={name}
+              detail={data ? `${ROLE[role] ? t(ROLE[role]) : role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })}` : t('Signed in')}
+              push={push}
+              hubHome={hubHome}
+              onSignOut={signOutHere}
+            />
+          </div>
+        </div>
+        <div>
           <div className="eyebrow">{t('GRN Chaser')}</div>
           <h1>{t('GRN compliance')}</h1>
           <p className="muted">
             {t("Every outlet purchase order (Codemax Purchases Analysis, all suppliers) checked for a GRN. Outlets that haven't keyed a GRN get chased in their own language; repeat offenders go to the area manager and HOD.")}
           </p>
-        </div>
-        <div className="toolbar">
-          <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing}>
-            <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
-            {refreshing ? t('Refreshing…') : t('Refresh')}
-          </button>
-          {/* 12/10: the hub owns alerts — this button only shows while they're off here */}
-          {(push.supported || push.needsIosInstall) && !push.subscribed && (
-            <button type="button" className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`} onClick={push.subscribed ? undefined : push.enable} aria-disabled={push.subscribed || undefined} disabled={push.busy}
-              title={push.subscribed ? t('Alerts stay on: they are required for the hub and every dashboard.') : push.needsIosInstall ? t('Add to Home Screen first (iOS requirement)') : push.error || undefined}>
-              <span className="push-dot" aria-hidden="true" />
-              {push.busy ? t('Working…') : push.subscribed ? t('Alerts on') : push.needsIosInstall ? t('Enable alerts (install first)') : t('Enable alerts')}
-            </button>
-          )}
-          <div className="user-badge">
-            <div className="user-avatar" aria-hidden="true">{(name || '?').charAt(0).toUpperCase()}</div>
-            <div className="user-text">
-              <strong>{name}</strong>
-              <small>
-                {data ? `${ROLE[role] ? t(ROLE[role]) : role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })} · ${LANGUAGE_NAMES[data.profile?.preferred_language] || 'English'}` : t('Signed in')}
-              </small>
-            </div>
-            <LangSelect />
-            <button type="button" className="logout-button" onClick={signOutHere}>{t('Sign out')}</button>
-          </div>
         </div>
       </header>
 
