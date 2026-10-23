@@ -179,6 +179,7 @@ const ms = {
   "Alerts off": "Makluman dimatikan",
   "Turn on alerts": "Hidupkan makluman",
   "Change password": "Tukar kata laluan",
+  "← Back": "← Kembali",
 };
 
 const zh = {
@@ -358,6 +359,7 @@ const zh = {
   "Alerts off": "提醒已关闭",
   "Turn on alerts": "开启提醒",
   "Change password": "修改密码",
+  "← Back": "← 返回",
 };
 
 const my = {
@@ -539,6 +541,7 @@ const my = {
   "Alerts off": "သတိပေးချက် ပိတ်ထား",
   "Turn on alerts": "သတိပေးချက် ဖွင့်ရန်",
   "Change password": "စကားဝှက် ပြောင်းရန်",
+  "← Back": "← နောက်သို့",
 };
 
 const STRINGS = { ms, zh, my };

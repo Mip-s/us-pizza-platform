@@ -6,7 +6,7 @@ import { loadAll, saveTechnician, startLive, ROLES, REPORTER_ROLES } from './dat
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 import ReportFault from './ReportFault.jsx';
-import AccountMenu from './AccountMenu.jsx';
+import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import FaultCard from './FaultCard.jsx';
 import Technicians from './Technicians.jsx';
 import ClosedFaults from './ClosedFaults.jsx';
@@ -226,11 +226,12 @@ export default function App() {
 
       <header className="top">
         <div className="top-row">
-          <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
+          <BackLink hubHome={hubHome} />
           <div className="top-tools">
             <button type="button" className="icon-tool" onClick={handleRefresh} disabled={refreshing} title={t('Refresh faults now')} aria-label={t('Refresh')}>
               <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
             </button>
+            <span className="ops-bell-slot" />
             <AccountMenu
               name={name}
               detail={
