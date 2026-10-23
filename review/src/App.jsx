@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, api, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
-import AccountMenu from './AccountMenu.jsx';
+import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import { PagedSection } from './Paged.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 
@@ -390,11 +390,12 @@ export default function App() {
 
       <header className="top">
         <div className="top-row">
-          <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
+          <BackLink hubHome={hubHome} />
           <div className="top-tools">
             <button type="button" className="icon-tool" onClick={handleRefresh} disabled={refreshing} title={t('Refresh reviews and alerts now')} aria-label={t('Refresh')}>
               <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
             </button>
+            <span className="ops-bell-slot" />
             <AccountMenu
               name={data?.name || session.user?.email}
               detail={data ? `${ROLE[data.role] ? t(ROLE[data.role]) : data.role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })}` : t('Signed in')}
