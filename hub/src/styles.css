@@ -410,7 +410,7 @@ section + section { margin-top: 48px; }
 .header-bell:hover, .header-bell.is-active { border-color: #aebbe6; color: var(--blue); }
 .header-bell:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .header-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; border: 2px solid var(--surface); }
-@media (max-width: 900px) { body.ops-nav-on .header-bell { display: none; } }
+/* 23/10: the bell stays on phones too (it left the bottom bar) */
 .notif-readall { color: var(--blue); background: var(--blue-light); border: 1px solid #cdd6f3; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 9px 14px; }
 .notif-readall:disabled { opacity: .5; cursor: default; }
 .notif-filters { align-items: center; margin-bottom: 8px; }

@@ -6,7 +6,8 @@
  * Hidden on wide screens (the "← Operations Hub" links are enough there), when signed out, for the admin account,
  * for anyone with only one dashboard, and while typing (so it never sits on top of the keyboard).
  *
- * 15/10: last item = the notification centre (/notifications, everyone) with an unread count, refreshed every minute.
+ * 15/10: notification centre (/notifications, everyone) with an unread count, refreshed every minute. 23/10: shown as a
+ * bell in the page header (.ops-bell-slot) instead of a 7th bar item, at every width.
  * Who can open what: keep in sync with allowedRoles in src/modules.jsx (and CAN in worker/stats.js).
  * Role: read once per sign-in from Supabase (profiles, the person's own row) and kept for the browser session.
  */
@@ -33,17 +34,25 @@
       icon: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>' },
     { key: 'exception', href: '/exception', roles: OPS_STAFF,
       icon: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>' },
-    { key: 'notifications', href: '/notifications', roles: null,
-      icon: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>' },
   ];
+  // 23/10: the notification centre moved out of the bar (7 items didn't fit a phone) into a bell in each page header:
+  // pages put an empty <span class="ops-bell-slot"></span> there and this script fills it (link + unread count).
+  var BELL = '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>';
   var LABELS = {
-    en: { home: 'Home', uptime: 'Uptime', review: 'Reviews', maintenance: 'Maintenance', grn: 'GRN', exception: 'Sales', notifications: 'Alerts', unread: 'unread', nav: 'Dashboards' },
-    ms: { home: 'Utama', uptime: 'Uptime', review: 'Ulasan', maintenance: 'Selenggara', grn: 'GRN', exception: 'Jualan', notifications: 'Makluman', unread: 'belum dibaca', nav: 'Papan pemuka' },
+    en: { home: 'Home', uptime: 'Uptime', review: 'Reviews', maintenance: 'Repairs', grn: 'GRN', exception: 'Sales', notifications: 'Notifications', unread: 'unread', nav: 'Dashboards' },
+    ms: { home: 'Utama', uptime: 'Uptime', review: 'Ulasan', maintenance: 'Baiki', grn: 'GRN', exception: 'Jualan', notifications: 'Pemberitahuan', unread: 'belum dibaca', nav: 'Papan pemuka' },
     zh: { home: '主页', uptime: '在线监控', review: '评价', maintenance: '维修', grn: 'GRN', exception: '销售', notifications: '通知', unread: '未读', nav: '看板' },
     my: { home: 'ပင်မ', uptime: 'Uptime', review: 'သုံးသပ်ချက်', maintenance: 'ပြုပြင်ရေး', grn: 'GRN', exception: 'ရောင်းအား', notifications: 'အသိပေး', unread: 'မဖတ်ရသေး', nav: 'Dashboard များ' },
   };
 
   var CSS =
+    '.ops-bell{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:0 0 auto;color:#14203f;background:#fff;' +
+    'border:1px solid #e3e7f0;border-radius:14px;box-shadow:0 8px 24px #203a6410;text-decoration:none;box-sizing:border-box}' +
+    '.ops-bell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '.ops-bell:hover{border-color:#aebbe6;color:#1f3a93}.ops-bell:focus-visible{outline:3px solid #1f3a93;outline-offset:2px}' +
+    '.ops-bell b{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;display:grid;place-items:center;' +
+    'border-radius:999px;background:#c8102e;color:#fff;font-size:11px;font-weight:800;border:2px solid #fff}' +
+    '.ops-bell-slot:empty{display:none}' +
     '.ops-nav{position:fixed;left:0;right:0;bottom:0;z-index:900;display:none;background:#fff;border-top:1px solid #e3e7f0;' +
     'box-shadow:0 -6px 20px #14203f14;padding:4px 4px calc(4px + env(safe-area-inset-bottom));font-family:inherit}' +
     '.ops-nav ul{display:flex;list-style:none;margin:0 auto;padding:0;max-width:640px}' +
@@ -112,6 +121,7 @@
   var unreadAt = 0;
 
   function draw() {
+    drawBell();
     var items = role ? ITEMS.filter(function (it) { return !it.roles || it.roles.indexOf(role) !== -1; }) : [];
     // the bar is only worth it with 2+ dashboards (Home + at least two modules)
     var show = items.length >= 3;
@@ -136,6 +146,26 @@
         '<svg viewBox="0 0 24 24" aria-hidden="true">' + it.icon + '</svg><span>' + labels[it.key] + '</span>' +
         (badge ? '<b class="ops-badge" aria-hidden="true">' + (unread > 99 ? '99+' : unread) + '</b>' : '') + '</a></li>';
     }).join('') + '</ul>';
+  }
+
+  // Bell in the page header (23/10): every empty-or-stale .ops-bell-slot gets the link + unread count
+  var bellFor = null;
+  function drawBell() {
+    var slots = document.querySelectorAll('.ops-bell-slot');
+    var on = role && role !== 'admin';
+    var l = lang();
+    var key = on ? l + '|' + unread : '';
+    for (var i = 0; i < slots.length; i++) {
+      var el = slots[i];
+      if (el.getAttribute('data-bell') === key) continue;
+      el.setAttribute('data-bell', key);
+      if (!on) { el.innerHTML = ''; continue; }
+      var labels = LABELS[l];
+      var label = unread > 0 ? labels.notifications + ' (' + unread + ' ' + labels.unread + ')' : labels.notifications;
+      el.innerHTML = '<a class="ops-bell" href="/notifications" aria-label="' + label + '" title="' + labels.notifications + '">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' + BELL + '</svg>' +
+        (unread > 0 ? '<b aria-hidden="true">' + (unread > 99 ? '99+' : unread) + '</b>' : '') + '</a>';
+    }
   }
 
   function loadRole(s) {

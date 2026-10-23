@@ -26,7 +26,7 @@ export default function ModulePage() {
       <h2>{t(m.name)}</h2>
       <p>{t('This dashboard is still being built.')} {t(m.desc)}</p>
       <Link className="back" to="/">
-        {t('← Back to Operations')}
+        {t('← Back')}
       </Link>
     </div>
   );
