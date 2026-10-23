@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, api, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
-import LangSelect from './LangSelect.jsx';
+import AccountMenu from './AccountMenu.jsx';
 import { PagedSection } from './Paged.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 
@@ -389,41 +389,25 @@ export default function App() {
       </div>
 
       <header className="top">
-        <div>
+        <div className="top-row">
           <a className="back" href={hubHome}>{t('← Operations Hub')}</a>
+          <div className="top-tools">
+            <button type="button" className="icon-tool" onClick={handleRefresh} disabled={refreshing} title={t('Refresh reviews and alerts now')} aria-label={t('Refresh')}>
+              <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
+            </button>
+            <AccountMenu
+              name={data?.name || session.user?.email}
+              detail={data ? `${ROLE[data.role] ? t(ROLE[data.role]) : data.role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })}` : t('Signed in')}
+              push={push}
+              hubHome={hubHome}
+              onSignOut={signOut}
+            />
+          </div>
+        </div>
+        <div>
           <div className="eyebrow">{t('Review Watcher')}</div>
           <h1>{t('Customer reviews')}</h1>
           <p className="muted">{t('Grab, foodpanda, ShopeeFood and Google — classified automatically, serious ones sent the same day.')}</p>
-        </div>
-        <div className="toolbar">
-          <button type="button" className="tool" onClick={handleRefresh} disabled={refreshing} title={t('Refresh reviews and alerts now')}>
-            <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
-            {refreshing ? t('Refreshing…') : t('Refresh')}
-          </button>
-          {/* 12/10: the hub owns alerts — this button only shows while they're off here */}
-          {(push.supported || push.needsIosInstall) && !push.subscribed && (
-            <button
-              type="button"
-              className={`tool push-toggle ${push.subscribed ? 'push-on' : ''}`}
-              onClick={push.subscribed ? undefined : push.enable} aria-disabled={push.subscribed || undefined}
-              disabled={push.busy}
-              title={push.subscribed ? t('Alerts stay on: they are required for the hub and every dashboard.') : push.needsIosInstall ? t('Add to Home Screen first (iOS requirement)') : push.error || undefined}
-            >
-              <span className="push-dot" aria-hidden="true" />
-              {push.busy ? t('Working…') : push.subscribed ? t('Alerts on') : push.needsIosInstall ? t('Enable alerts (install first)') : t('Enable alerts')}
-            </button>
-          )}
-          <div className="user-badge">
-            <div className="user-avatar" aria-hidden="true">{(data?.name || session.user?.email || '?').charAt(0).toUpperCase()}</div>
-            <div className="user-text">
-              <strong>{data?.name || session.user?.email}</strong>
-              <small>
-                {data ? `${ROLE[data.role] ? t(ROLE[data.role]) : data.role} · ${data.outlets.length === 1 ? t('1 outlet') : t('{n} outlets', { n: data.outlets.length })}` : t('Signed in')}
-              </small>
-            </div>
-            <LangSelect />
-            <button type="button" className="logout-button" onClick={signOut}>{t('Sign out')}</button>
-          </div>
         </div>
       </header>
 
