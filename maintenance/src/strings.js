@@ -175,6 +175,10 @@ const ms = {
   'Notification permission was not granted.': 'Kebenaran pemberitahuan tidak diberikan.',
   'Could not enable notifications. Please try again.': 'Gagal menghidupkan pemberitahuan. Sila cuba lagi.',
   'Could not disable notifications. Please try again.': 'Gagal mematikan pemberitahuan. Sila cuba lagi.',
+  "Account": "Akaun",
+  "Alerts off": "Makluman dimatikan",
+  "Turn on alerts": "Hidupkan makluman",
+  "Change password": "Tukar kata laluan",
 };
 
 const zh = {
@@ -350,6 +354,10 @@ const zh = {
   'Notification permission was not granted.': '未获得通知权限。',
   'Could not enable notifications. Please try again.': '无法开启通知，请重试。',
   'Could not disable notifications. Please try again.': '无法关闭通知，请重试。',
+  "Account": "账户",
+  "Alerts off": "提醒已关闭",
+  "Turn on alerts": "开启提醒",
+  "Change password": "修改密码",
 };
 
 const my = {
@@ -527,6 +535,10 @@ const my = {
   'Notification permission was not granted.': 'အသိပေးချက် ခွင့်ပြုချက် မရရှိပါ။',
   'Could not enable notifications. Please try again.': 'အသိပေးချက်များ ဖွင့်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။',
   'Could not disable notifications. Please try again.': 'အသိပေးချက်များ ပိတ်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။',
+  "Account": "အကောင့်",
+  "Alerts off": "သတိပေးချက် ပိတ်ထား",
+  "Turn on alerts": "သတိပေးချက် ဖွင့်ရန်",
+  "Change password": "စကားဝှက် ပြောင်းရန်",
 };
 
 const STRINGS = { ms, zh, my };
