@@ -24,7 +24,7 @@ body {
   border-top: 5px solid;
   border-image: linear-gradient(90deg, var(--accent) 0 33%, #ffffff 33% 66%, var(--blue) 66% 100%) 1;
 }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 42px 20px 64px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 42px 20px 64px; }
 
 .hub-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 44px; }
 .brand { display: flex; align-items: center; gap: 18px; min-width: 0; }
