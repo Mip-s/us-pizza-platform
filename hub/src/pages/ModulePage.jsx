@@ -25,7 +25,7 @@ export default function ModulePage() {
       <div className="icon">{m.icon}</div>
       <h2>{t(m.name)}</h2>
       <p>{t('This dashboard is still being built.')} {t(m.desc)}</p>
-      <Link className="back" to="/">
+      <Link className="back-btn" to="/">
         {t('← Back')}
       </Link>
     </div>
