@@ -27,8 +27,9 @@ export async function loadAll(userId) {
   const from = localDate(Date.now() - 31 * DAY); // up to a 31-day strip + 30-day stats
   const [profile, allOutlets, settings, rules, board, checks, chases] = await Promise.all([
     supabase.from('profiles').select('full_name,role,preferred_language').eq('user_id', userId).maybeSingle().then(check),
-    supabase.from('outlets').select('outlet_id,code,name,region').order('code').then(check),
-    // outlets switched off for the GRN Chaser (is_active = false: franchises — supabase/017, MFM kiosks — 018) are not shown
+    // monitored only (franchises / MFM left out on the hub, 26/10: same rule as the import and every other module)
+    supabase.from('outlets').select('outlet_id,code,name,region').eq('monitored', true).order('code').then(check),
+    // outlets switched off for the GRN Chaser (is_active = false: franchises — supabase/017, MFM kiosks — 018) are not shown either
     gc().from('outlet_settings').select('outlet_id,is_active').then(check),
     gc().from('rules').select('*').order('submission_type').then(check),
     gc().from('outlet_compliance').select('*').then(check),
