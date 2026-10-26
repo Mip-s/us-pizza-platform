@@ -40,6 +40,25 @@ export async function whoAndWhere(request, env) {
 
 const inList = (ids) => `in.(${ids.join(',')})`;
 
+// Alerts only CS (and operations) see and handle (14/10, 15/10)
+export const CS_ONLY = ['misclick', 'spam', 'fs_check'];
+const isCsOrOps = (role) => role === 'customer_service' || role === 'operations_team';
+// 26/10 (mip): outlets and area managers may acknowledge a Critical (food safety) alert, but only CS or operations
+// resolve it, so a food-safety case can't be closed before CS has seen it. Same rule in src/App.jsx (canResolve).
+export const canResolve = (role, severity) => severity !== 'critical' || isCsOrOps(role);
+
+// PostgREST returns at most 1000 rows per request: read in pages (stops at maxPages; `more` says rows were left out)
+export const PAGE = 1000;
+export async function getAll(db, path, maxPages = 10) {
+  const rows = [];
+  for (let page = 0; page < maxPages; page++) {
+    const got = await db.get(`${path}&limit=${PAGE}&offset=${page * PAGE}`);
+    rows.push(...got);
+    if (got.length < PAGE) return { rows, more: false };
+  }
+  return { rows, more: true };
+}
+
 export async function handleData(request, env) {
   const who = await whoAndWhere(request, env);
   if (who instanceof Response) return who;
@@ -50,29 +69,33 @@ export async function handleData(request, env) {
   const days = Math.min(Math.max(Number(new URL(request.url).searchParams.get('days')) || 30, 1), 90);
   const since = new Date(Date.now() - days * DAY).toISOString();
   const db = sb(env);
-  const [reviews, alerts, trends] = await Promise.all([
-    db.get(
+  // 26/10 (M5): all rows of the chosen period, not the first 500 reviews / 200 alerts
+  const [{ rows: reviews, more: moreReviews }, { rows: alerts, more: moreAlerts }, trends] = await Promise.all([
+    getAll(
+      db,
       `reviews?select=id,outlet_id,platform,rating,author_name,comment,review_created_at,ingested_at,` +
         `review_classifications(categories,sentiment,flagged_items,summary_reason,requires_alert,source,llm_status,llm_detail)` +
-        `&outlet_id=${inList(ids)}&ingested_at=gte.${encodeURIComponent(since)}&order=ingested_at.desc&limit=500`
+        `&outlet_id=${inList(ids)}&ingested_at=gte.${encodeURIComponent(since)}&order=ingested_at.desc,id`
     ),
-    db.get(
+    getAll(
+      db,
       `review_alerts?select=id,review_id,outlet_id,status,severity,route,sent_to_ops,sent_to_cs,sent_detail,ops_notes,cs_outreach_notes,dispatched_at,resolved_at,` +
         `reviews(platform,rating,author_name,comment,review_created_at,review_classifications(summary_reason,categories,sentiment,flagged_items,source,llm_status,llm_detail))` +
         `&outlet_id=${inList(ids)}&or=(status.neq.resolved,resolved_at.gte.${encodeURIComponent(new Date(Date.now() - 7 * DAY).toISOString())})` +
-        `&order=dispatched_at.desc&limit=200`
+        `&order=dispatched_at.desc,id`
     ),
     db.get(`weekly_outlet_trends?select=*&outlet_id=${inList(ids)}&order=week_start_date.desc&limit=${ids.length * 8}`),
   ]);
   const one = (x) => (Array.isArray(x) ? x[0] || null : x || null);
   // "rating looks like a mistake" is a CS task: only CS and operations see it (14/10)
   // "spam → report to platform" too (14/10)
-  const seesMisclick = who.role === 'customer_service' || who.role === 'operations_team';
+  const seesMisclick = isCsOrOps(who.role);
   // 15/10: "possible food safety, please check" is a CS task too (unconfirmed: not shown to outlets until CS confirms)
-  const visibleAlerts = seesMisclick ? alerts : alerts.filter((a) => !['misclick', 'spam', 'fs_check'].includes(a.severity));
+  const visibleAlerts = seesMisclick ? alerts : alerts.filter((a) => !CS_ONLY.includes(a.severity));
   return json({
     ...base,
     days,
+    truncated: moreReviews || moreAlerts, // more than 10,000 rows: the page says the counts are incomplete
     reviews: reviews.map((r) => ({ ...r, classification: one(r.review_classifications), review_classifications: undefined })),
     alerts: visibleAlerts.map((a) => {
       const r = one(a.reviews);
@@ -97,10 +120,20 @@ export async function handleAlertUpdate(request, env, alertId) {
   const note = String(body.note || '').trim().slice(0, 1000);
 
   const db = sb(env);
-  const [alert] = await db.get(`review_alerts?select=id,outlet_id,ops_notes,cs_outreach_notes&id=eq.${encodeURIComponent(alertId)}`);
+  const [alert] = await db.get(
+    `review_alerts?select=id,outlet_id,status,severity,ops_notes,cs_outreach_notes&id=eq.${encodeURIComponent(alertId)}`
+  );
   if (!alert || !who.outlets.some((o) => o.outlet_id === alert.outlet_id)) return json({ error: 'not found' }, 404);
+  // 26/10 (M4): CS-only alerts are hidden from outlets, so they can't change them by id either
+  if (CS_ONLY.includes(alert.severity) && !isCsOrOps(who.role)) return json({ error: 'not found' }, 404);
+  // A resolved alert stays resolved (acknowledging it used to clear resolved_at and reopen it)
+  if (alert.status === 'resolved') return json({ error: 'already resolved' }, 409);
+  if (status === 'resolved' && !canResolve(who.role, alert.severity)) {
+    return json({ error: 'only customer service or operations can resolve a food-safety alert' }, 403);
+  }
 
-  const patch = { status, resolved_at: status === 'resolved' ? new Date().toISOString() : null };
+  const patch = { status };
+  if (status === 'resolved') patch.resolved_at = new Date().toISOString();
   if (note) {
     // CS writes customer-outreach notes; everyone else writes ops notes. Notes are appended, signed and dated.
     const field = who.role === 'customer_service' ? 'cs_outreach_notes' : 'ops_notes';
@@ -108,7 +141,8 @@ export async function handleAlertUpdate(request, env, alertId) {
     const line = `[${stamp}] ${who.name || who.user.email}: ${note}`;
     patch[field] = alert[field] ? `${alert[field]}\n${line}` : line;
   }
-  await db.patch(`review_alerts?id=eq.${encodeURIComponent(alertId)}`, patch);
+  // status=neq.resolved: two people acting at once can't reopen what the other just resolved
+  await db.patch(`review_alerts?id=eq.${encodeURIComponent(alertId)}&status=neq.resolved`, patch);
   return json({ ok: true });
 }
 

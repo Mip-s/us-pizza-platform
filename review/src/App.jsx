@@ -119,6 +119,9 @@ function SentTo({ alert }) {
   );
 }
 
+// 26/10: only CS or operations resolve a Critical (food safety) alert; outlets acknowledge it. Same rule in worker/api.js.
+const canResolve = (role, severity) => severity !== 'critical' || role === 'customer_service' || role === 'operations_team';
+
 function AlertCard({ alert, outletName, role, onUpdate, focused = false }) {
   const r = alert.review || {};
   const cls = r.classification || {};
@@ -195,10 +198,13 @@ function AlertCard({ alert, outletName, role, onUpdate, focused = false }) {
                 {t('Acknowledge')}
               </button>
             )}
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('resolved')}>
-              {t('Resolve')}
-            </button>
+            {canResolve(role, alert.severity) && (
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('resolved')}>
+                {t('Resolve')}
+              </button>
+            )}
           </div>
+          {!canResolve(role, alert.severity) && <div className="muted small">{t('Customer service or operations will resolve this food-safety alert.')}</div>}
           {err && <div className="error small">{err}</div>}
         </div>
       )}
@@ -421,6 +427,7 @@ export default function App() {
       )}
       {data && <p className="updated muted small">{t('Updated {time} · refreshes every minute', { time: clock(data.generated_at) })}</p>}
 
+      {data?.truncated && <div className="error">{t('Too many reviews to show them all: counts for this period are incomplete. Choose a shorter period.')}</div>}
       {error && error !== 'signed_out' && <div className="error">{t("Couldn't load reviews: {error}", { error })}</div>}
 
       <div className="filters" role="group" aria-label={t('Filters')}>
