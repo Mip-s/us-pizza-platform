@@ -2,6 +2,8 @@
 // Each batch is one run with its own request budget (net.js). Message types:
 //   { type: 'llm',  review_id }  AI check of a review that needs judgment (judge.js) -> final classification + alert
 //   { type: 'push', alert_id }   send an alert's push to everyone it's for
+//   { type: 'push', alert_id, groups, severity, from }  (26/10) the AI upgraded an alert that already went out:
+//                                push only the groups the new severity adds (e.g. HOD for food safety)
 //   { type: 'deadline', review_id }  (delayed AI_DEADLINE_S) food-safety words and the AI still hasn't answered:
 //                                alert from the rules now, so a real case never waits on a cold GPU
 //   { type: 'classify' }         keep classifying (the webhook stopped early: time / request budget)
@@ -11,6 +13,7 @@ import { sb } from './supabase.js';
 import { classifier, decideFromAi, ROUTE, QUIET } from './rules.js';
 import { judgeReviews } from './judge.js';
 import { classifyPending, enqueue, pushAndMark, AI_DEADLINE_S } from './classify.js';
+import { sendReviewPush } from './push.js';
 import { withBudget, BudgetError } from './net.js';
 
 export const AI_ATTEMPTS = 3; // then fall back to the SetFit decision so the alert is never lost
@@ -63,6 +66,7 @@ async function runDeadline(env, msg) {
 
 // ---------- push ----------
 async function runPush(env, msg) {
+  if (Array.isArray(msg.body.groups)) return runUpgradePush(env, msg);
   try {
     const [alert] = await sb(env).get(
       `review_alerts?select=id,status,severity,route,review_id,outlet_id,` +
@@ -81,6 +85,41 @@ async function runPush(env, msg) {
   }
 }
 
+// ---------- upgrade: the AI raised an alert that already went out (26/10) ----------
+// Only the groups the new severity adds are pushed (they never got it); sent_detail adds their devices.
+// Before 26/10 the severity changed on the board but nobody new was told (Low rating -> Food safety never reached HOD).
+export function addedGroups(oldSeverity, oldRoute, newSeverity, newRoute) {
+  if (!newSeverity) return [];
+  const had = oldRoute?.length ? oldRoute : ROUTE[oldSeverity] || [];
+  return (newRoute?.length ? newRoute : ROUTE[newSeverity] || []).filter((g) => !had.includes(g));
+}
+
+async function runUpgradePush(env, msg) {
+  try {
+    const [alert] = await sb(env).get(
+      `review_alerts?select=id,status,severity,route,sent_detail,review_id,outlet_id,` +
+        `reviews(id,outlet_id,platform,rating,comment,review_classifications(summary_reason))&id=eq.${msg.body.alert_id}`
+    );
+    if (!alert || alert.status === 'resolved') return msg.ack(); // gone, or already handled
+    // Its first push hasn't run yet: that one reads the widened route, so everyone gets it once
+    if (alert.status === 'pending' && !alert.sent_detail && !QUIET.has(msg.body.from)) return msg.ack();
+    const review = Array.isArray(alert.reviews) ? alert.reviews[0] : alert.reviews;
+    const cls = review && (Array.isArray(review.review_classifications) ? review.review_classifications[0] : review.review_classifications);
+    const severity = msg.body.severity || alert.severity || 'warning';
+    const sent = await sendReviewPush(env, review, { summary_reason: cls?.summary_reason || '' }, severity, msg.body.groups, alert.id);
+    const old = alert.sent_detail || {};
+    const sent_detail = { outlet: (old.outlet || 0) + sent.outlet, cs: (old.cs || 0) + sent.cs, ops: (old.ops || 0) + sent.ops };
+    await sb(env).patch(`review_alerts?id=eq.${alert.id}`, sent.total > 0 && alert.status === 'pending'
+      ? { status: 'sent', sent_to_ops: sent_detail.outlet + sent_detail.ops > 0, sent_to_cs: sent_detail.cs > 0, sent_detail }
+      : { sent_detail });
+    msg.ack();
+  } catch (err) {
+    if (err instanceof BudgetError) return msg.retry({ delaySeconds: 5 }); // nothing was sent: next run
+    console.error(`upgrade push ${msg.body.alert_id} failed:`, err.message);
+    msg.retry({ delaySeconds: 60 });
+  }
+}
+
 // ---------- AI checks ----------
 async function runAiChecks(env, msgs) {
   const db = sb(env);
@@ -90,7 +129,7 @@ async function runAiChecks(env, msgs) {
     rows = await db.get(
       `reviews?select=id,outlet_id,platform,rating,comment,` +
         `review_classifications(categories,sentiment,flagged_items,summary_reason,requires_alert,llm_status,llm_detail),` +
-        `review_alerts(id,status,severity,ops_notes)&id=in.(${ids.join(',')})`
+        `review_alerts(id,status,severity,route,ops_notes)&id=in.(${ids.join(',')})`
     );
   } catch (err) {
     msgs.forEach((m) => m.retry({ delaySeconds: err instanceof BudgetError ? 5 : 60 }));
@@ -117,6 +156,7 @@ async function runAiChecks(env, msgs) {
   const newAlerts = [];
   const patches = [];
   const resend = [];
+  const upgrades = []; // 26/10: push messages for the groups an upgrade adds
   const failed = []; // AI gave up: llm_status -> 'failed' (separate PATCH: a bulk upsert must have the same columns in every row)
   const finished = new Set();
   const retried = (id) => msgs.some((m) => m.body.review_id === id && m.attempts > 1);
@@ -134,7 +174,16 @@ async function runAiChecks(env, msgs) {
           const line = d.severity
             ? `AI check: ${d.severity} rather than ${x.alert.severity || 'alert'} — ${ai.summary}`
             : `AI check: no food-safety issue found — ${ai.summary}. Please confirm and resolve.`;
-          patches.push({ id: x.alert.id, body: { severity: d.severity || 'warning', ops_notes: note(x.alert.ops_notes, line) } });
+          const body = { severity: d.severity || 'warning', ops_notes: note(x.alert.ops_notes, line) };
+          // An upgrade reaches the people the new severity is for (a downgrade keeps who already has it)
+          const added = addedGroups(x.alert.severity, x.alert.route, d.severity, d.route);
+          if (added.length) {
+            const had = x.alert.route?.length ? x.alert.route : ROUTE[x.alert.severity] || [];
+            body.route = [...had, ...added];
+            // a quiet (CS-only, never pushed) alert gets the whole new route; others only the added groups
+            upgrades.push({ type: 'push', alert_id: x.alert.id, groups: QUIET.has(x.alert.severity) ? body.route : added, severity: d.severity, from: x.alert.severity });
+          }
+          patches.push({ id: x.alert.id, body });
         }
       } else if (d.severity) {
         newAlerts.push({ review_id: id, outlet_id: x.review.outlet_id, status: 'pending', severity: d.severity, route: d.route });
@@ -158,6 +207,9 @@ async function runAiChecks(env, msgs) {
     const created = newAlerts.length ? await db.insert('review_alerts', newAlerts) : [];
     // quiet alerts (misclick) are only shown on the dashboard, never pushed
     await enqueue(env, [...created.filter((a) => !QUIET.has(a.severity)).map((a) => ({ type: 'push', alert_id: a.id })), ...resend.map((id) => ({ type: 'push', alert_id: id }))]);
+    // upgrades are queued before their patch: if the patch fails, the retry queues them again (a repeat beats a miss).
+    // A first push still waiting reads the widened route when it runs, so runUpgradePush skips that alert.
+    if (upgrades.length) await enqueue(env, upgrades);
     for (const p of patches) await db.patch(`review_alerts?id=eq.${p.id}`, p.body);
     if (failed.length) await db.patch(`review_classifications?review_id=in.(${failed.join(',')})`, { llm_status: 'failed' });
     if (upserts.length) await db.insert('review_classifications', upserts, { onConflict: 'review_id' });

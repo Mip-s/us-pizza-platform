@@ -400,3 +400,48 @@ test('Menu review: only food/recipe complaints — never food safety, never pric
   assert.doesNotMatch(why(r(1, 'Charged twice'), { categories: ['PRICE', 'SERVICE'], complaint_categories: ['PRICE'] }), /Menu review/);
   assert.doesNotMatch(why(r(2, 'Box crushed, pizza ruined'), { categories: ['DELIVERY'], complaint_categories: ['DELIVERY'] }), /Menu review/);
 });
+
+// ---------------- 26/10: an AI upgrade of an alert that already went out reaches the new people ----------------
+import { addedGroups } from '../worker/queue.js';
+test('addedGroups: only the groups the new severity adds; nothing on a downgrade', () => {
+  assert.deepEqual(addedGroups('high', ['outlet', 'cs'], 'critical', ['outlet', 'cs', 'ops']), ['ops']);
+  assert.deepEqual(addedGroups('fs_check', null, 'critical', null), ['outlet', 'ops']);
+  assert.deepEqual(addedGroups('warning', [], 'high', null), ['cs']);
+  assert.deepEqual(addedGroups('critical', null, 'high', ['outlet', 'cs']), []);
+  assert.deepEqual(addedGroups('high', null, null, []), []);
+});
+
+function upgradeWorld(alert) {
+  const w = world({
+    reviews: [R('u1', 2, 'Late again and there was a hair baked into the cheese')],
+    ai: () => ({ categories: ['FOOD_QUALITY'], complaint_categories: ['FOOD_QUALITY'], sentiment: 'negative', food_safety: true, food_safety_evidence: 'hair baked into the cheese', summary: 'Hair in the pizza.' }),
+  });
+  w.s.cls.push({ review_id: 'u1', categories: ['FOOD_QUALITY'], sentiment: 'negative', summary_reason: '2★ · negative', llm_status: 'pending', llm_detail: { fast_severity: 'high' } });
+  w.s.alerts.push({ id: 'al1-u1', review_id: 'u1', outlet_id: 'o1', ops_notes: null, ...alert });
+  w.sent = [];
+  w.env.REVIEW_QUEUE = { sendBatch: async (msgs) => { w.sent.push(...msgs.map((m) => m.body)); w.s.queue.push(...msgs.map((m) => m.body)); } };
+  w.s.queue.push({ type: 'llm', review_id: 'u1' });
+  return w;
+}
+
+test('upgrade: a low-rating alert already sent to outlet + CS becomes food safety -> HOD is pushed, route widened', async () => {
+  const { env, s, sent } = upgradeWorld({ status: 'sent', severity: 'high', route: ['outlet', 'cs'], sent_detail: { outlet: 1, cs: 1, ops: 0 } });
+  await drain(env, s);
+  const a = s.alerts[0];
+  assert.equal(s.alerts.length, 1); // no second alert
+  assert.equal(a.severity, 'critical');
+  assert.deepEqual(a.route, ['outlet', 'cs', 'ops']);
+  assert.deepEqual(sent, [{ type: 'push', alert_id: 'al1-u1', groups: ['ops'], severity: 'critical', from: 'high' }]);
+  assert.deepEqual(a.sent_detail, { outlet: 1, cs: 1, ops: 0 }); // no VAPID key in tests: nobody reached, counts kept
+  assert.equal(a.status, 'sent');
+  assert.equal(s.queue.length, 0);
+});
+
+test('upgrade: first push not run yet -> no extra push (that push reads the widened route)', async () => {
+  const { env, s, sent } = upgradeWorld({ status: 'pending', severity: 'high', route: ['outlet', 'cs'], sent_detail: null });
+  await drain(env, s);
+  assert.deepEqual(s.alerts[0].route, ['outlet', 'cs', 'ops']);
+  assert.equal(sent.length, 1); // the upgrade message is queued, then skipped
+  assert.equal(s.alerts[0].sent_detail, null);
+  assert.equal(s.alerts[0].status, 'pending');
+});
