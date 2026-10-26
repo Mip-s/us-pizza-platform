@@ -12,6 +12,17 @@ function check({ data, error }) {
   return data;
 }
 
+// Supabase returns at most 1000 rows per request (a bigger .limit() is ignored): read in pages until a short one.
+// makeQuery() builds a fresh query each time (a query can only be awaited once).
+export async function readAll(makeQuery, page = 1000) {
+  const rows = [];
+  for (let from = 0; ; from += page) {
+    const got = check(await makeQuery().range(from, from + page - 1));
+    rows.push(...got);
+    if (got.length < page) return rows;
+  }
+}
+
 export async function loadAll(userId) {
   const from = localDate(Date.now() - 31 * DAY); // up to a 31-day strip + 30-day stats
   const [profile, allOutlets, settings, rules, board, checks, chases] = await Promise.all([
@@ -21,13 +32,15 @@ export async function loadAll(userId) {
     gc().from('outlet_settings').select('outlet_id,is_active').then(check),
     gc().from('rules').select('*').order('submission_type').then(check),
     gc().from('outlet_compliance').select('*').then(check),
-    gc()
-      .from('compliance_checks')
-      .select('id,outlet_id,business_date,submission_type,due_at,status,submitted_at,chase_count,last_chased_at,escalated_at,excuse_reason,expected_docs,received_docs,missing_refs,uploads_seen')
-      .gte('business_date', from)
-      .order('business_date')
-      .limit(5000)
-      .then(check),
+    // 26/10 (M6): every row in pages; .limit(5000) silently stopped at 1000 and dropped the NEWEST days
+    readAll(() =>
+      gc()
+        .from('compliance_checks')
+        .select('id,outlet_id,business_date,submission_type,due_at,status,submitted_at,chase_count,last_chased_at,escalated_at,excuse_reason,expected_docs,received_docs,missing_refs,uploads_seen')
+        .gte('business_date', from)
+        .order('business_date')
+        .order('id')
+    ),
     gc()
       .from('chase_log')
       .select('id,outlet_id,level,recipient_role,language,title,body,delivered,error,sent_at')
