@@ -27,6 +27,16 @@ const CAN = {
 
 const settle = (p) => p.then((v) => v, () => null);
 
+// Franchise outlets and MFM kiosks (outlets.monitored = false) are left out of every hub number. Read with the
+// service key: technicians can't read the outlets table, but their faults must still be filtered (26/10, L1).
+async function unmonitoredOutlets(env) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return new Set();
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/outlets?select=outlet_id&monitored=is.false`, {
+    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` },
+  });
+  return new Set(res.ok ? (await res.json()).map((o) => o.outlet_id) : []);
+}
+
 export async function handleStats(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'not signed in' }, 401);
@@ -47,12 +57,13 @@ export async function handleStats(request, env) {
   const can = (k) => CAN[k].includes(role);
   const now = Date.now();
 
-  const [stations, complaints, stock, faults, sales] = await Promise.all([
+  const [stations, complaints, stock, faults, sales, hidden] = await Promise.all([
     can('uptime') && ids.length ? settle(loadStations(env)) : null,
     can('review') && ids.length ? settle(complaintSignals(env, ids, now)) : null,
     can('grn') ? settle(stockSignals(env, auth)) : null,
     can('maintenance') ? loadOpenFaults(env, auth) : null,
     can('exception') && ids.length ? settle(salesSignals(env, ids, now)) : null,
+    can('maintenance') ? settle(unmonitoredOutlets(env)) : null,
   ]);
 
   const out = { generated_at: now };
@@ -81,6 +92,7 @@ export async function handleStats(request, env) {
   if (faults) {
     const m = { open: 0, urgent: 0, overdue: 0, toConfirm: 0 };
     for (const f of faults) {
+      if (hidden?.has(f.outlet_id)) continue; // franchises / MFM kiosks are not on the hub
       if (f.status === 'fixed') {
         m.toConfirm += 1;
         continue;
