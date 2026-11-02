@@ -290,7 +290,24 @@ const ms = {
   '{what} missing ({day})': '{what} tiada ({day})',
   '{what} keyed late ({day})': '{what} dimasukkan lewat ({day})',
   '{what} done ({day})': '{what} selesai ({day})',
-  'repeat offender, {n} misses': 'pesalah berulang, {n} kali terlepas',
+  'repeat offender, {n} misses': 'pesalah berulang, {n} kali terlepas',  // Last-updated strip (30/10)
+  "Last updated": "Kemas kini terakhir",
+  "When each part last ran": "Bila setiap bahagian terakhir berjalan",
+  "Device reports": "Laporan peranti",
+  "Review checks": "Semakan ulasan",
+  "Weekly trends": "Trend mingguan",
+  "GRN upload": "Muat naik GRN",
+  "Sales upload": "Muat naik jualan",
+  "never": "tidak pernah",
+  "just now": "baru sahaja",
+  "{n} min ago": "{n} min lalu",
+  "{n} h ago": "{n} j lalu",
+  "{n} days ago": "{n} hari lalu",
+  "{n} reviews waiting to be checked": "{n} ulasan menunggu semakan",
+  "{n} AI checks stuck": "{n} semakan AI tersekat",
+  "Workers AI free limit reached, Modal is answering ({n} in 24 h)": "Had percuma Workers AI dicapai, Modal menjawab ({n} dalam 24 j)",
+  "No new reviews since {time}": "Tiada ulasan baharu sejak {time}",
+  "Can't read this right now": "Tidak dapat dibaca sekarang",
 };
 
 const zh = {
@@ -578,7 +595,24 @@ const zh = {
   '{what} missing ({day})': '{what} 缺失（{day}）',
   '{what} keyed late ({day})': '{what} 延迟录入（{day}）',
   '{what} done ({day})': '{what} 已完成（{day}）',
-  'repeat offender, {n} misses': '屡次未完成，共 {n} 次',
+  'repeat offender, {n} misses': '屡次未完成，共 {n} 次',  // Last-updated strip (30/10)
+  "Last updated": "最近更新",
+  "When each part last ran": "各部分上次运行时间",
+  "Device reports": "设备上报",
+  "Review checks": "评论检查",
+  "Weekly trends": "每周趋势",
+  "GRN upload": "GRN 上传",
+  "Sales upload": "销售上传",
+  "never": "从未",
+  "just now": "刚刚",
+  "{n} min ago": "{n} 分钟前",
+  "{n} h ago": "{n} 小时前",
+  "{n} days ago": "{n} 天前",
+  "{n} reviews waiting to be checked": "{n} 条评论等待检查",
+  "{n} AI checks stuck": "{n} 个 AI 检查卡住",
+  "Workers AI free limit reached, Modal is answering ({n} in 24 h)": "Workers AI 免费额度已用完，由 Modal 回答（24 小时内 {n} 次）",
+  "No new reviews since {time}": "自 {time} 起没有新评论",
+  "Can't read this right now": "目前无法读取",
 };
 
 const my = {
@@ -870,7 +904,24 @@ const my = {
   '{what} missing ({day})': '{what} မရှိ ({day})',
   '{what} keyed late ({day})': '{what} နောက်ကျ ထည့်သွင်း ({day})',
   '{what} done ({day})': '{what} ပြီးဆုံး ({day})',
-  'repeat offender, {n} misses': 'ထပ်ခါထပ်ခါ ပျက်ကွက်သူ၊ {n} ကြိမ်',
+  'repeat offender, {n} misses': 'ထပ်ခါထပ်ခါ ပျက်ကွက်သူ၊ {n} ကြိမ်',  // Last-updated strip (30/10)
+  "Last updated": "နောက်ဆုံး အပ်ဒိတ်",
+  "When each part last ran": "အပိုင်းတစ်ခုချင်း နောက်ဆုံးလုပ်ဆောင်ချိန်",
+  "Device reports": "စက်ပစ္စည်း အစီရင်ခံစာများ",
+  "Review checks": "ပြန်လည်သုံးသပ်ချက် စစ်ဆေးမှု",
+  "Weekly trends": "အပတ်စဉ် လမ်းကြောင်းများ",
+  "GRN upload": "GRN တင်ခြင်း",
+  "Sales upload": "ရောင်းအား တင်ခြင်း",
+  "never": "ဘယ်တုန်းကမှ မရှိ",
+  "just now": "ယခုလေးတင်",
+  "{n} min ago": "မိနစ် {n} က",
+  "{n} h ago": "နာရီ {n} က",
+  "{n} days ago": "ရက် {n} က",
+  "{n} reviews waiting to be checked": "ပြန်လည်သုံးသပ်ချက် {n} ခု စစ်ဆေးရန် စောင့်နေသည်",
+  "{n} AI checks stuck": "AI စစ်ဆေးမှု {n} ခု ရပ်နေသည်",
+  "Workers AI free limit reached, Modal is answering ({n} in 24 h)": "Workers AI အခမဲ့ကန့်သတ်ချက် ပြည့်သွားပြီ၊ Modal က ဖြေနေသည် (၂၄ နာရီတွင် {n})",
+  "No new reviews since {time}": "{time} ကတည်းက သုံးသပ်ချက်အသစ် မရှိ",
+  "Can't read this right now": "ယခု ဖတ်၍ မရပါ",
 };
 
 const STRINGS = { ms, zh, my };

@@ -450,3 +450,12 @@ section + section { margin-top: 48px; }
 .back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; color: var(--blue); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px #203a640d; }
 .back-btn:hover { border-color: #aebbe6; }
 .back-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* Last-updated strip (operations only) */
+.health-strip { margin-bottom: 18px; }
+.health-strip ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.health-item { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; border-radius: 10px; padding: 8px 10px; background: #f5f6fa; color: var(--ink); }
+.health-item .dot { margin-top: 1px; }
+.health-item.health-red { background: #fff0f1; color: #a3192c; }
+.health-item.health-amber { background: #fff7e3; color: #7a5200; }
+.health-note { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; }

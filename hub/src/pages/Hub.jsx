@@ -6,6 +6,7 @@ import { useAuth, HOD_ROLES, canSeeModule } from '../auth.jsx';
 import { MODULES } from '../modules.jsx';
 import ModuleCard from '../components/ModuleCard.jsx';
 import HodPanel from '../components/HodPanel.jsx';
+import HealthStrip from '../components/HealthStrip.jsx';
 import { t } from '../i18n.js';
 import { isDesktop, isAlertsSkipped } from '../push.js';
 
@@ -55,6 +56,7 @@ export default function Hub() {
 
   return (
     <>
+      {role === 'operations_team' && <HealthStrip />}
       {showHod && <HodPanel scoped={role !== 'operations_team'} />}
       <section aria-labelledby="modules-title">
         <div className="section-head">
