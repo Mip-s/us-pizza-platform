@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import readXlsxFile from 'read-excel-file/browser';
 import { readWorkbook } from './importers.js';
-import { importReport, clearAllData, runNow, runSummaries } from './data.js';
+import { importReport, clearAllData, runNow, runSummaries, lastUploadDate, localDate } from './data.js';
+import { missingRanges, totalMissing, formatRanges } from './gaps.js';
 import { t } from './i18n.js';
 
 // Operations: drop the Codemax Purchases Analysis General export(s) (.xlsx) here — one per Codemax company (direct /
@@ -17,6 +18,7 @@ export default function Upload({ onImported }) {
   const [clearing, setClearing] = useState(false); // confirm step open
   const [confirmText, setConfirmText] = useState('');
   const [clearErr, setClearErr] = useState('');
+  const [gap, setGap] = useState(null); // { last, ranges } while the missing-days warning is open
 
   const clearAll = async (e) => {
     e.preventDefault();
@@ -79,7 +81,26 @@ export default function Upload({ onImported }) {
 
   const remove = (i) => setFiles((prev) => prev.filter((_, j) => j !== i));
 
+  // Before uploading: do the files cover every day since the last upload? If not, warn and let operations decide.
+  const checkGap = async () => {
+    setBusy(true);
+    try {
+      const last = await lastUploadDate();
+      const ranges = missingRanges(files.filter((f) => f.result && !f.error && !f.done).map((f) => f.result), last, localDate());
+      if (ranges.length) {
+        setGap({ last, ranges });
+        setBusy(false);
+        return;
+      }
+    } catch (err) {
+      console.error('upload gap check failed:', err.message); // never block an upload because the check failed
+    }
+    setBusy(false);
+    upload();
+  };
+
   const upload = async () => {
+    setGap(null);
     setBusy(true);
     let any = false;
     const out = [];
@@ -196,9 +217,27 @@ export default function Upload({ onImported }) {
       )}
 
       {ready && (
-        <button type="button" className="btn btn-primary" onClick={upload} disabled={busy || reading > 0}>
+        <button type="button" className="btn btn-primary" onClick={checkGap} disabled={busy || reading > 0}>
           {busy ? t('Uploading…') : t('Upload and chase')}
         </button>
+      )}
+
+      {gap && (
+        <div className="modal-backdrop" role="presentation">
+          <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="gap-title">
+            <h3 id="gap-title">{t('⚠ Missing days since the last upload')}</h3>
+            <p className="small">
+              {t('The last upload was on {last}. These {count} days are not in the file(s) you are about to upload: {days}.', {
+                last: gap.last, count: totalMissing(gap.ranges), days: formatRanges(gap.ranges),
+              })}
+            </p>
+            <p className="muted small">{t('POs and GRNs from those days will not reach the board until a file covering them is uploaded. Export the Purchases Analysis again with an earlier PO date from, or upload anyway.')}</p>
+            <div className="danger-actions">
+              <button type="button" className="btn btn-primary" onClick={() => setGap(null)} autoFocus>{t('Cancel')}</button>
+              <button type="button" className="btn" onClick={upload}>{t('Upload anyway')}</button>
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="danger-zone">

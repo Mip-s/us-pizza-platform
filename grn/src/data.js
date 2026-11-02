@@ -108,3 +108,11 @@ export async function runSummaries(maxRounds = 4) {
 
 // Upload one parsed Codemax export (src/importers.js)
 export const importReport = (payload) => post('import', payload);
+
+// Local date of the last successful Purchases Analysis upload (null = none yet). Operations can read import_batches.
+export async function lastUploadDate() {
+  const rows = check(
+    await gc().from('import_batches').select('imported_at').eq('source', 'codemax:po').order('imported_at', { ascending: false }).limit(1)
+  );
+  return rows[0]?.imported_at ? localDate(Date.parse(rows[0].imported_at)) : null;
+}
