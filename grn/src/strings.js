@@ -1,6 +1,10 @@
 // GRN Chaser screen translations. Key = the English text in the code (t('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. (Chase message wording is in grn_chaser.message_templates.)
 const ms = {
+  "⚠ Missing days since the last upload": "⚠ Hari tertinggal sejak muat naik terakhir",
+  "The last upload was on {last}. These {count} days are not in the file(s) you are about to upload: {days}.": "Muat naik terakhir pada {last}. {count} hari ini tiada dalam fail yang akan dimuat naik: {days}.",
+  "POs and GRNs from those days will not reach the board until a file covering them is uploaded. Export the Purchases Analysis again with an earlier PO date from, or upload anyway.": "PO dan GRN dari hari-hari tersebut tidak akan sampai ke papan sehingga fail yang merangkumi hari itu dimuat naik. Eksport semula Purchases Analysis dengan tarikh PO bermula lebih awal, atau muat naik juga.",
+  "Upload anyway": "Muat naik juga",
   // Period picker + keyed-in-time tile (15/10)
   "Period": "Tempoh",
   "Last {n} days": "{n} hari terakhir",
@@ -185,6 +189,10 @@ const ms = {
 };
 
 const zh = {
+  "⚠ Missing days since the last upload": "⚠ 自上次上传以来缺少的日期",
+  "The last upload was on {last}. These {count} days are not in the file(s) you are about to upload: {days}.": "上次上传是在 {last}。你即将上传的文件中没有这 {count} 天：{days}。",
+  "POs and GRNs from those days will not reach the board until a file covering them is uploaded. Export the Purchases Analysis again with an earlier PO date from, or upload anyway.": "在上传涵盖这些日期的文件之前，这些日子的 PO 和 GRN 不会出现在看板上。请用更早的 PO 起始日期重新导出 Purchases Analysis，或仍然上传。",
+  "Upload anyway": "仍然上传",
   // Period picker + keyed-in-time tile (15/10)
   "Period": "时间段",
   "Last {n} days": "最近 {n} 天",
@@ -369,6 +377,10 @@ const zh = {
 };
 
 const my = {
+  "⚠ Missing days since the last upload": "⚠ နောက်ဆုံးတင်ပြီးကတည်းက ကျန်ခဲ့သော ရက်များ",
+  "The last upload was on {last}. These {count} days are not in the file(s) you are about to upload: {days}.": "နောက်ဆုံးတင်ခဲ့သည်မှာ {last} ဖြစ်သည်။ တင်မည့်ဖိုင်များတွင် ဤ {count} ရက် မပါပါ- {days}။",
+  "POs and GRNs from those days will not reach the board until a file covering them is uploaded. Export the Purchases Analysis again with an earlier PO date from, or upload anyway.": "ထိုရက်များပါသော ဖိုင်ကို မတင်မချင်း ထိုရက်များ၏ PO နှင့် GRN များ ဘုတ်ပေါ် မရောက်ပါ။ PO ရက်စွဲ စတင်ရက်ကို ပိုစောပြီး Purchases Analysis ကို ပြန်ထုတ်ပါ၊ သို့မဟုတ် ဆက်တင်ပါ။",
+  "Upload anyway": "ဆက်တင်မည်",
   // Period picker + keyed-in-time tile (15/10)
   "Period": "ကာလ",
   "Last {n} days": "နောက်ဆုံး {n} ရက်",
