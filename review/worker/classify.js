@@ -168,8 +168,10 @@ export async function pushAndMark(env, alertId, review, row, severity, route) {
   // sent_detail (14/10) = devices reached per group, so the dashboard can say exactly who got it (and who has alerts off).
   // Saved even when nobody got it. sent_to_ops / sent_to_cs kept for older readers.
   const sent_detail = { outlet: sent.outlet, cs: sent.cs, ops: sent.ops };
-  await sb(env).patch(`review_alerts?id=eq.${alertId}`, sent.total > 0
-    ? { status: 'sent', sent_to_ops: sent.outlet + sent.ops > 0, sent_to_cs: sent.cs > 0, sent_detail }
-    : { sent_detail });
+  await sb(env).patch(`review_alerts?id=eq.${alertId}`, { sent_detail });
+  // 5/11: only a still-pending alert becomes 'sent' (a slow push used to reopen an alert someone had already resolved)
+  if (sent.total > 0) {
+    await sb(env).patch(`review_alerts?id=eq.${alertId}&status=eq.pending`, { status: 'sent', sent_to_ops: sent.outlet + sent.ops > 0, sent_to_cs: sent.cs > 0 });
+  }
   return sent.total;
 }

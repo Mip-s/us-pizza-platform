@@ -156,7 +156,7 @@ function world({ reviews, ai = null, monitored = ['o1', 'o2'] }) {
       })));
     }
     if (m === 'GET' && table === 'review_alerts') {
-      const id = q.match(/id=eq\.(\S+)$/)[1];
+      const id = q.match(/id=eq\.([^&\s]+)/)[1];
       return reply(s.alerts.filter((a) => a.id === id).map((a) => ({ ...a, reviews: { ...one(a.review_id), review_classifications: s.cls.filter((c) => c.review_id === a.review_id) } })));
     }
     if (m === 'POST' && table === 'review_classifications') {
@@ -175,9 +175,11 @@ function world({ reviews, ai = null, monitored = ['o1', 'o2'] }) {
     }
     if (m === 'PATCH') {
       const list = table === 'review_alerts' ? s.alerts : s.cls;
-      const eq = q.match(/id=eq\.(\S+)$/);
+      const eq = q.match(/id=eq\.([^&\s]+)/);
       const inn = q.match(/review_id=in\.\(([^)]*)\)/);
-      for (const row of list) if ((eq && row.id === eq[1]) || (inn && inn[1].split(',').includes(row.review_id))) Object.assign(row, body);
+      const notStatus = q.match(/status=neq\.(\w+)/);
+      const onlyStatus = q.match(/status=eq\.(\w+)/);
+      for (const row of list) if ((!notStatus || row.status === undefined || row.status !== notStatus[1]) && (!onlyStatus || row.status === onlyStatus[1]) && (eq && row.id === eq[1]) || (inn && inn[1].split(',').includes(row.review_id))) Object.assign(row, body);
       return new Response(null, { status: 204 });
     }
     throw new Error(`unexpected ${m} ${url}`);
@@ -444,4 +446,33 @@ test('upgrade: first push not run yet -> no extra push (that push reads the wide
   assert.equal(sent.length, 1); // the upgrade message is queued, then skipped
   assert.equal(s.alerts[0].sent_detail, null);
   assert.equal(s.alerts[0].status, 'pending');
+});
+
+// ---------------- 5/11: bug sweep ----------------
+test('AI answer: a resolved alert is left alone', async () => {
+  const { env, s } = upgradeWorld({ status: 'resolved', severity: 'high', route: ['outlet', 'cs'], sent_detail: { outlet: 1, cs: 1, ops: 0 } });
+  await drain(env, s);
+  const a = s.alerts[0];
+  assert.equal(a.severity, 'high');
+  assert.equal(a.status, 'resolved');
+  assert.equal(a.ops_notes, null);
+});
+
+test('AI finds nothing more on a Low-rating alert: it keeps its level (only a food-safety alert is downgraded)', async () => {
+  const w = world({
+    reviews: [R('u1', 3, 'Ok I guess')],
+    ai: () => ({ categories: ['OTHER'], complaint_categories: [], sentiment: 'neutral', food_safety: false, summary: 'Neutral.' }),
+  });
+  w.s.cls.push({ review_id: 'u1', categories: [], sentiment: 'neutral', summary_reason: '', llm_status: 'pending', llm_detail: { fast_severity: 'high' } });
+  w.s.alerts.push({ id: 'al1-u1', review_id: 'u1', outlet_id: 'o1', status: 'sent', severity: 'high', route: ['outlet', 'cs'], ops_notes: null });
+  w.s.queue.push({ type: 'llm', review_id: 'u1' });
+  await drain(w.env, w.s);
+  assert.equal(w.s.alerts[0].severity, 'high');
+  assert.match(w.s.alerts[0].ops_notes, /nothing more to flag/);
+});
+
+test('hybrid gate: no sentiment scores from the model = not sure, the AI reads it', () => {
+  const rev = { id: 'x', rating: 5, comment: 'Great pizza' };
+  const fast = decideModel(rev, { categories: [], sentiment: 'positive', scores: { FOOD_SAFETY: 0.1 } });
+  assert.ok(needsJudgmentHybrid(rev, { scores: { FOOD_SAFETY: 0.1 } }, fast).includes('SetFit not sure'));
 });
