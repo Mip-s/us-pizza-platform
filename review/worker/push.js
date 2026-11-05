@@ -90,8 +90,9 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
   };
 
   // All devices or none: never send to only some of them and then retry (that would double-alert people)
-  // (+1: the notification-centre rows below)
-  need(env, subs.length + 2);
+  // (+1: the notification-centre rows below, +2: the two PATCHes that save the result afterwards (pushAndMark) — running
+  // out of requests after the pushes went out would retry the message and alert everyone twice)
+  need(env, subs.length + 3);
   const sent = { ...none };
   const reached = new Map(); // user -> devices reached
   await Promise.all(
