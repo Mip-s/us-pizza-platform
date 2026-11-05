@@ -222,9 +222,8 @@ export function decideFromAi(review, ai, fast, opts = {}) {
   // (1★ praise = misclick; "wrong shop, meant the laundry next door" = nothing about us)
   else if (!spam && rating != null && rating <= 2 && sentiment !== 'positive' && (sentiment === 'negative' || complaints.length)) severity = 'high';
   // warning: a cleanliness complaint ("food great, but the floor was filthy"), or a food complaint from an unhappy customer:
-  // negative, or neutral with 3★ or less. A mild gripe on a 4-5★ review is no alert ("Cheese could be more but ok", 4★).
-  else if (!spam && (complaints.includes('CLEANLINESS') ||
-    (complaints.includes('FOOD_QUALITY') && (sentiment === 'negative' || (sentiment === 'neutral' && !(rating >= 4)))))) severity = 'warning';
+  // negative only (5/11: a neutral gripe, even at 3★ or without a rating, is no alert — the rule says "negative").
+  else if (!spam && (complaints.includes('CLEANLINESS') || (complaints.includes('FOOD_QUALITY') && sentiment === 'negative'))) severity = 'warning';
   // 1-2★ with nothing but praise: probably tapped the wrong star (it still drags the outlet's public rating down)
   // 15/10: ...but only when SetFit agrees it isn't negative. "Loved the extra crunchy charcoal crust" (1★) is sarcasm the
   // AI can read as praise: when the two models disagree, CS follows it up as a low-rating review instead.

@@ -37,6 +37,8 @@ const SEVERITY = {
   fs_check: { label: 'Possible food safety: please check', icon: '?', cls: 'red' }, // 15/10: AI not sure -> CS reads it, calls the outlet if real
 };
 const QUIET = new Set(['misclick', 'spam']); // CS-only, no push, listed after the real alerts
+const RANK = { critical: 0, fs_check: 1, high: 2, warning: 3 };
+const severityRank = (sev) => (sev in RANK ? RANK[sev] : 4);
 const isSpam = (cls) => Boolean(cls?.llm_detail?.spam);
 const STATUS = { pending: 'New', sent: 'New', acknowledged: 'Acknowledged', resolved: 'Resolved' };
 const SENTIMENT = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
@@ -298,11 +300,13 @@ export default function App() {
 
   const reviews = (data?.reviews || []).filter((r) => matches(r.outlet_id, r.platform, `${r.comment} ${r.author_name}`, r.classification));
   const alerts = (data?.alerts || [])
-    // "rating looks like a mistake" goes below the real alerts (keeps newest-first within each group)
-    .slice().sort((a, b) => QUIET.has(a.severity) - QUIET.has(b.severity))
+    // 5/11: most urgent first (food safety, possible food safety, low rating, complaint), then the quiet CS items;
+    // newest-first within each level (the sort is stable)
+    .slice().sort((a, b) => severityRank(a.severity) - severityRank(b.severity))
     .filter((a) => f.showResolved || a.status !== 'resolved')
     .filter((a) => matches(a.outlet_id, a.review?.platform, `${a.review?.comment} ${a.review?.author_name}`, a.review?.classification));
-  const openAlerts = (data?.alerts || []).filter((a) => a.status !== 'resolved' && (!f.outlet || a.outlet_id === f.outlet));
+  // 5/11: quiet CS items (misclick, spam) are not "need follow-up" alerts: the tile counts what was pushed
+  const openAlerts = (data?.alerts || []).filter((a) => a.status !== 'resolved' && !QUIET.has(a.severity) && (!f.outlet || a.outlet_id === f.outlet));
 
   // 14/10: ONE week for every outlet (was: each outlet's latest row ever — old weeks looked current when no reviews came in).
   // Default = last complete Mon–Sun week (MYT); the picker also lists earlier weeks that have data and "this week so far".

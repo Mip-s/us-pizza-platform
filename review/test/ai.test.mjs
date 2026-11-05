@@ -92,9 +92,10 @@ test('decideFromAi: AI reading decides (negation, misclick, sarcasm, spam)', () 
   // 1★ with nothing to follow up (wrong shop) -> no alert; 2★ neutral with a real complaint -> high
   assert.equal(decideFromAi(r(1, 'Sorry wrong shop, meant the laundry'), ai({ sentiment: 'neutral' }), fast(r(1, 'x'))).severity, null);
   assert.equal(decideFromAi(r(2, 'ok la, a bit late'), ai({ sentiment: 'neutral', complaint_categories: ['DELIVERY'] }), fast(r(2, 'x'))).severity, 'high');
-  // mild food gripe on a 4★ neutral review -> no alert; same at 3★ -> warning
+  // mild food gripe on a neutral review -> no alert (4★ and 3★ alike); a negative one -> warning
   assert.equal(decideFromAi(r(4, 'Cheese could be more but ok'), ai({ sentiment: 'neutral', complaint_categories: ['FOOD_QUALITY'] }), fast(r(4, 'x'), 'neutral')).severity, null);
-  assert.equal(decideFromAi(r(3, 'Bit salty this time'), ai({ sentiment: 'neutral', complaint_categories: ['FOOD_QUALITY'] }), fast(r(3, 'x'), 'neutral')).severity, 'warning');
+  assert.equal(decideFromAi(r(3, 'Bit salty this time'), ai({ sentiment: 'neutral', complaint_categories: ['FOOD_QUALITY'] }), fast(r(3, 'x'), 'neutral')).severity, null);
+  assert.equal(decideFromAi(r(3, 'Bit salty this time'), ai({ sentiment: 'negative', complaint_categories: ['FOOD_QUALITY'] }), fast(r(3, 'x'), 'neutral')).severity, 'warning');
   // spam: never a real alert. 3★ or less -> quiet CS item to report it to the platform; 4-5★ spam -> nothing
   const sp = decideFromAi(r(1, 'buy crypto'), ai({ sentiment: 'negative', spam: true }), fast(r(1, 'x')));
   assert.equal(sp.severity, 'spam');
@@ -154,6 +155,10 @@ function world({ reviews, ai = null, monitored = ['o1', 'o2'] }) {
       return reply(reviews.filter((r) => ids.includes(r.id)).map((r) => ({
         ...r, review_classifications: s.cls.filter((c) => c.review_id === r.id), review_alerts: s.alerts.filter((a) => a.review_id === r.id),
       })));
+    }
+    if (m === 'GET' && table === 'review_alerts' && q.includes('review_id=in.(')) {
+      const ids = q.match(/review_id=in\.\(([^)]*)\)/)[1].split(',');
+      return reply(s.alerts.filter((a) => ids.includes(a.review_id)).map((a) => ({ review_id: a.review_id })));
     }
     if (m === 'GET' && table === 'review_alerts') {
       const id = q.match(/id=eq\.([^&\s]+)/)[1];
@@ -475,4 +480,25 @@ test('hybrid gate: no sentiment scores from the model = not sure, the AI reads i
   const rev = { id: 'x', rating: 5, comment: 'Great pizza' };
   const fast = decideModel(rev, { categories: [], sentiment: 'positive', scores: { FOOD_SAFETY: 0.1 } });
   assert.ok(needsJudgmentHybrid(rev, { scores: { FOOD_SAFETY: 0.1 } }, fast).includes('SetFit not sure'));
+});
+
+test('AI answer: no second alert when one was made meanwhile (deadline) for the same review', async () => {
+  const w = world({
+    reviews: [R('d1', 1, 'Terrible, cold and late')],
+    ai: () => ({ categories: ['FOOD_QUALITY'], complaint_categories: ['FOOD_QUALITY'], sentiment: 'negative', food_safety: false, summary: 'Cold.' }),
+  });
+  w.s.cls.push({ review_id: 'd1', categories: [], sentiment: 'negative', summary_reason: '', llm_status: 'pending', llm_detail: { fast_severity: 'high' } });
+  w.s.queue.push({ type: 'llm', review_id: 'd1' });
+  // the rows are read first; an alert appears before the AI answer is saved
+  const realFetch = globalThis.fetch;
+  let injected = false;
+  globalThis.fetch = async (url, init = {}) => {
+    if (!injected && String(url).includes('llm.test') && String(url).includes('chat')) {
+      injected = true;
+      w.s.alerts.push({ id: 'dl1', review_id: 'd1', outlet_id: 'o1', status: 'pending', severity: 'high', route: ['outlet', 'cs'], ops_notes: null });
+    }
+    return realFetch(url, init);
+  };
+  await drain(w.env, w.s);
+  assert.equal(w.s.alerts.filter((a) => a.review_id === 'd1').length, 1);
 });

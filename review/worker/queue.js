@@ -152,7 +152,8 @@ async function runAiChecks(env, msgs) {
     console.warn(`AI check failed for ${todo.length} review(s): ${err.message}`);
   }
 
-  const lastTry = (id) => msgs.some((m) => m.body.review_id === id && m.attempts >= AI_ATTEMPTS);
+  // 5/11: attempts used up only by "out of requests this run" (5 s retries) don't count: the AI wasn't really tried
+  const lastTry = (id) => !failure?.budget && msgs.some((m) => m.body.review_id === id && m.attempts >= AI_ATTEMPTS);
   const upserts = [];
   const newAlerts = [];
   const patches = [];
@@ -210,7 +211,14 @@ async function runAiChecks(env, msgs) {
   // half-way the group is retried; an alert made in the failed try is then found as x.alert (no duplicate) and,
   // if still unsent, queued for push again.
   try {
-    const created = newAlerts.length ? await db.insert('review_alerts', newAlerts) : [];
+    // 5/11: the deadline alert (or an earlier try) may have made an alert while the AI was thinking: no second alert
+    let fresh = newAlerts;
+    if (fresh.length) {
+      const have = await db.get(`review_alerts?select=review_id&review_id=in.(${fresh.map((a) => a.review_id).join(',')})`);
+      const taken = new Set(have.map((a) => String(a.review_id)));
+      fresh = fresh.filter((a) => !taken.has(String(a.review_id)));
+    }
+    const created = fresh.length ? await db.insert('review_alerts', fresh) : [];
     // quiet alerts (misclick) are only shown on the dashboard, never pushed
     await enqueue(env, [...created.filter((a) => !QUIET.has(a.severity)).map((a) => ({ type: 'push', alert_id: a.id })), ...resend.map((id) => ({ type: 'push', alert_id: id }))]);
     // upgrades are queued before their patch: if the patch fails, the retry queues them again (a repeat beats a miss).
