@@ -168,3 +168,15 @@ test('busy run: stops at the request budget, defers the rest untouched, urgent f
   assert.equal(calls.filter((c) => c.method === 'PATCH').length, r.tech_pushes, 'only handled faults are marked');
   assert.equal(sent[0], 'u1');
 });
+
+test('reopened more than 3 days after the first assignment: restarted (assigned_at, fresh fix-by) and chased', async () => {
+  const calls = fakeSupabase([fault({ reported_at: '2026-10-03T10:00:00+08:00', assigned_at: '2026-10-03T10:00:00+08:00', sla_due_at: '2026-10-03T12:00:00+08:00', reopened_count: 1, last_chased_at: null })]);
+  const sent = [];
+  const r = await runChaser(env, NOW, { send: async (_e, user, msg) => { sent.push({ user, msg }); return 1; } });
+  assert.equal(r.tech_pushes, 1);
+  assert.equal(sent[0].user, 'u1');
+  const patch = calls.find((c) => c.method === 'PATCH').body;
+  assert.equal(patch.assigned_at, new Date(NOW).toISOString());
+  assert.equal(patch.sla_due_at, new Date(NOW + 2 * 3600e3).toISOString());
+  assert.ok(patch.last_chased_at);
+});

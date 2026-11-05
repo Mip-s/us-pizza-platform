@@ -34,11 +34,24 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       `faults?select=${FIELDS}&or=(` +
         `and(status.eq.fixed,fixed_at.lt.${iso(now - CONFIRM_H * 3600 * 1000)}),` +
         `and(status.in.(fixed,resolved),fixed_at.gte.${iso(since)},notified_supply_chain_at.not.is.null),` +
+        // reopened by the outlet, not chased yet (the reopen clears last_chased_at): restarted below
+        `and(status.eq.assigned,reopened_count.gt.0,last_chased_at.is.null),` +
         `and(urgency.eq.urgent,status.in.(reported,approved,assigned,in_progress,on_hold),reported_at.lt.${iso(since)},reported_at.gte.${iso(now - STALE_TELL_DAYS * 24 * 3600 * 1000)}))`
     ),
-    db.get('asset_types?select=asset_type,label,notify_supply_chain'),
+    db.get('asset_types?select=asset_type,label,notify_supply_chain,sla_hours'),
   ]);
-  const faults = [...new Map([...recent, ...older].map((f) => [f.id, f])).values()];
+  // A reopen ("No, still broken") starts the job again. The database only clears last_chased_at (the outlet may change
+  // nothing else on a fault), so it is done here: assigned_at = now, and an urgent fault gets a fresh fix-by time. Before
+  // this a fault reopened more than 3 days after its first assignment counted as stale and was never chased, and a
+  // reopened urgent fault was overdue at once. It is saved with the chase below (which sets last_chased_at).
+  const typeSla = Object.fromEntries(types.map((t) => [t.asset_type, t.sla_hours]));
+  const restart = (f) => {
+    if (!(f.status === 'assigned' && f.reopened_count > 0 && !f.last_chased_at && f.technician_id)) return f;
+    const out = { ...f, assigned_at: new Date(now).toISOString(), _restart: true };
+    if (f.urgency === 'urgent') out.sla_due_at = new Date(now + (typeSla[f.asset_type] || 2) * 3600 * 1000).toISOString();
+    return out;
+  };
+  const faults = [...new Map([...recent, ...older].map((f) => [f.id, restart(f)])).values()];
   const result = { open: recent.length, auto_assigned: reassigned || 0, tech_pushes: 0, ck_notices: 0, ops_notices: 0, outlet_notices: 0, auto_closed: 0, delivered: 0, deferred: 0 };
   if (!faults.length) return result;
 
@@ -114,7 +127,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
     const notes = [];
     const note = (userId, category, msg, devices) =>
       notes.push({ user_id: userId, module: 'maintenance', category, title: msg.title, body: msg.body || null, url, outlet_id: f.outlet_id || null, delivered: devices > 0 });
-    const patch = {};
+    const patch = f._restart ? { assigned_at: f.assigned_at, ...(f.urgency === 'urgent' ? { sla_due_at: f.sla_due_at } : {}) } : {};
     const notices = { ...(f.chaser_notices || {}) };
     const event = (data) => events.push({ fault_id: f.id, event_type: 'notified', note: null, actor_name: 'Maintenance chaser', data });
     // tell a group (Central Kitchen / operations / the outlet); -> how many people it reached
