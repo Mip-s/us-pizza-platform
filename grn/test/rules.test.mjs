@@ -23,6 +23,10 @@ test('one reminder per upload day (max 3), repeat offenders escalated once missi
   assert.deepEqual(decide(g({ status: 'missing', uploads_seen: 3, chase_count: 2 }), rep, now), { chase: true, escalate: true });
   assert.deepEqual(decide(g({ status: 'missing', uploads_seen: 3, chase_count: 2 }), off, now), { chase: true, escalate: false });
   assert.deepEqual(decide(g({ status: 'missing', uploads_seen: 5, chase_count: MAX_CHASES, escalated_at: 'x' }), rep, now), { chase: false, escalate: false });
+  // already chased today (MYT): no second reminder even if more upload days are owed; yesterday's chase doesn't block
+  const today = new Date(now).toISOString();
+  assert.deepEqual(decide(g({ uploads_seen: 3, chase_count: 1, last_chased_at: today }), off, now), { chase: false, escalate: false });
+  assert.deepEqual(decide(g({ uploads_seen: 3, chase_count: 1, last_chased_at: new Date(now - 24 * 3600e3).toISOString() }), off, now), { chase: true, escalate: false });
   assert.deepEqual(decide(g({ status: 'on_time' }), rep, now), { chase: false, escalate: false });
   assert.deepEqual(decide(g({ status: 'keyed_after_missing' }), rep, now), { chase: false, escalate: false });
   assert.deepEqual(decide(g({ business_date: '2026-09-20', status: 'missing', uploads_seen: 1 }), rep, now), { chase: false, escalate: false }); // stale backlog

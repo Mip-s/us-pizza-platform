@@ -84,7 +84,10 @@ export function decide(check, offender, now = Date.now()) {
   if (check.business_date < localDate(now - STALE_DAYS * 24 * HOUR)) return none;
   const uploads = check.uploads_seen || 0;
   if (!uploads) return none; // no report since the PO delivery date yet
-  const chase = check.chase_count < Math.min(uploads, MAX_CHASES); // one per upload day
+  // one per upload day, and never twice on the same MYT day (a second "Upload and chase", or catching up after days
+  // without a run, used to send several reminders at once)
+  const chasedToday = !!check.last_chased_at && localDate(Date.parse(check.last_chased_at)) === localDate(now);
+  const chase = check.chase_count < Math.min(uploads, MAX_CHASES) && !chasedToday;
   const repeat = offender?.is_repeat_offender ?? (offender?.misses_in_window ?? 0) >= (offender?.repeat_threshold ?? Infinity);
   const escalate = check.status === 'missing' && !check.escalated_at && repeat;
   return { chase, escalate };
