@@ -167,7 +167,8 @@ export function decide(review, model) {
 // spam (14/10): not a review of US Pizza (ad, gibberish, wrong shop) at 3★ or less -> CS reports it to the platform.
 // fs_check (15/10): possible food safety the AI didn't confirm -> CS reads it and calls the outlet if it's real (pushed).
 export const ROUTE = { critical: ['outlet', 'cs', 'ops'], high: ['outlet', 'cs'], warning: ['outlet'], misclick: ['cs'], spam: ['cs'], fs_check: ['cs'] };
-export const MODEL_FS_CHECK = 0.6; // SetFit FOOD_SAFETY score that sends a not-happy review to CS when the AI says no
+export const MODEL_FS_CHECK = 0.45; // 3/11: 0.6 -> 0.45 (matches the deployed Worker; raise to 0.5 if too many CS checks)
+// was 0.6: SetFit FOOD_SAFETY score that sends a not-happy review to CS when the AI says no
 export const QUIET = new Set(['misclick', 'spam']); // CS-only dashboard items, never pushed
 
 // ---------- which reviews the AI (LLM) double-checks (14/10) ----------
@@ -457,7 +458,7 @@ export function needsJudgmentHybrid(review, model, fast) {
   const why = [];
   if (rating == null || rating <= 3) why.push('3★ or lower / no rating');
   if (fast.row.sentiment !== 'positive') why.push('SetFit: not positive');
-  if (sure != null && sure < MODEL_SURE) why.push('SetFit not sure');
+  if (sure == null || sure < MODEL_SURE) why.push('SetFit not sure'); // 5/11: no scores = not sure
   if (fast.fsScore >= MODEL_FS_ASK) why.push('SetFit: possible food safety');
   if (words > HYBRID_MAX_WORDS) why.push('long review');
   if (mixed) why.push('mixed review (but / though / tapi …)');

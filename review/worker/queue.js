@@ -109,9 +109,10 @@ async function runUpgradePush(env, msg) {
     const sent = await sendReviewPush(env, review, { summary_reason: cls?.summary_reason || '' }, severity, msg.body.groups, alert.id);
     const old = alert.sent_detail || {};
     const sent_detail = { outlet: (old.outlet || 0) + sent.outlet, cs: (old.cs || 0) + sent.cs, ops: (old.ops || 0) + sent.ops };
-    await sb(env).patch(`review_alerts?id=eq.${alert.id}`, sent.total > 0 && alert.status === 'pending'
-      ? { status: 'sent', sent_to_ops: sent_detail.outlet + sent_detail.ops > 0, sent_to_cs: sent_detail.cs > 0, sent_detail }
-      : { sent_detail });
+    await sb(env).patch(`review_alerts?id=eq.${alert.id}`, { sent_detail });
+    if (sent.total > 0 && alert.status === 'pending') {
+      await sb(env).patch(`review_alerts?id=eq.${alert.id}&status=eq.pending`, { status: 'sent', sent_to_ops: sent_detail.outlet + sent_detail.ops > 0, sent_to_cs: sent_detail.cs > 0 });
+    }
     msg.ack();
   } catch (err) {
     if (err instanceof BudgetError) return msg.retry({ delaySeconds: 5 }); // nothing was sent: next run
@@ -169,12 +170,17 @@ async function runAiChecks(env, msgs) {
       upserts.push({ ...d.row, source: 'llm', llm_status: 'done', llm_detail: { ...ai, reasons: x.cls.llm_detail?.reasons || [], setfit_fs: x.cls.llm_detail?.setfit_fs ?? null, model: ai.model || answers.model || null, provider: ai.provider || null } });
       if (x.alert) {
         if (x.alert.status === 'pending' && retried(id)) resend.push(x.alert.id); // made in an earlier, failed try
-        // Already alerted (the deadline passed, or an earlier try): the AI confirms, or downgrades — a person closes it
-        if (d.severity !== x.alert.severity) {
+        // Already alerted (the deadline passed, or an earlier try): the AI confirms, or downgrades — a person closes it.
+        // 5/11: a resolved alert is left alone (a late AI answer used to rewrite its severity / notes)
+        if (d.severity !== x.alert.severity && x.alert.status !== 'resolved') {
+          // No severity from the AI: only a food-safety alert is downgraded; a Low rating / Complaint keeps its level
+          const keep = !d.severity && x.alert.severity !== 'critical';
           const line = d.severity
             ? `AI check: ${d.severity} rather than ${x.alert.severity || 'alert'} — ${ai.summary}`
+            : keep
+            ? `AI check: nothing more to flag — ${ai.summary}`
             : `AI check: no food-safety issue found — ${ai.summary}. Please confirm and resolve.`;
-          const body = { severity: d.severity || 'warning', ops_notes: note(x.alert.ops_notes, line) };
+          const body = { severity: keep ? x.alert.severity : d.severity || 'warning', ops_notes: note(x.alert.ops_notes, line) };
           // An upgrade reaches the people the new severity is for (a downgrade keeps who already has it)
           const added = addedGroups(x.alert.severity, x.alert.route, d.severity, d.route);
           if (added.length) {
@@ -210,7 +216,7 @@ async function runAiChecks(env, msgs) {
     // upgrades are queued before their patch: if the patch fails, the retry queues them again (a repeat beats a miss).
     // A first push still waiting reads the widened route when it runs, so runUpgradePush skips that alert.
     if (upgrades.length) await enqueue(env, upgrades);
-    for (const p of patches) await db.patch(`review_alerts?id=eq.${p.id}`, p.body);
+    for (const p of patches) await db.patch(`review_alerts?id=eq.${p.id}&status=neq.resolved`, p.body);
     if (failed.length) await db.patch(`review_classifications?review_id=in.(${failed.join(',')})`, { llm_status: 'failed' });
     if (upserts.length) await db.insert('review_classifications', upserts, { onConflict: 'review_id' });
   } catch (err) {
