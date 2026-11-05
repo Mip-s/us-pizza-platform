@@ -157,3 +157,14 @@ test('outlet closed: the 30-minute reminder waits for opening', async () => {
   assert.equal((await runChaser(env, NOW + 31 * 60 * 1000, { send })).tech_pushes, 1); // 11:01, open
   assert.equal(sent.length, 1);
 });
+
+test('busy run: stops at the request budget, defers the rest untouched, urgent first', async () => {
+  const many = Array.from({ length: 30 }, (_, i) => fault({ id: `f${i}`, fault_no: 100 + i, asset_type: 'printer', urgency: i === 29 ? 'urgent' : 'normal', status: 'assigned' }));
+  const calls = fakeSupabase(many);
+  const sent = [];
+  const r = await runChaser(env, NOW, { send: async (_e, user) => { sent.push(user); return 3; } });
+  assert.ok(r.deferred > 0, 'some faults deferred');
+  assert.equal(r.tech_pushes + r.deferred + (r.errors || 0), 30 + 0, 'every fault either handled or deferred');
+  assert.equal(calls.filter((c) => c.method === 'PATCH').length, r.tech_pushes, 'only handled faults are marked');
+  assert.equal(sent[0], 'u1');
+});

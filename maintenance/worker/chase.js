@@ -11,6 +11,11 @@ const FIELDS =
   'id,fault_no,outlet_id,asset_id,asset_type,description,urgency,status,reported_at,reported_by,sla_due_at,technician_id,assigned_at,' +
   'fixed_at,held_at,last_chased_at,chase_count,notified_supply_chain_at,reopened_count,chaser_notices';
 // ops notice -> notification-centre category
+// Cloudflare caps the requests one Worker run may make (50 on the free plan). A push costs one request per device,
+// so the run is budgeted: once about BUDGET requests are spent the remaining faults are left untouched (nothing is
+// marked, nothing sent) and picked up by the next run 5 minutes later. Without it a busy run died half way: pushes
+// already sent but the fault not yet marked as chased, so the technician got the same push again.
+export const BUDGET = 38; // requests this run may spend on pushes + writes (the reads before it use about 12)
 const OPS_CATEGORY = { no_tech: 'no_technician', ops_queue: 'queue_waiting', ops_stale: 'stale_urgent', ops_hold: 'on_hold' };
 
 export async function runChaser(env, now = Date.now(), { send = pushToUser } = {}) {
@@ -34,7 +39,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
     db.get('asset_types?select=asset_type,label,notify_supply_chain'),
   ]);
   const faults = [...new Map([...recent, ...older].map((f) => [f.id, f])).values()];
-  const result = { open: recent.length, auto_assigned: reassigned || 0, tech_pushes: 0, ck_notices: 0, ops_notices: 0, outlet_notices: 0, auto_closed: 0, delivered: 0 };
+  const result = { open: recent.length, auto_assigned: reassigned || 0, tech_pushes: 0, ck_notices: 0, ops_notices: 0, outlet_notices: 0, auto_closed: 0, delivered: 0, deferred: 0 };
   if (!faults.length) return result;
 
   const ids = (xs) => [...new Set(xs.filter(Boolean))].join(',');
@@ -44,7 +49,9 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const typeBy = Object.fromEntries(types.map((t) => [t.asset_type, t]));
   const todo = faults
     .map((f) => ({ f, act: decide({ ...f, uncovered: uncovered.has(f.id) }, typeBy[f.asset_type], now, { open: isOpen(outletBy[f.outlet_id], now) }) }))
-    .filter(({ act }) => act.chaseTech || act.notifyCk || act.notifyOps || act.ckBack || act.notifyOutlet || act.autoClose);
+    .filter(({ act }) => act.chaseTech || act.notifyCk || act.notifyOps || act.ckBack || act.notifyOutlet || act.autoClose)
+    // urgent first, so a busy run defers the minor ones
+    .sort((a, b) => Number(b.f.urgency === 'urgent') - Number(a.f.urgency === 'urgent'));
   if (!todo.length) return result;
 
   const any = (k) => todo.some((x) => x.act[k]);
@@ -64,9 +71,24 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const techBy = Object.fromEntries(techs.map((t) => [t.id, t]));
   const langBy = Object.fromEntries(profiles.map((p) => [p.user_id, p.preferred_language]));
 
+  let spent = 0; // requests used so far (each push: 1 + one per device; each fault: its PATCH and history insert)
+  const counted = async (...args) => {
+    let devices = 0;
+    try {
+      devices = await send(...args);
+      return devices;
+    } finally {
+      spent += 1 + (devices || 0);
+    }
+  };
   const allNotes = []; // notification-centre rows of the whole run: saved in ONE request at the end (request budget)
   for (const { f, act } of todo) {
+    if (spent >= BUDGET) {
+      result.deferred += 1; // next run
+      continue;
+    }
     try {
+      spent += 2;
       await handle(f, act);
     } catch (err) {
       // one bad fault must not stop the others; it is retried on the next run
@@ -100,7 +122,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       let reached = 0;
       for (const u of users) {
         const msg = compose(kind, langOf(u), ctx);
-        const d = await send(env, u.user_id, { ...msg, tag, urgency, url });
+        const d = await counted(env, u.user_id, { ...msg, tag, urgency, url });
         note(u.user_id, category, msg, d);
         reached += d ? 1 : 0;
       }
@@ -119,7 +141,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
       let devices = 0;
       if (tech?.user_id) {
         const msg = compose(act.kind, langBy[tech.user_id], ctx);
-        devices = await send(env, tech.user_id, { ...msg, tag: `mt-${f.id}`, urgency: f.urgency === 'urgent' ? 'high' : 'normal', url });
+        devices = await counted(env, tech.user_id, { ...msg, tag: `mt-${f.id}`, urgency: f.urgency === 'urgent' ? 'high' : 'normal', url });
         note(tech.user_id, 'technician', msg, devices);
       }
       // 15/10: never earlier than the assignment. A fault this run's own assign_waiting just assigned has
