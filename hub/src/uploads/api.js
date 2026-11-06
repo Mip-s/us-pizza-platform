@@ -56,6 +56,15 @@ export async function runSummaries(maxRounds = 4) {
 export const importSales = (payload) => exc('import', payload);
 export const notify = () => exc('notify', {});
 
+// Date (YYYY-MM-DD) of the last sales day imported (null = none yet); operations only, same call as the Exception upload page
+export async function lastSalesDate() {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch('/exception/api/last-sales', { headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  return body.last_sales_date || null;
+}
+
 // Check the uploaded days, 7 at a time (the first call may wait ~1 min while the model wakes up)
 export async function detectAll(days, onProgress = () => {}) {
   const total = { flagged: 0, sales: 0, discounts: 0, voids: 0, voids_checked: 0, partial_days: [] };

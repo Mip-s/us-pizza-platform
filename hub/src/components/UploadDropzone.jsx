@@ -2,7 +2,7 @@ import { useState } from 'react';
 import readXlsxFile from 'read-excel-file/browser';
 import { detectFile } from '../uploads/detect.js';
 import { missingRanges, totalMissing, formatRanges } from '../uploads/gaps.js';
-import { importReport, lastUploadDate, runNow, runSummaries, importSales, detectAll, notify, localDate } from '../uploads/api.js';
+import { importReport, lastUploadDate, lastSalesDate, runNow, runSummaries, importSales, detectAll, notify, localDate } from '../uploads/api.js';
 import { t } from '../i18n.js';
 
 // Daily uploads in one place (6/11, operations only): drop the Codemax / FeedMe exports, each is recognised by its
@@ -62,18 +62,30 @@ export default function UploadDropzone() {
     setBusy(true);
     setSummary([]);
     const pos = pending('purchases');
+    const sales = pending('sales');
+    const found = [];
     if (pos.length) {
       try {
         const last = await lastUploadDate();
         const ranges = missingRanges(pos.map((f) => f.result), last, localDate());
-        if (ranges.length) {
-          setGap({ last, ranges });
-          setBusy(false);
-          return;
-        }
+        if (ranges.length) found.push({ label: t('Purchases'), last, ranges });
       } catch (err) {
         console.error('upload gap check failed:', err.message); // never block an upload because the check failed
       }
+    }
+    if (sales.length) {
+      try {
+        const last = await lastSalesDate();
+        const ranges = missingRanges(sales.map((f) => f.result), last, localDate());
+        if (ranges.length) found.push({ label: t('Sales'), last, ranges });
+      } catch (err) {
+        console.error('sales gap check failed:', err.message);
+      }
+    }
+    if (found.length) {
+      setGap(found);
+      setBusy(false);
+      return;
     }
     save();
   };
@@ -233,10 +245,13 @@ export default function UploadDropzone() {
       {gap && (
         <div className="upload-gap" role="alert">
           <strong>{t('⚠ Missing days since the last upload')}</strong>
-          <p className="small">
-            {t('The last upload was on {last}. These {count} days are not in the file(s) you are about to upload: {days}.', { last: gap.last, count: totalMissing(gap.ranges), days: formatRanges(gap.ranges) })}
-          </p>
-          <p className="muted small">{t('POs and GRNs from those days will not reach the board until a file covering them is uploaded. Export the Purchases Analysis again with an earlier PO date from, or upload anyway.')}</p>
+          {gap.map((g) => (
+            <p className="small" key={g.label}>
+              <strong>{g.label}:</strong>{' '}
+              {t('The last upload was on {last}. These {count} days are not in the file(s) you are about to upload: {days}.', { last: g.last, count: totalMissing(g.ranges), days: formatRanges(g.ranges) })}
+            </p>
+          ))}
+          <p className="muted small">{t('Data from those days will not reach the board until a file covering them is uploaded. Export again with an earlier date from, or upload anyway.')}</p>
           <div className="upload-actions">
             <button type="button" className="login-button upload-btn" onClick={() => setGap(null)} autoFocus>{t('Cancel')}</button>
             <button type="button" className="ghost-button" onClick={save}>{t('Upload anyway')}</button>
