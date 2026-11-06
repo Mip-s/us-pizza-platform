@@ -459,3 +459,28 @@ section + section { margin-top: 48px; }
 .health-item.health-red { background: #fff0f1; color: #a3192c; }
 .health-item.health-amber { background: #fff7e3; color: #7a5200; }
 .health-note { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; }
+
+/* Daily uploads drop zone (operations only, top of the hub) */
+.upload-card { margin-bottom: 18px; cursor: default; display: block; }
+.upload-card:hover { transform: none; border-color: var(--line); box-shadow: inherit; }
+.upload-card p { flex: none; margin: 6px 0 12px; }
+.upload-card .small { font-size: 13px; }
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 22px 14px; border: 2px dashed #aebbe6; border-radius: 14px; background: #f7f9fc; color: var(--ink); cursor: pointer; transition: .15s ease; }
+.dropzone:hover, .dropzone.is-dragging { border-color: var(--blue); background: var(--blue-light); }
+.dropzone.is-busy { opacity: .6; cursor: progress; }
+.upload-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.upload-list li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+.upload-list li.is-error { border-color: #f1b5b0; background: #fff6f5; }
+.upload-list li.is-done { border-color: #a9d8b8; background: #f3fbf6; }
+.upload-list li.is-skipped { opacity: .7; }
+.upload-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.upload-head .link-button { margin-left: auto; font-size: 14px; padding: 4px 6px; }
+.kind-tag { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 3px 9px; color: var(--blue); background: var(--blue-light); }
+.kind-voids { color: #9a6200; background: #fff8ea; }
+.kind-sales { color: var(--green); background: var(--green-light); }
+.upload-error { color: #b42318; font-size: 13px; margin-top: 4px; }
+.upload-ok { color: var(--green); margin: 8px 0 0; }
+.upload-gap { margin-top: 12px; padding: 12px; border: 1px solid #f0cf86; background: #fff8ea; border-radius: 12px; }
+.upload-gap p { margin: 6px 0; }
+.upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.upload-btn { width: auto; margin-top: 0; padding: 11px 22px; }
