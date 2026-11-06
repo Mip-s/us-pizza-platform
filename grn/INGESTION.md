@@ -19,7 +19,7 @@ ignored; a COMPLETED PO counts as received. Grace = `rules.match_after_days` (2 
 | | |
 |---|---|
 | GRN No. on the PO | **done** |
-| no GRN, delivery date + grace not passed | **pending** ("not keyed yet", reminded once per upload day) |
+| no GRN, delivery date + grace not passed | **pending** ("not keyed yet", reminded on every upload) |
 | no GRN, grace passed (and a PO report uploaded after it) | **missing** — chased; repeat offenders escalated |
 | keyed only after it was missing | **keyed after missing** — not chased, still a miss |
 | no PO due that day any more, after a chase (e.g. the PO was cancelled) | **excused** ("No PO due") |

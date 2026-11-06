@@ -1,5 +1,5 @@
 // GRN Chaser — the rules, as pure functions (tested in test/rules.test.mjs).
-//   decide()               : per open GRN check — remind the outlet manager (one per upload day, max MAX_CHASES)
+//   decide()               : per open GRN check — remind the outlet manager (on every upload, while the GRN is still open)
 //                            and, once missing at a repeat offender, escalate to the area manager + HOD (once)
 //   buildSummary()         : the area manager's daily summary
 //   decideUploadReminder() : ops forgot today's Purchases Analysis upload
@@ -73,8 +73,10 @@ export function compose({ templates, typeLabels, key, lang, outlet, check, offen
 
 /**
  * Reminders follow the UPLOADS (the board only learns about a GRN when ops upload the Purchases Analysis).
- * check.uploads_seen = days with a Purchases Analysis upload after the PO delivery date. Each of those days = one reminder
- * (so a second upload the same day, or the 30-min run, never repeats it), at most MAX_CHASES. The status itself is
+ * 6/11 (mip): EVERY upload reminds the outlet manager of every GRN that is still open (pending/missing), as often
+ * as ops upload and chase: no one-per-day limit and no max count. A GRN that is already keyed is no longer open
+ * (run_compliance runs first), so that manager is not pushed. Several open POs of one manager are merged into one push
+ * per run (chase.js). Only the upload triggers it: the 30-min cron never chases. The status itself is
  * by calendar days (run_compliance): 'pending' ("not keyed yet") until the late window is over, then 'missing' ->
  * a repeat offender is escalated to the area manager + HOD. Older than STALE_DAYS: never chased.
  */
@@ -84,10 +86,7 @@ export function decide(check, offender, now = Date.now()) {
   if (check.business_date < localDate(now - STALE_DAYS * 24 * HOUR)) return none;
   const uploads = check.uploads_seen || 0;
   if (!uploads) return none; // no report since the PO delivery date yet
-  // one per upload day, and never twice on the same MYT day (a second "Upload and chase", or catching up after days
-  // without a run, used to send several reminders at once)
-  const chasedToday = !!check.last_chased_at && localDate(Date.parse(check.last_chased_at)) === localDate(now);
-  const chase = check.chase_count < Math.min(uploads, MAX_CHASES) && !chasedToday;
+  const chase = true; // every upload while the check is open (6/11)
   const repeat = offender?.is_repeat_offender ?? (offender?.misses_in_window ?? 0) >= (offender?.repeat_threshold ?? Infinity);
   const escalate = check.status === 'missing' && !check.escalated_at && repeat;
   return { chase, escalate };

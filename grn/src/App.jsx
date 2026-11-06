@@ -583,7 +583,7 @@ function OpsSettings({ rule, onSaved }) {
         {t('Each purchase order in the Purchases Analysis General (any supplier, cancelled POs ignored) needs a GRN. The PO delivery date is only the planned date, so there is no "late": a PO either has a GRN or not. A PO that was never delivered should be cancelled in Codemax.')}
       </p>
       <p className="muted small rules-note">
-        {t('No GRN yet = "not keyed yet": the outlet manager gets one reminder each day a Purchases Analysis is uploaded (max 3). Still no GRN that many days after the delivery date (and a report uploaded after it confirms it) = missing; a repeat offender is then escalated to the area manager and HOD. Keyed only after that = keyed after missing, still a miss. POs older than 7 days are not chased.')}
+        {t('No GRN yet = "not keyed yet": the outlet manager gets a reminder every time a Purchases Analysis is uploaded while the GRN is still not keyed. Still no GRN that many days after the delivery date (and a report uploaded after it confirms it) = missing; a repeat offender is then escalated to the area manager and HOD. Keyed only after that = keyed after missing, still a miss. POs older than 7 days are not chased.')}
       </p>
       <p className="muted small rules-note">
         {t('Repeat offender: missing GRNs within the window reach the miss count, or the % of its PO days (the % rule needs at least 2 misses, so one miss never flags an outlet).')}

@@ -14,7 +14,7 @@ compliance_checks: one row per outlet / PO delivery date
      no GRN yet = pending ("not keyed yet") · rules.match_after_days passed (PO report uploaded after it) = missing
      keyed only after missing = keyed_after_missing (still a miss) · no PO due any more after a chase = excused
       │
-      ├─ outlet managers: one reminder per upload day while pending / missing (max 3, POs ≤ 7 days old),
+      ├─ outlet managers: a reminder on every upload while pending / missing (no max, POs ≤ 7 days old),
       │     in their hub language; the message says when it turns missing
       ├─ repeat offender (rules: N+ misses, or X% of PO days with at least 2 misses, within the window;
       │     missing + keyed-after-missing count) with a missing GRN → once to the area manager + HOD, with the dates
