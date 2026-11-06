@@ -278,7 +278,18 @@ export async function sendSummaries(env, now = Date.now(), { send = pushSender()
   return result;
 }
 
-// Upload reminder: the operations team gets a push when no Codemax report has been uploaded today (11:00, again 16:00).
+// Did the Exception Agent get a sales export today? true/false, or null when we can't tell (never reminded then).
+async function salesUploadedToday(env, dayStart) {
+  try {
+    const rows = await sb(env, { schema: 'exception_agent' }).get(
+      `import_batches?select=id&kind=eq.sales&imported_at=gte.${encodeURIComponent(dayStart)}&limit=1`);
+    return rows.length > 0;
+  } catch {
+    return null;
+  }
+}
+
+// Upload reminder: the operations team gets a push when no Codemax report or sales export has been uploaded today (11:00, again 16:00).
 export async function remindUploads(env, now = Date.now(), { send = pushSender() } = {}) {
   const db = sb(env);
   const pub = sbPublic(env);
@@ -287,7 +298,7 @@ export async function remindUploads(env, now = Date.now(), { send = pushSender()
     db.get(`import_batches?select=source&imported_at=gte.${encodeURIComponent(dayStart)}`),
     db.get(`chase_log?select=sent_at&level=eq.upload_reminder&sent_at=gte.${encodeURIComponent(dayStart)}`),
   ]);
-  const uploaded = { po: batches.some((b) => b.source === 'codemax:po') };
+  const uploaded = { po: batches.some((b) => b.source === 'codemax:po'), sales: await salesUploadedToday(env, dayStart) };
   const result = { upload_reminders: 0, upload_reminders_delivered: 0 };
   // one log row per slot -> count distinct send times (several ops people get the same slot)
   const slotsSent = new Set(sent.map((r) => r.sent_at.slice(0, 13))).size;

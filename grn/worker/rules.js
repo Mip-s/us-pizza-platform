@@ -114,27 +114,36 @@ export function buildSummary(outlets, checks, offenders, max = 6) {
 
 /**
  * Upload reminder for the operations team: the board only knows about GRNs from the Codemax reports ops upload, so
- * a Purchases Analysis General (the POs, which carry the GRNs) is needed every day.
- * Not uploaded today (MYT) -> reminder at UPLOAD_REMIND_AT[0], again at [1] (max one per slot, never at night).
- * uploaded: { po: bool } (today) · sentToday: reminders already sent today -> 'remind' | null
+ * a Purchases Analysis General (the POs, which carry the GRNs) is needed every day; the Exception Agent likewise needs
+ * the day's Sales exports.
+ * Something not uploaded today (MYT) -> reminder at UPLOAD_REMIND_AT[0], again at [1] (max one per slot, never at night).
+ * uploaded: { po: bool, sales?: bool|null } (today; sales null/undefined = couldn't tell, never reminded for it)
+ * sentToday: reminders already sent today -> 'remind' | null
  */
 export const UPLOAD_REMIND_AT = [11, 16]; // MYT hours
+const missingUploads = (uploaded) => ['po', 'sales'].filter((k) => (k === 'po' ? !uploaded.po : uploaded.sales === false));
 export function decideUploadReminder(uploaded, sentToday, now = Date.now()) {
-  if (uploaded.po) return null;
+  if (!missingUploads(uploaded).length) return null;
   const h = localHour(now);
   const due = UPLOAD_REMIND_AT.filter((x) => h >= x).length;
   return sentToday < due && inSendHours(now) ? 'remind' : null;
 }
 
 const UPLOAD_TEXT = {
-  en: { title: "Upload today's Codemax reports", body: "Not uploaded on the GRN board yet today: {files}. GRNs aren't checked and outlets aren't reminded until you upload." },
-  ms: { title: 'Muat naik laporan Codemax hari ini', body: 'Belum dimuat naik ke papan GRN hari ini: {files}. GRN tidak disemak dan outlet tidak diperingatkan sehingga anda memuat naik.' },
-  zh: { title: '请上传今天的 Codemax 报表', body: '今天尚未上传到 GRN 看板：{files}。上传之前，系统不会核对 GRN，也不会提醒门店。' },
-  my: { title: 'ယနေ့ Codemax အစီရင်ခံစာများ တင်ပါ', body: 'ယနေ့ GRN ဘုတ်သို့ မတင်ရသေးပါ- {files}။ မတင်မချင်း GRN ကို မစစ်ဆေးနိုင်ဘဲ ဆိုင်များကိုလည်း သတိမပေးနိုင်ပါ။' },
+  en: { title: "Upload today's reports", body: 'Not uploaded yet today: {files}. {why}',
+    why: { po: "GRNs aren't checked and outlets aren't reminded until you upload.", sales: "Sales exceptions aren't checked until you upload." } },
+  ms: { title: 'Muat naik laporan hari ini', body: 'Belum dimuat naik hari ini: {files}. {why}',
+    why: { po: 'GRN tidak disemak dan outlet tidak diperingatkan sehingga anda memuat naik.', sales: 'Pengecualian jualan tidak disemak sehingga anda memuat naik.' } },
+  zh: { title: '请上传今天的报表', body: '今天尚未上传：{files}。{why}',
+    why: { po: '上传之前，系统不会核对 GRN，也不会提醒门店。', sales: '上传之前，系统不会检查销售异常。' } },
+  my: { title: 'ယနေ့ အစီရင်ခံစာများ တင်ပါ', body: 'ယနေ့ မတင်ရသေးပါ- {files}။ {why}',
+    why: { po: 'မတင်မချင်း GRN ကို မစစ်ဆေးနိုင်ဘဲ ဆိုင်များကိုလည်း သတိမပေးနိုင်ပါ။', sales: 'မတင်မချင်း အရောင်းချွင်းချက်များကို မစစ်ဆေးနိုင်ပါ။' } },
 };
-const FILE_NAMES = { po: 'Purchases Analysis General' };
+const FILE_NAMES = { po: 'Purchases Analysis General', sales: 'Sales (Active + Voided/Cancelled)' };
 export function uploadReminderText(uploaded, lang) {
   const t = UPLOAD_TEXT[lang] || UPLOAD_TEXT.en;
-  const files = ['po'].filter((k) => !uploaded[k]).map((k) => FILE_NAMES[k]).join(' + ');
-  return { title: t.title, body: fill(t.body, { files }) };
+  const missing = missingUploads(uploaded);
+  const files = missing.map((k) => FILE_NAMES[k]).join(' + ');
+  const why = missing.map((k) => t.why[k]).join(' ');
+  return { title: t.title, body: fill(t.body, { files, why }) };
 }

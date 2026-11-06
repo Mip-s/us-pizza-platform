@@ -90,4 +90,14 @@ test('upload reminder for ops: 11:00, again 16:00, only while the Purchases Anal
   assert.equal(decideUploadReminder(none, 2, at('2026-10-01T20:00:00+08:00')), null);      // max 2
   assert.equal(decideUploadReminder({ po: true }, 0, at('2026-10-01T12:00:00+08:00')), null);
   assert.match(uploadReminderText({ po: false }, 'en').body, /Purchases Analysis General/);
+  // sales: reminded when known missing; unknown (null/undefined) never; both missing -> both named
+  const noon = at('2026-10-01T12:00:00+08:00');
+  assert.equal(decideUploadReminder({ po: true, sales: false }, 0, noon), 'remind');
+  assert.equal(decideUploadReminder({ po: true, sales: true }, 0, noon), null);
+  assert.equal(decideUploadReminder({ po: true, sales: null }, 0, noon), null);
+  const both = uploadReminderText({ po: false, sales: false }, 'en').body;
+  assert.match(both, /Purchases Analysis General \+ Sales/);
+  const onlySales = uploadReminderText({ po: true, sales: false }, 'ms').body;
+  assert.match(onlySales, /Sales/);
+  assert.doesNotMatch(onlySales, /GRN/);
 });
