@@ -16,8 +16,6 @@ export function signalText(text) {
           .replace(/repeat offender, (\d+) misses/, (_, n) => t('repeat offender, {n} misses', { n }));
         return t(`{what} ${m[2]} ({day})`, { what: t(m[1]), day: m[3] }) + rest;
       }
-      m = part.match(/^Outlet closed until (\d+\/\d+ \d+:\d+) · (.*)$/);
-      if (m) return t('Outlet closed until {time} · {reason}', { time: m[1], reason: ['Power cut', 'Renovation', 'Internet down', 'Closed for a holiday or event'].includes(m[2]) ? t(m[2]) : m[2] });
       m = part.match(/^GRN repeat offender \((\d+) of (\d+) missed, (\d+) days\)$/);
       if (m) return t('GRN repeat offender ({n} of {d} missed, {days} days)', { n: m[1], d: m[2], days: m[3] });
       m = part.match(/^GRN OK \((\d+) of (\d+) missed, (\d+) days\)$/);

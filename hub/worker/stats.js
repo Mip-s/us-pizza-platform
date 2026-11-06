@@ -71,7 +71,7 @@ export async function handleStats(request, env) {
     let down = 0;
     let monitored = 0;
     for (const id of ids) {
-      const s = stations.closedBy?.[id] ? { status: 'grey' } : deviceSignal(stations.stationsBy[id] || []); // closed mode = not counted
+      const s = deviceSignal(stations.stationsBy[id] || []);
       if (s.status !== 'grey') monitored += 1;
       if (s.status === 'red' || s.status === 'amber') down += 1;
     }

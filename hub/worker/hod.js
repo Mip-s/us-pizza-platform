@@ -98,14 +98,6 @@ export function deviceSignal(stations) {
   return { status: 'green', text: 'All devices online' };
 }
 
-// Closed mode (6/11): the devices signal is grey, never red or amber, while ops have the outlet marked closed.
-// Text format is parsed by signalText in HodPanel.jsx: "Outlet closed until dd/mm HH:MM · reason".
-export function closedSignal(c) {
-  const d = new Date(c.until + TZ_OFFSET_MIN * MIN);
-  const p = (n) => String(n).padStart(2, '0');
-  return { status: 'grey', text: `Outlet closed until ${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} · ${c.reason}` };
-}
-
 export const NOT_CONNECTED = { status: 'grey', text: 'Not connected yet' };
 
 // Open faults per outlet, from the Maintenance Tracker (schema maintenance_tracker), read with the USER's token
@@ -316,7 +308,7 @@ export async function handleHod(request, env) {
   const outlets = await outletsRes.json();
 
   const now = Date.now();
-  const [{ stationsBy, hoursBy, closedBy }, stock, complaints, faults, sales] = await Promise.all([
+  const [{ stationsBy, hoursBy }, stock, complaints, faults, sales] = await Promise.all([
     loadStations(env),
     stockSignals(env, auth),
     complaintSignals(env, outlets.map((o) => o.outlet_id), now),
@@ -325,7 +317,7 @@ export async function handleHod(request, env) {
   ]);
   const rows = outlets.map((o) => {
     const signals = {
-      devices: closedBy[o.outlet_id] ? closedSignal(closedBy[o.outlet_id]) : deviceSignal(stationsBy[o.outlet_id] || []),
+      devices: deviceSignal(stationsBy[o.outlet_id] || []),
       faults: faults ? faults(o.outlet_id) : NOT_CONNECTED,
       stock: stock ? stock[o.outlet_id] || { status: 'grey', text: 'No Codemax data yet' } : NOT_CONNECTED,
       complaints: complaints ? complaints[o.outlet_id] : NOT_CONNECTED,
@@ -364,17 +356,5 @@ export async function loadStations(env) {
   const stationsBy = {};
   for (const r of stRows.results) (stationsBy[r.outlet_id] ||= []).push(r);
   const hoursBy = Object.fromEntries(hoursRows.results.map((r) => [r.outlet_id, r]));
-  // "Outlet closed" mode (set in the POS Uptime Monitor): outlets closed right now. Table missing = none.
-  const closedBy = {};
-  try {
-    const now = Date.now();
-    const rows = (await db.prepare(
-      `SELECT outlet_id, reason, MIN(COALESCE(ended_at, closed_until), closed_until) AS until FROM outlet_closures
-        WHERE MIN(COALESCE(ended_at, closed_until), closed_until) > ? AND created_at <= ? ORDER BY created_at, id`
-    ).bind(now, now).all()).results;
-    for (const r of rows) closedBy[r.outlet_id] = r;
-  } catch {
-    /* migration not applied yet */
-  }
-  return { stationsBy, hoursBy, closedBy };
+  return { stationsBy, hoursBy };
 }
