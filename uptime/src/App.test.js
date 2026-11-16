@@ -24,11 +24,16 @@ const App = require('./App').default;
 
 beforeEach(() => mockProfileCalls.mockClear());
 
-test('signed in with no profile row -> no-access screen, not an endless spinner', async () => {
+test('signed in with no profile row -> redirected to the hub, not a dead end', async () => {
   mockProfileResult = { data: null, error: null };
+  const replace = jest.fn();
+  const loc = window.location;
+  delete window.location;
+  window.location = { ...loc, pathname: '/uptime', replace };
   render(<App />);
-  expect(await screen.findByText(/no access profile yet/i)).toBeInTheDocument();
-  expect(screen.getByText('Sign out')).toBeInTheDocument();
+  expect(await screen.findByText('Go to Operations Hub')).toBeInTheDocument();
+  expect(replace).toHaveBeenCalledWith(expect.stringMatching(/^(\/|https:\/\/us-pizza-operations)/));
+  window.location = loc;
 });
 
 test('profile lookup fails -> error screen with Try again', async () => {
@@ -40,9 +45,10 @@ test('profile lookup fails -> error screen with Try again', async () => {
 });
 
 test('token refresh for the same user does not reload the profile', async () => {
-  mockProfileResult = { data: null, error: null };
+  mockProfileResult = { data: null, error: { message: 'network' } };
+  jest.spyOn(console, 'error').mockImplementation(() => {});
   render(<App />);
-  await screen.findByText(/no access profile yet/i);
+  await screen.findByText(/could not load your access profile/i);
   const calls = mockProfileCalls.mock.calls.length;
   await act(async () => {
     mockListener('TOKEN_REFRESHED', { user: { id: 'u1' } });
