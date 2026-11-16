@@ -939,6 +939,19 @@ const loadProfile = async (userId) => {
   return { profile: data, status: data ? 'ok' : 'none' };
 };
 
+// Sends the signed-in user to the hub home (used when this module has no profile for them).
+function RedirectToHub({ hubHome }) {
+  useEffect(() => { window.location.replace(hubHome); }, [hubHome]);
+  return (
+    <div className="dashboard-shell">
+      <div className="empty-state" style={{ marginTop: 80 }}>
+        <div className="loading-spinner" />
+        <a className="logout-button" href={hubHome}>{t('Go to Operations Hub')}</a>
+      </div>
+    </div>
+  );
+}
+
 // Top-level App: manages the auth session and the signed-in user's profile/role,
 // showing the Login screen until both are available.
 export default function App() {
@@ -1032,21 +1045,24 @@ export default function App() {
     return <Login onLogin={handleLogin} loading={loginLoading} errorMessage={loginError} />;
   }
 
-  if (profileStatus === 'none' || profileStatus === 'error') {
+  // Signed in but no profile row here (the admin account, or a user not set up yet): the hub decides what to show
+  // (admin -> user management, no role -> its own "no access" page). The hub never sends anyone back to a module
+  // they can't open, so this can't loop. Plain link as a fallback if the redirect is blocked.
+  if (profileStatus === 'none') {
+    return <RedirectToHub hubHome={hubHome} />;
+  }
+
+  if (profileStatus === 'error') {
     return (
       <div className="dashboard-shell">
         <div className="empty-state" style={{ marginTop: 80 }}>
           <div>
-            {profileStatus === 'none'
-              ? t('This account has no access profile yet. Ask an administrator to set up your role.')
-              : t('Could not load your access profile. Check your connection and try again.')}
+            {t('Could not load your access profile. Check your connection and try again.')}
           </div>
           <div style={{ marginTop: 16 }}>
-            {profileStatus === 'error' && (
-              <button className="logout-button" onClick={() => applyProfile(session.user.id)}>
-                {t('Try again')}
-              </button>
-            )}
+            <button className="logout-button" onClick={() => applyProfile(session.user.id)}>
+              {t('Try again')}
+            </button>
             <button className="logout-button" onClick={handleLogout}>
               {t('Sign out')}
             </button>
