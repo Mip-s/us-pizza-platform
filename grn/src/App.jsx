@@ -4,7 +4,6 @@ import { supabase, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import { loadAll, saveRule, localDate, ROLES, outletContacts } from './data.js';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
-import Upload from './Upload.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
 
 const REFRESH_MS = 60 * 1000;
@@ -289,7 +288,7 @@ export default function App() {
             <div className="waiting">
               <strong>{t('Waiting for data.')}</strong>{' '}
               {t('Nothing is checked or chased for GRNs until a Purchases Analysis General is uploaded.')}
-              {isOps ? ` ${t('Use "Upload Purchases Analysis" below.')}` : ` ${t('Operations uploads the Purchases Analysis.')}`}
+              {isOps ? ` ${t('Upload the Purchases Analysis on the hub home page.')}` : ` ${t('Operations uploads the Purchases Analysis.')}`}
             </div>
           )}
 
@@ -322,8 +321,6 @@ export default function App() {
             <RepeatOffenders offenders={offenders} outletBy={outletBy} contacts={contacts} rule={rule}
               missDates={(id) => checks.filter((c) => c.outlet_id === id && (c.status === 'missing' || c.status === 'keyed_after_missing') && c.business_date >= days14[0] && c.business_date <= days14[days14.length - 1]).map((c) => c.business_date)} />
           )}
-
-          {isOps && <Upload onImported={async (msg) => { setFlash(msg); await load(); }} />}
 
           {!single && (
             <div className="filters" role="group" aria-label={t('Filters')}>
