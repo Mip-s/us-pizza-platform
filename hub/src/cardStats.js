@@ -10,7 +10,7 @@ export function cardStat(key, stats, role) {
 
   if (key === 'uptime') {
     if (s.down) return { level: 'red', text: plural(s.down, '1 outlet with a device down', '{n} outlets with a device down') };
-    if (s.monitored) return { level: 'green', text: t('All devices online · {n} outlets monitored', { n: s.monitored }) };
+    if (s.monitored) return { level: 'green', text: plural(s.monitored, 'All devices online · 1 outlet monitored', 'All devices online · {n} outlets monitored') };
     return { level: 'grey', text: t('No devices connected yet') };
   }
 

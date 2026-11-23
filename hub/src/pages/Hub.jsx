@@ -27,7 +27,20 @@ export default function Hub() {
   useEffect(() => {
     loadStats();
     const timer = setInterval(loadStats, 60 * 1000);
-    return () => clearInterval(timer);
+    // A phone freezes the timer while the app is in the background (iOS), so the card kept the old numbers —
+    // refresh as soon as the app comes back to the front.
+    const onShow = () => {
+      if (document.visibilityState === 'visible') loadStats();
+    };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('focus', onShow);
+    window.addEventListener('pageshow', onShow);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('focus', onShow);
+      window.removeEventListener('pageshow', onShow);
+    };
   }, [loadStats]);
 
   // Only one dashboard: open it (alerts first — the hub's alerts step must be done)
