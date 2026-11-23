@@ -99,12 +99,20 @@ export async function handleImport(body, user, env) {
 export async function handleDelete(body, env) {
   const { from, to } = body || {};
   if (!isDate(from) || !isDate(to) || from > to) throw new HttpError(400, 'choose a date range');
+  const what = body.kind ?? 'both'; // sales | voids | both
+  if (!['sales', 'voids', 'both'].includes(what)) throw new HttpError(400, 'kind must be sales, voids or both');
+  const outlet = body.outlet_id ?? null; // null = every outlet
+  if (outlet !== null && !/^[0-9a-f-]{36}$/.test(String(outlet))) throw new HttpError(400, 'bad outlet');
   const db = sb(env);
-  const range = `business_date=gte.${from}&business_date=lte.${to}`;
-  const sales = await db.delCount(`daily_sales?${range}`);
-  const voids = await db.delCount(`daily_voids?${range}`);
-  const exceptions = await db.delCount(`exceptions?status=eq.open&${range}`);
-  return { from, to, sales, voids, exceptions };
+  const range = `business_date=gte.${from}&business_date=lte.${to}${outlet ? `&outlet_id=eq.${outlet}` : ''}`;
+  const doSales = what !== 'voids';
+  const doVoids = what !== 'sales';
+  const sales = doSales ? await db.delCount(`daily_sales?${range}`) : 0;
+  const voids = doVoids ? await db.delCount(`daily_voids?${range}`) : 0;
+  // open exceptions that came from the deleted data (discount spikes are judged from sales, void spikes from voids)
+  const kinds = [...(doSales ? ['sales_drop', 'no_sales', 'discount_spike'] : []), ...(doVoids ? ['void_spike'] : [])];
+  const exceptions = await db.delCount(`exceptions?status=eq.open&kind=in.(${kinds.join(',')})&${range}`);
+  return { from, to, kind: what, outlet_id: outlet, sales, voids, exceptions };
 }
 
 // POST /api/alias { name, outlet_id } — operations link a report name that didn't match to the right outlet;

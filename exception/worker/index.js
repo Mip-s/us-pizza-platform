@@ -12,7 +12,7 @@
 //   POST /api/detect {days}        find exceptions on those days (max 7 per call; operations)
 //   POST /api/notify               push the new exceptions to operations + area managers (operations)
 //   POST /api/alias {name, outlet_id}   link (or, outlet_id null, ignore) a report outlet name that didn't match (operations)
-//   POST /api/delete {from, to}    remove uploaded sales + open exceptions for those days (operations)
+//   POST /api/delete {from, to, kind?, outlet_id?}  remove uploaded sales / voids (kind sales|voids|both, default both) + open exceptions for those days, one outlet or all (operations)
 //   POST /api/exceptions/:id {status, note}   acknowledge / resolve / reopen
 //   everything else                the board (./dist)
 //

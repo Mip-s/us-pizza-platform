@@ -4,7 +4,7 @@ import { supabase, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import { loadAll, updateException, ROLES } from './data.js';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
-import Upload from './Upload.jsx';
+import DataTools from './DataTools.jsx';
 import Trends from './Trends.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 
@@ -189,7 +189,7 @@ export default function App() {
         <>
           {!lastUpload && (
             <div className="waiting">
-              <strong>{t('Waiting for data.')}</strong> {data.is_ops ? t('Upload a Sales Summary Listing below to start.') : t('Operations uploads the daily sales.')}
+              <strong>{t('Waiting for data.')}</strong> {data.is_ops ? t('Upload the Sales Summary Listing on the hub home page to start.') : t('Operations uploads the daily sales.')}
             </div>
           )}
 
@@ -227,7 +227,7 @@ export default function App() {
 
           <Trends outlets={data.outlets} outletId={trendId} onPick={setTrendOutlet} />
 
-          {data.is_ops && <Upload outlets={data.outlets} onImported={async (msg) => { setFlash(msg); await load(); }} />}
+          {data.is_ops && <DataTools outlets={data.outlets} uploads={data.uploads} />}
 
           <PagedSection id="exc-resolved" title={t('Resolved')} items={resolved} defaultOpen={false} showCount={false}
             empty={<p className="muted">{t('No resolved exceptions in this period.')}</p>}>
