@@ -5,7 +5,9 @@ Operations upload the Codemax/FeedMe **Sales Summary Listing** every morning. Ea
 judged only from the days before it? **Chronos-2** (Amazon's pretrained forecasting model, on Modal — `../modal_app.py`,
 endpoint `expect`) answers with an expected figure and a normal range; when it can't be reached, the outlet's usual sales
 for that weekday are used. A day below **half** of expected is an exception (`no sales` = sold the week before, missing
-from the report). New exceptions go as one push per person to operations (HOD) and the outlet's area manager, in their
+from the report). The model and the weekday fallback learn from clean days only: a day already below half of the outlet's usual
+for its weekday is replaced by that usual before forecasting (`rules.cleanHistory`), so day 2 and day 3 of a slump are flagged too;
+on the 2nd+ collapsed day in a row the expectation is never lower than that usual. New exceptions go as one push per person to operations (HOD) and the outlet's area manager, in their
 language, and to the hub's notification centre. Outlet / area managers see their own outlets on the board and can mark
 an exception "looking into it" / resolved with a note.
 

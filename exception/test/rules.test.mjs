@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nameKey, isMfm, resolver, weekdayBaseline, judge, detectDays, addDays, judgeDiscount, judgeVoids } from '../worker/rules.js';
+import { nameKey, isMfm, resolver, weekdayBaseline, judge, detectDays, addDays, judgeDiscount, judgeVoids, cleanHistory } from '../worker/rules.js';
 import { summary } from '../worker/messages.js';
 
 const outlets = [
@@ -110,4 +110,38 @@ test('partial export: a day with only a few of last week\'s outlets is not compl
   assert.equal(dayComplete(['a', 'b', 'c', 'd', 'e', 'f'], active), true); // 6 of 10 (one or two closed is normal)
   assert.equal(dayComplete(['a', 'b'], ['a', 'b', 'c']), true); // too few active outlets to judge
   assert.equal(dayComplete(['x', 'y', 'z'], active), false); // rows for outlets that were not active don't count
+});
+
+test('cleanHistory: a collapsed day is replaced by the usual weekday, so a slump is not learnt', () => {
+  // 5 weeks of ~1000 on every day, then three bad days in a row
+  const rows = [];
+  for (let i = 0; i < 35; i++) rows.push({ business_date: addDays('2026-10-01', i), net: 1000 });
+  rows.push({ business_date: '2026-11-05', net: 300 }, { business_date: '2026-11-06', net: 350 }, { business_date: '2026-11-07', net: 400 });
+  rows.push({ business_date: '2026-11-08', net: 1000 });
+  const c = cleanHistory(rows);
+  const at = (d) => c.rows.find((r) => r.business_date === d).net;
+  assert.equal(at('2026-11-05'), 1000);
+  assert.equal(at('2026-11-07'), 1000);
+  assert.equal(at('2026-11-08'), 1000);
+  assert.deepEqual([c.info['2026-11-05'].run, c.info['2026-11-06'].run, c.info['2026-11-07'].run, c.info['2026-11-08'].run], [1, 2, 3, 0]);
+  assert.equal(c.info['2026-11-06'].collapsed, true);
+  assert.equal(c.info['2026-11-08'].collapsed, false);
+});
+
+test('cleanHistory: a lasting change is accepted as the new normal after CLEAN_MAX_RUN days', () => {
+  const rows = [];
+  for (let i = 0; i < 35; i++) rows.push({ business_date: addDays('2026-09-01', i), net: 1000 });
+  for (let i = 0; i < 60; i++) rows.push({ business_date: addDays('2026-10-06', i), net: 300 });
+  const c = cleanHistory(rows);
+  assert.equal(c.rows.at(-1).net, 300); // learnt in the end
+  assert.equal(c.info['2026-10-06'].collapsed, true);
+  assert.equal(c.info[addDays('2026-10-06', 20)].collapsed, false);
+});
+
+test('cleanHistory: too little history or a tiny outlet is left alone', () => {
+  const few = cleanHistory([{ business_date: '2026-11-01', net: 900 }, { business_date: '2026-11-02', net: 100 }]);
+  assert.equal(few.rows[1].net, 100);
+  const tiny = [];
+  for (let i = 0; i < 30; i++) tiny.push({ business_date: addDays('2026-10-01', i), net: i === 29 ? 50 : 200 });
+  assert.equal(cleanHistory(tiny).rows[29].net, 50); // usual 200 < MIN_EXPECTED
 });
