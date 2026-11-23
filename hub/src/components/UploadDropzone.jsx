@@ -3,6 +3,7 @@ import readXlsxFile from 'read-excel-file/browser';
 import { detectFile } from '../uploads/detect.js';
 import { missingRanges, totalMissing, formatRanges } from '../uploads/gaps.js';
 import { importReport, lastUploadDate, lastSalesDate, runNow, runSummaries, importSales, detectAll, notify, localDate } from '../uploads/api.js';
+import ClearData from './ClearData.jsx';
 import { t } from '../i18n.js';
 
 // Daily uploads in one place (6/11, operations only): drop the Codemax / FeedMe exports, each is recognised by its
@@ -10,7 +11,8 @@ import { t } from '../i18n.js';
 //   Purchases Analysis General        -> GRN Chaser (import, gap check, chase, area manager summary)
 //   Sales Summary Listing: Active     -> Exception Agent (import, check the days, send the ranked push)
 //   Sales Summary Listing: Voided+Cancelled -> Exception Agent (voids)
-// The modules' own upload pages keep working; this runs the same steps through the same Worker endpoints.
+// The modules no longer have upload pages (23/11): this is the only place to upload. ClearData (below the box) removes
+// wrongly uploaded days.
 const KIND = { purchases: 'Purchases', sales: 'Sales', voids: 'Voids' };
 const GOES_TO = { purchases: 'GRN Chaser', sales: 'Exception Agent', voids: 'Exception Agent' };
 const span = (r) => (r.from ? (r.from === r.to ? r.from : `${r.from} – ${r.to}`) : '');
@@ -267,6 +269,8 @@ export default function UploadDropzone() {
           <span className="muted small">{[...new Set(files.filter((f) => f.type && !f.error && !f.done).map((f) => t(GOES_TO[f.type])))].join(' · ')}</span>
         </div>
       )}
+
+      <ClearData />
     </section>
   );
 }

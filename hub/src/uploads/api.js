@@ -78,3 +78,23 @@ export async function detectAll(days, onProgress = () => {}) {
   onProgress(days.length, days.length);
   return total;
 }
+
+// ---- Clearing uploaded data (operations only) ----
+// Exception Agent: kind = sales | voids | both, outlet_id null = all outlets (POST /exception/api/delete)
+export const deleteSales = (from, to, kind, outletId) => exc('delete', { from, to, kind, outlet_id: outletId || null });
+// GRN Chaser: POs whose due day is in the range (needs supabase/020_clear_po_range.sql in the GRN repo)
+export async function clearPoRange(from, to, outletId) {
+  const { data, error } = await supabase.schema('grn_chaser').rpc('clear_po_range', { p_from: from, p_to: to, p_outlet: outletId || null });
+  if (error) throw new Error(/clear_po_range/.test(error.message) ? 'The GRN range-delete is not installed in Supabase yet (run supabase/020_clear_po_range.sql).' : error.message);
+  return data;
+}
+export async function clearAllGrn() {
+  const { data, error } = await supabase.schema('grn_chaser').rpc('clear_all_data');
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function listOutlets() {
+  const { data, error } = await supabase.from('outlets').select('outlet_id, code, name').order('code');
+  if (error) throw new Error(error.message);
+  return data || [];
+}

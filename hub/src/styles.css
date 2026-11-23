@@ -484,3 +484,9 @@ section + section { margin-top: 48px; }
 .upload-gap p { margin: 6px 0; }
 .upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
 .upload-btn { width: auto; margin-top: 0; padding: 11px 22px; }
+
+/* Clear uploaded data (under the upload box) */
+.clear-data { margin-top: 14px; }
+.clear-data.danger-zone { margin-top: 18px; gap: 12px; }
+.clear-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.clear-row label { font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
