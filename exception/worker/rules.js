@@ -20,6 +20,8 @@ export const VOID_MULT = 3; // voids at least 3x the outlet's usual day
 export const VOID_Z = 5; //   ... and 5 robust spreads above it
 export const VOID_MIN_RM = 200; // ... and at least RM200 voided
 export const VOID_SHARE = 0.10; // ... and at least 10% of that day's sales
+export const CLEAN_WEEKS = 4; // collapsed days are replaced by the median of this many earlier same-weekday days
+export const CLEAN_MAX_RUN = 14; // after this many collapsed days in a row it is the new normal and is no longer replaced
 export const MIN_COVERAGE = 0.6; // a day is only complete when at least this share of the outlets that sold in the week before have a row
 export const CRIT_RM = 500; // RM at stake from which an exception shows red
 const DAY = 86400e3;
@@ -81,6 +83,33 @@ export function robust(values) {
   const med = (a) => (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2);
   const m = med(s);
   return { median: m, spread: 1.4826 * med(values.map((v) => Math.abs(v - m)).sort((a, b) => a - b)) };
+}
+
+// History for the forecast without the outlet's own bad days. Chronos-2 forecasts from the recent level, so after a
+// collapse (outage, closed half the day) it expects a collapse again and day 2 and day 3 of the slump looked normal.
+// A day below FLAG_BELOW x the usual for its weekday (median of the last CLEAN_WEEKS clean same-weekday days, at least
+// 2 of them, within 5 weeks) is replaced by that usual, so the model never learns from it. Judging still uses the real
+// sales. After CLEAN_MAX_RUN collapsed days in a row the level is accepted (a real change, not a bad patch).
+// rows: one outlet's [{ business_date, net }] (net > 0), oldest first
+// -> { rows: same rows with collapsed days replaced, info: { day: { ref, collapsed, run } } }
+export function cleanHistory(rows) {
+  const out = [];
+  const info = {};
+  let run = 0;
+  for (const r of rows) {
+    const same = [];
+    for (let i = out.length - 1; i >= 0 && same.length < CLEAN_WEEKS; i--) {
+      if (daysBetween(out[i].business_date, r.business_date) > 35) break;
+      if (weekday(out[i].business_date) === weekday(r.business_date)) same.push(out[i].net);
+    }
+    const ref = same.length >= 2 ? robust(same).median : null;
+    const low = ref != null && ref >= MIN_EXPECTED && r.net < FLAG_BELOW * ref;
+    run = low ? run + 1 : 0;
+    const collapsed = low && run <= CLEAN_MAX_RUN;
+    out.push({ ...r, net: collapsed ? ref : r.net });
+    info[r.business_date] = { ref, collapsed, run };
+  }
+  return { rows: out, info };
 }
 
 // Discount spike. day: { gross, discount }; hist: [{ gross, discount }] (the outlet's days before, gross > 0)

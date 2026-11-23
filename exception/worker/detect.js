@@ -14,7 +14,7 @@
 
 import { sb } from './supabase.js';
 import {
-  addDays, dayComplete, judge, judgeDiscount, judgeVoids, weekdayBaseline, todayMYT,
+  addDays, cleanHistory, dayComplete, judge, judgeDiscount, judgeVoids, weekdayBaseline, todayMYT,
   HISTORY_DAYS, BASELINE_MIN_DAYS, NOTIFY_RECENT_DAYS, DETECT_PER_CALL, TRAIL_DAYS,
 } from './rules.js';
 
@@ -69,14 +69,18 @@ export async function runDetect(env, days, now = Date.now()) {
   }
   const outlets = Object.keys(byOutlet);
 
+  // the model and the baseline learn from the outlet's clean days only: collapsed days are replaced by the usual
+  // for that weekday (rules.cleanHistory), so day 2 and 3 of a slump are not "expected" to be low as well
+  const clean = Object.fromEntries(outlets.map((o) => [o, cleanHistory(byOutlet[o])]));
+
   // Chronos-2: all days in one call
-  const series = outlets.map((o) => ({ id: o, dates: byOutlet[o].map((r) => r.business_date), values: byOutlet[o].map((r) => r.net) }));
+  const series = outlets.map((o) => ({ id: o, dates: clean[o].rows.map((r) => r.business_date), values: clean[o].rows.map((r) => r.net) }));
   const ai = await chronos(env, series, days);
   const aiBy = {};
   for (const e of ai.expected || []) aiBy[`${e.id}|${e.date}`] = e;
 
   // baseline from the history before the first day (one pass: cheap on the Worker's CPU)
-  const base = weekdayBaseline(rows.filter((r) => r.business_date < days[0] && r.net > 0));
+  const base = weekdayBaseline(outlets.flatMap((o) => clean[o].rows.filter((r) => r.business_date < days[0]).map((r) => ({ ...r, outlet_id: o }))));
 
   const flags = [];
   let checked = 0;
@@ -100,9 +104,14 @@ export async function runDetect(env, days, now = Date.now()) {
       // sales below expected / missing
       if (before.length >= BASELINE_MIN_DAYS && (sale || (complete && before.some((r) => r.business_date >= addDays(day, -7))))) {
         const a = aiBy[`${o}|${day}`];
-        const exp = a
+        let exp = a
           ? { expected: a.p50, low: a.p10, high: a.p90, method: 'chronos2' }
           : base(o, day) != null ? { expected: base(o, day), low: null, high: null, method: 'baseline' } : null;
+        // 2nd+ collapsed day in a row: never expect less than the usual for that weekday, whatever the model says
+        const slump = clean[o].info[day];
+        if (exp && sale && slump?.collapsed && slump.run > 1 && slump.ref > exp.expected) {
+          exp = { expected: slump.ref, low: null, high: null, method: 'weekday' };
+        }
         checked += 1;
         const j = judge(sale, exp);
         if (j) {
