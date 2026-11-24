@@ -183,7 +183,7 @@ test('POS back but KDS still down -> alert says POS is back, KDS still down', as
   await send(posWithOds());                                  // POS back, KDS still closed
   const back = await runMonitor(db, Date.now() + 1.2*MIN);
   assert.equal(back[0].overall, 'DEGRADED');
-  assert.equal(back[0].title, '✅ POS BACK UP · ⚠️ KDS APP CLOSED · US Pizza SS15'); // KDS-2 never reported, so KDS-1 = all of KDS
+  assert.equal(back[0].title, '✅ SS15 · POS BACK UP · ⚠️ KDS APP CLOSED'); // KDS-2 never reported, so KDS-1 = all of KDS
   assert.match(back[0].message, /^✅ POS back online\. ⚠️ DEGRADED SERVICE/);
   assert.match(back[0].message, /📴 App closed \(device is on\): KDS\. Please contact the outlet staff/);
 });
@@ -301,19 +301,19 @@ test('push title puts the down systems first', async () => {
   const name = 'US Pizza Kota Damansara';
   assert.equal(
     pushTitle(name, 'CRITICAL_DOWN', [st('pos', 'POS-1', 'confirmed'), st('kds', 'KDS-1', 'normal')]),
-    '🚨 POS DOWN · US Pizza Kota Damansara'
+    '🚨 Kota Damansara · POS DOWN'
   );
   assert.equal(
     pushTitle(name, 'DEGRADED', [
       st('pos', 'POS-1', 'normal'), st('kds', 'KDS-1', 'normal'), st('kds', 'KDS-2', 'confirmed'),
       st('ods', 'ODS-1', 'confirmed'), st('kiosk', 'SOK-1', 'unknown'),
     ]),
-    '⚠️ KDS-2 · ODS DOWN · US Pizza Kota Damansara'
+    '⚠️ Kota Damansara · KDS-2 · ODS DOWN'
   );
-  assert.equal(pushTitle(name, 'HEALTHY', [st('pos', 'POS-1', 'normal')]), '✅ BACK ONLINE · US Pizza Kota Damansara');
+  assert.equal(pushTitle(name, 'HEALTHY', [st('pos', 'POS-1', 'normal')]), '✅ Kota Damansara · BACK ONLINE');
   assert.equal(
     pushTitle(name, 'CRITICAL_DOWN', [st('pos', 'POS-1', 'confirmed'), st('kds', 'KDS-1', 'confirmed'), st('kiosk', 'SOK-1', 'unknown')]),
-    '🚨 ALL SYSTEMS DOWN · US Pizza Kota Damansara'
+    '🚨 Kota Damansara · ALL SYSTEMS DOWN'
   );
   const now = Date.now();
   // every device with an agent silent -> no signal from the outlet
@@ -323,7 +323,7 @@ test('push title puts the down systems first', async () => {
       { channel: 'kds', station: 'KDS-1', status: 'confirmed', last_seen_at: now - 15 * MIN },
       st('ods', 'ODS-1', 'normal'),
     ], now),
-    '🚨 ALL SYSTEMS DOWN (NO SIGNAL) · US Pizza Kota Damansara'
+    '🚨 Kota Damansara · ALL SYSTEMS DOWN (NO SIGNAL)'
   );
   // POS silent but the KDS agent still reports -> only the POS is down
   assert.equal(
@@ -331,13 +331,13 @@ test('push title puts the down systems first', async () => {
       { channel: 'pos', station: 'POS-1', status: 'confirmed', last_seen_at: now - 15 * MIN },
       { channel: 'kds', station: 'KDS-1', status: 'normal', last_seen_at: now - 1 * MIN },
     ], now),
-    '🚨 POS DOWN · US Pizza Kota Damansara'
+    '🚨 Kota Damansara · POS DOWN'
   );
   // POS came back, KDS still down
   assert.equal(
     pushTitle(name, 'DEGRADED', [st('pos', 'POS-1', 'normal'), st('kds', 'KDS-1', 'confirmed'), st('kds', 'KDS-2', 'normal')],
       now, new Set(['pos|POS-1'])),
-    '✅ POS BACK UP · ⚠️ KDS-1 STILL DOWN · US Pizza Kota Damansara'
+    '✅ Kota Damansara · POS BACK UP · ⚠️ KDS-1 STILL DOWN'
   );
   // POS app closed but the PC is still reporting -> just POS
   assert.equal(
@@ -345,7 +345,7 @@ test('push title puts the down systems first', async () => {
       { channel: 'pos', station: 'POS-1', status: 'confirmed', last_seen_at: now - 1 * MIN },
       st('kds', 'KDS-1', 'normal'),
     ], now),
-    '🚨 POS DOWN · US Pizza Kota Damansara'
+    '🚨 Kota Damansara · POS DOWN'
   );
 });
 
