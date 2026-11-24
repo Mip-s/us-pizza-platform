@@ -163,8 +163,9 @@ export function pushTitle(outletName, overall, stations, now = Date.now(), recov
   const T = (en, vars) => tr(lang, en, vars);
   const names = (list) => list.map((p) => T(p)).join(' · '); // device names stay
   const status = T(String(overall).replace('_', ' '));
-  const name = outletName || T('Unknown Outlet');
-  if (overall === 'HEALTHY') return T('✅ BACK ONLINE · {name}', { name });
+  // Outlet name FIRST (without the "US Pizza" prefix) so it is not cut off on a lock screen
+  const name = (outletName || T('Unknown Outlet')).replace(/^US Pizza\s+/i, '');
+  if (overall === 'HEALTHY') return T('✅ {name} · BACK ONLINE', { name });
 
   // Outlet went silent: every device with an agent stopped reporting at all
   // -> likely power / internet loss, nothing at the outlet is visible.
@@ -172,7 +173,7 @@ export function pushTitle(outletName, overall, stations, now = Date.now(), recov
   const silent = agents.length > 0 && agents.some((s) => s.channel === 'pos') && agents.every(
     (s) => s.status === 'confirmed' && s.last_seen_at && now - s.last_seen_at > CONFIG.HEARTBEAT_TIMEOUT_MIN * MIN
   );
-  if (silent) return T('🚨 ALL SYSTEMS DOWN (NO SIGNAL) · {name}', { name });
+  if (silent) return T('🚨 {name} · ALL SYSTEMS DOWN (NO SIGNAL)', { name });
 
   // Something came back but the outlet is not fully healthy yet:
   //   ✅ POS BACK UP · ⚠️ KDS-1 STILL DOWN · US Pizza Kota Damansara
@@ -182,11 +183,11 @@ export function pushTitle(outletName, overall, stations, now = Date.now(), recov
     const stillClosed = closedSystems(stations);
     const icon = overall === 'CRITICAL_DOWN' ? '🚨' : '⚠️';
     if (!still.length && stillClosed.length) {
-      return T('✅ {back} BACK UP · {icon} {closed} APP CLOSED · {name}', { back: names(back), icon, closed: names(stillClosed), name });
+      return T('✅ {name} · {back} BACK UP · {icon} {closed} APP CLOSED', { back: names(back), icon, closed: names(stillClosed), name });
     }
     return still.length
-      ? T('✅ {back} BACK UP · {icon} {still} STILL DOWN · {name}', { back: names(back), icon, still: names(still), name })
-      : T('✅ {back} BACK UP · {icon} {status} · {name}', { back: names(back), icon, status, name });
+      ? T('✅ {name} · {back} BACK UP · {icon} {still} STILL DOWN', { back: names(back), icon, still: names(still), name })
+      : T('✅ {name} · {back} BACK UP · {icon} {status}', { back: names(back), icon, status, name });
   }
 
   // Every monitored category is completely down
@@ -194,15 +195,15 @@ export function pushTitle(outletName, overall, stations, now = Date.now(), recov
   const allDown = monitoredChans.length >= 2 && monitoredChans.every((c) =>
     stations.filter((s) => s.channel === c && s.status !== 'unknown').every((s) => s.status === 'confirmed' && s.cause !== 'app_closed')
   );
-  if (allDown) return T('🚨 ALL SYSTEMS DOWN · {name}', { name });
+  if (allDown) return T('🚨 {name} · ALL SYSTEMS DOWN', { name });
 
   const down = downSystems(stations);
   const closed = closedSystems(stations);
   const icon = overall === 'CRITICAL_DOWN' ? '🚨' : '⚠️';
   // App closed (device is on): tell the staff to open it, rather than calling it a breakdown
-  if (closed.length && down.length) return T('{icon} {what} DOWN · {closed} APP CLOSED · {name}', { icon, what: names(down), closed: names(closed), name });
-  if (closed.length) return T('{icon} {what} APP CLOSED · {name}', { icon, what: names(closed), name });
-  return down.length ? T('{icon} {what} DOWN · {name}', { icon, what: names(down), name }) : `${icon} ${status} · ${name}`;
+  if (closed.length && down.length) return T('{icon} {name} · {what} DOWN · {closed} APP CLOSED', { icon, what: names(down), closed: names(closed), name });
+  if (closed.length) return T('{icon} {name} · {what} APP CLOSED', { icon, what: names(closed), name });
+  return down.length ? T('{icon} {name} · {what} DOWN', { icon, what: names(down), name }) : `${icon} ${name} · ${status}`;
 }
 
 export function evaluateOverall(stations) {
