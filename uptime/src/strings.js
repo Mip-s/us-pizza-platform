@@ -1,6 +1,17 @@
 // POS Uptime Monitor translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are. Alert texts from worker/core.js are matched in alertText() (App.js).
 const ms = {
+  "Card readers": "Pembaca kad",
+  "Speakers": "Pembesar suara",
+  "NVR": "NVR",
+  "CCTV": "CCTV",
+  "Printers": "Pencetak",
+  "Router": "Penghala",
+  "Switch": "Suis",
+  "Wi-Fi": "Wi-Fi",
+  "Other devices": "Peranti lain",
+  "no reply": "tiada respons",
+  "last reply {time}": "respons terakhir {time}",
   '{n}/{total} app closed': '{n}/{total} apl ditutup',
   'app closed · contact staff': 'apl ditutup · hubungi kakitangan',
   '📴 App closed (device is on): {systems}. Please contact the outlet staff to open it.': '📴 Apl ditutup (peranti hidup): {systems}. Sila hubungi kakitangan cawangan untuk membukanya.',
@@ -75,6 +86,17 @@ const ms = {
 };
 
 const zh = {
+  "Card readers": "刷卡机",
+  "Speakers": "扬声器",
+  "NVR": "NVR",
+  "CCTV": "监控摄像头",
+  "Printers": "打印机",
+  "Router": "路由器",
+  "Switch": "交换机",
+  "Wi-Fi": "Wi-Fi",
+  "Other devices": "其他设备",
+  "no reply": "无响应",
+  "last reply {time}": "最后响应 {time}",
   '{n}/{total} app closed': '{n}/{total} 应用已关闭',
   'app closed · contact staff': '应用已关闭 · 请联系店员',
   '📴 App closed (device is on): {systems}. Please contact the outlet staff to open it.': '📴 应用已关闭（设备开机）：{systems}。请联系分店员工重新打开。',
@@ -149,6 +171,17 @@ const zh = {
 };
 
 const my = {
+  "Card readers": "ကတ်ဖတ်စက်များ",
+  "Speakers": "စပီကာများ",
+  "NVR": "NVR",
+  "CCTV": "CCTV",
+  "Printers": "ပရင့်တာများ",
+  "Router": "ရောက်တာ",
+  "Switch": "ခလုတ်",
+  "Wi-Fi": "Wi-Fi",
+  "Other devices": "အခြားစက်ပစ္စည်းများ",
+  "no reply": "တုံ့ပြန်မှု မရှိ",
+  "last reply {time}": "နောက်ဆုံး တုံ့ပြန်ချိန် {time}",
   '{n}/{total} app closed': '{n}/{total} အက်ပ် ပိတ်ထား',
   'app closed · contact staff': 'အက်ပ် ပိတ်ထား · ဝန်ထမ်းကို ဆက်သွယ်ပါ',
   '📴 App closed (device is on): {systems}. Please contact the outlet staff to open it.': '📴 အက်ပ် ပိတ်ထားသည် (စက် ဖွင့်ထား): {systems}။ ပြန်ဖွင့်ရန် ဆိုင်ဝန်ထမ်းကို ဆက်သွယ်ပါ။',

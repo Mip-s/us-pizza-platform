@@ -55,7 +55,7 @@ async function saveNotifications(env, rows) {
 
 // Returns number of notifications delivered.
 // texts = { en: { title, body }, ms: …, zh: …, my: … } from core.js; each person gets their hub language.
-export async function sendAlertPush(env, { outlet, overall, message, title, texts }) {
+export async function sendAlertPush(env, { outlet, overall, message, title, texts, tag }) {
   if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) return 0;
   const userIds = await recipientUserIds(env, outlet.outlet_id);
   if (userIds.length === 0) return 0;
@@ -75,7 +75,7 @@ export async function sendAlertPush(env, { outlet, overall, message, title, text
     return JSON.stringify({
       title: txt.title || title || `${outlet.name}: ${String(overall).replace('_', ' ')}`, // e.g. "🚨 POS DOWN · US Pizza Kota Damansara"
       body: txt.body || message,
-      tag: `outlet-${outlet.outlet_id}`,
+      tag: tag || `outlet-${outlet.outlet_id}`,
       // 12/10: opens the uptime page searched to this outlet (hub: /uptime; old URL: /uptime is stripped to /)
       url: `/uptime?q=${encodeURIComponent(outlet.code || '')}`,
     });
@@ -88,7 +88,7 @@ export async function sendAlertPush(env, { outlet, overall, message, title, text
     subs.map(async (s) => {
       try {
         const payload = await buildPushPayload(
-          { data: dataFor(langOf.get(s.user_id) || 'en'), options: { ttl: 3600, urgency: overall === 'HEALTHY' ? 'normal' : 'high' } },
+          { data: dataFor(langOf.get(s.user_id) || 'en'), options: { ttl: 3600, urgency: overall === 'HEALTHY' || overall === 'LAN_OK' ? 'normal' : 'high' } },
           { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
           vapid
         );

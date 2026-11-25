@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getPlatformProxy } from 'wrangler';
+import { runLanMonitor } from '../lan.js';
 import { runMonitor, sha256Hex, isOutletOpen } from '../core.js';
 import { handleHeartbeat } from '../heartbeat.js';
 import { handleStatus } from '../status.js';
@@ -392,4 +393,60 @@ test('message changed since the last alert (new wording / cause) -> one fresh al
   const a = await runMonitor(db, t0 + 3*MIN);
   assert.equal(a.length, 1); assert.match(a[0].message, /App closed/);
   assert.equal((await runMonitor(db, t0 + 4*MIN)).length, 0);
+});
+
+test('LAN devices: stored + shown, never alert, never become stations', async () => {
+  await reset();
+  await db.exec('CREATE TABLE IF NOT EXISTS lan_state (outlet_id TEXT NOT NULL, device TEXT NOT NULL, kind TEXT, ip TEXT, ok INTEGER, last_seen_at INTEGER, last_ok_at INTEGER, changed_at INTEGER, by_station TEXT, alerted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (outlet_id, device))');
+  await db.prepare('DELETE FROM lan_state').run();
+  const lan = (nvr, cam) => ({ metrics: [
+    ...tg().metrics,
+    { name: 'ping', tags: { pos_station: 'POS-1', lan_device: 'NVR', lan_kind: 'nvr', url: '192.168.0.50' }, fields: { result_code: nvr ? 0 : 1 }, timestamp: Math.floor(Date.now()/1000) },
+    { name: 'ping', tags: { pos_station: 'POS-1', lan_device: 'CAM-01', lan_kind: 'camera', url: '192.168.0.51' }, fields: { result_code: cam ? 0 : 1 }, timestamp: Math.floor(Date.now()/1000) },
+  ]});
+  let r = await send(lan(true, true));
+  assert.equal(r.body.lan, 2); assert.equal(r.body.accepted, 3);
+  const t0 = Date.now(); await runMonitor(db, t0);
+  const c1 = (await db.prepare("SELECT changed_at FROM lan_state WHERE device='CAM-01'").first()).changed_at;
+  await new Promise((x) => setTimeout(x, 5));
+  await send(lan(true, false));                     // camera goes down
+  await send(lan(true, false));                     // repeat: changed_at must not move again
+  const row = await db.prepare("SELECT ok, changed_at, last_ok_at FROM lan_state WHERE device='CAM-01'").first();
+  assert.equal(row.ok, 0); assert.ok(row.changed_at > c1); assert.ok(row.last_ok_at);
+  assert.equal((await runMonitor(db, t0 + 5*MIN)).length, 0, 'LAN down never alerts');
+  assert.deepEqual(Object.keys(await states()).sort(), ['kds/KDS-1', 'kds/KDS-2', 'pos/POS-1']);
+});
+
+test('LAN alert: separate, confirmed after 5 min, one grouped push, recovery, closed outlet', async () => {
+  await reset();
+  await db.prepare('DELETE FROM lan_state').run();
+  const lan = (nvr, cam1, cam2) => ({ metrics: [
+    ...tg().metrics,
+    ...[['NVR', 'nvr', nvr], ['CAM-01', 'camera', cam1], ['CAM-02', 'camera', cam2]].map(([d, k, ok]) =>
+      ({ name: 'ping', tags: { pos_station: 'POS-1', lan_device: d, lan_kind: k, url: '192.168.0.5' }, fields: { result_code: ok ? 0 : 1 }, timestamp: Math.floor(Date.now()/1000) })),
+  ]});
+  await send(lan(true, true, true));
+  const t0 = Date.now();
+  assert.equal((await runLanMonitor(db, t0)).length, 0);
+  await send(lan(true, false, false));
+  assert.equal((await runLanMonitor(db, t0 + 2*MIN)).length, 0, 'blip: not confirmed yet');
+  await db.prepare('UPDATE lan_state SET changed_at = changed_at - ?').bind(6*MIN).run();
+  const a = await runLanMonitor(db, Date.now());
+  assert.equal(a.length, 1); assert.equal(a[0].overall, 'LAN_DOWN');
+  assert.match(a[0].texts.en.title, /LAN CAM-01, CAM-02 NOT RESPONDING/);
+  assert.equal((await runLanMonitor(db, Date.now())).length, 0, 'no repeat');
+  assert.equal((await runMonitor(db, Date.now())).length, 0, 'outlet status/alerts untouched');
+  assert.equal((await db.prepare('SELECT COUNT(*) n FROM alerts').first()).n, 0);
+  await send(lan(true, true, false));                       // CAM-01 back, CAM-02 still down
+  const b = await runLanMonitor(db, Date.now());
+  assert.equal(b.length, 1); assert.equal(b[0].overall, 'LAN_OK'); assert.match(b[0].texts.en.title, /CAM-01 BACK/);
+  // closed outlet: a new failure does not alert, a recovery still does
+  await db.prepare("UPDATE outlets SET operating_hours = ?, opening_time = '03:00', closing_time = '03:01'").bind(JSON.stringify(Object.fromEntries(['mon','tue','wed','thu','fri','sat','sun'].map(d => [d, [['03:00','03:01']]])))).run();
+  await send(lan(false, true, false));
+  await db.prepare('UPDATE lan_state SET changed_at = changed_at - ?').bind(10*MIN).run();
+  const c = await runLanMonitor(db, Date.now());
+  const closedNow = !isOutletOpen((await db.prepare('SELECT * FROM outlets').first()), Date.now());
+  if (closedNow) assert.equal(c.length, 0, 'closed: no new LAN alert');
+  await send(lan(true, true, true));
+  if (closedNow) assert.equal((await runLanMonitor(db, Date.now()))[0]?.overall, 'LAN_OK', 'closed: recovery allowed');
 });

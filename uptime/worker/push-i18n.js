@@ -5,6 +5,10 @@ export const LANGS = ['en', 'ms', 'zh', 'my'];
 export const pickLang = (l) => (LANGS.includes(l) ? l : 'en');
 
 const ms = {
+  '📹 {name} · LAN {what} NOT RESPONDING': '📹 {name} · LAN {what} TIADA RESPONS',
+  '{name}: no reply from {what} for {min} min. Check power, cable and network at the outlet.': '{name}: tiada respons daripada {what} selama {min} minit. Semak kuasa, kabel dan rangkaian di cawangan.',
+  '✅ {name} · LAN {what} BACK': '✅ {name} · LAN {what} PULIH',
+  '{name}: {what} is replying again.': '{name}: {what} sudah memberi respons semula.',
   '✅ {name} · {back} BACK UP · {icon} {closed} APP CLOSED': '✅ {name} · {back} PULIH · {icon} {closed} APL DITUTUP',
   '{icon} {name} · {what} APP CLOSED': '{icon} {name} · {what} APL DITUTUP',
   '{icon} {name} · {what} DOWN · {closed} APP CLOSED': '{icon} {name} · {what} ROSAK · {closed} APL DITUTUP',
@@ -31,6 +35,10 @@ const ms = {
 };
 
 const zh = {
+  '📹 {name} · LAN {what} NOT RESPONDING': '📹 {name} · 局域网 {what} 无响应',
+  '{name}: no reply from {what} for {min} min. Check power, cable and network at the outlet.': '{name}：{what} 已 {min} 分钟无响应。请检查分店的电源、网线和网络。',
+  '✅ {name} · LAN {what} BACK': '✅ {name} · 局域网 {what} 已恢复',
+  '{name}: {what} is replying again.': '{name}：{what} 已恢复响应。',
   '✅ {name} · {back} BACK UP · {icon} {closed} APP CLOSED': '✅ {name} · {back} 已恢复 · {icon} {closed} 应用已关闭',
   '{icon} {name} · {what} APP CLOSED': '{icon} {name} · {what} 应用已关闭',
   '{icon} {name} · {what} DOWN · {closed} APP CLOSED': '{icon} {name} · {what} 故障 · {closed} 应用已关闭',
@@ -57,6 +65,10 @@ const zh = {
 };
 
 const my = {
+  '📹 {name} · LAN {what} NOT RESPONDING': '📹 {name} · LAN {what} တုံ့ပြန်မှု မရှိ',
+  '{name}: no reply from {what} for {min} min. Check power, cable and network at the outlet.': '{name}: {what} မှ {min} မိနစ် တုံ့ပြန်မှု မရှိပါ။ ဆိုင်ခွဲရှိ မီးလိုင်း၊ ကေဘယ်နှင့် ကွန်ရက်ကို စစ်ဆေးပါ။',
+  '✅ {name} · LAN {what} BACK': '✅ {name} · LAN {what} ပြန်ကောင်းသွား',
+  '{name}: {what} is replying again.': '{name}: {what} ပြန်လည် တုံ့ပြန်နေပါပြီ။',
   '✅ {name} · {back} BACK UP · {icon} {closed} APP CLOSED': '✅ {name} · {back} ပြန်ကောင်းပြီ · {icon} {closed} အက်ပ် ပိတ်ထား',
   '{icon} {name} · {what} APP CLOSED': '{icon} {name} · {what} အက်ပ် ပိတ်ထား',
   '{icon} {name} · {what} DOWN · {closed} APP CLOSED': '{icon} {name} · {what} ပျက်နေ · {closed} အက်ပ် ပိတ်ထား',
