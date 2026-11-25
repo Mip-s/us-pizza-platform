@@ -12,6 +12,7 @@ import { handleHeartbeat } from './heartbeat.js';
 import { handleStatus } from './status.js';
 import { sendAlertPush } from './push.js';
 import { syncMetadata } from './sync.js';
+import { runLanMonitor } from './lan.js';
 
 async function tick(env) {
   const now = Date.now();
@@ -30,6 +31,19 @@ async function tick(env) {
     } catch (err) {
       console.error(`push failed for alert ${a.id}:`, err.message);
     }
+  }
+  // LAN devices (CCTV etc.): their own alert, separate from the outlet status above
+  try {
+    for (const a of await runLanMonitor(env.DB, now)) {
+      try {
+        await sendAlertPush(env, a);
+        console.log(`lan alert: ${a.outlet.code} ${a.overall} ${a.message}`);
+      } catch (err) {
+        console.error('lan push failed:', err.message);
+      }
+    }
+  } catch (err) {
+    console.error('lan monitor failed:', err.message);
   }
   if (alerts.length) {
     console.log(`monitor: ${alerts.length} alert(s)`, alerts.map((a) => `${a.outlet.code} ${a.overall}`).join(', '));
