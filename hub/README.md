@@ -68,3 +68,16 @@ Change cards with `allowedRoles` in `src/modules.jsx`; outlet health with `HOD_R
 `wrangler.jsonc`). Both apps are on one site, so they share the Supabase login and the single
 service worker (`static/sw.js`, keep identical to the uptime repo's `public/sw.js`).
 Future dashboards can be mounted the same way (`/maintenance`, `/review`, `/grn`).
+
+## LAN device monitoring (CCTV, printers, router)
+The POS's Telegraf agent also pings the other devices on the outlet LAN and reports them to the uptime
+dashboard (a **LAN** chip on each outlet card). **Dashboard only**: these never change the outlet status, send
+alerts or write downtime (see the uptime repo, `lan_state` table).
+
+1. Find the IPs: run `lan/scan-lan.cmd` on the outlet POS (or read them from Omada). A device with a wrong or
+   unknown IP is simply left out of the CSV.
+2. Add one row per device to `lan/lan_devices.csv` (`outlet_code,device,kind,ip,note`; names follow the LAN labels:
+   NVR, CAM-01, RTR, SW, POS-PRT, LBL-FOOD ...; kind = nvr | camera | printer | router | switch | ap | other).
+3. `python scripts/gen_lan.py` rewrites the marked block in that outlet's `static/f/.../POS/telegraf.conf`
+   (tokens and everything else untouched; `--check` previews). Commit and merge.
+4. Roll out: re-run the outlet's `install.cmd` on the POS (same one-step install, it replaces the old service and config).
