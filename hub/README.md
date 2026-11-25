@@ -71,8 +71,10 @@ Future dashboards can be mounted the same way (`/maintenance`, `/review`, `/grn`
 
 ## LAN device monitoring (CCTV, printers, router)
 The POS's Telegraf agent also pings the other devices on the outlet LAN and reports them to the uptime
-dashboard (a **LAN** chip on each outlet card). **Dashboard only**: these never change the outlet status, send
-alerts or write downtime (see the uptime repo, `lan_state` table).
+dashboard (a **LAN** chip on each outlet card). LAN devices are **separate from the outlet status**: they never change
+it or the POS/KDS/SOK/ODS alerts. They have their own push: a device down 5 minutes in a row alerts once per outlet
+("LAN NVR, CAM-03 NOT RESPONDING"), and a "back" push follows. Closed outlet: no new alerts, recoveries still sent
+(see the uptime repo, `worker/lan.js`).
 
 1. Find the IPs: run `lan/scan-lan.cmd` on the outlet POS (or read them from Omada). A device with a wrong or
    unknown IP is simply left out of the CSV.
