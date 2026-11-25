@@ -8,6 +8,7 @@
 // Query: ?since=<alert id>  -> also return alerts newer than that id (for toasts)
 
 import { evaluateOverall, composeAlert, stationCause, CONFIG } from './core.js';
+import { displayCode } from './displayCodes.js';
 
 // D1 can return rare transient errors (and the local simulator does on Windows): retry once.
 async function withRetry(fn) {
@@ -105,7 +106,7 @@ export async function handleStatus(request, env) {
         : s.status;
     return {
       outlet_id: o.outlet_id,
-      code: o.code,
+      code: displayCode(o.code), // Zeoniq display code; o.code stays the internal key
       outlet_name: o.name,
       region: o.region,
       overall_status: overall,

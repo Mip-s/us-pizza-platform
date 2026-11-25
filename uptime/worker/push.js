@@ -4,6 +4,7 @@
 
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { pickLang } from './push-i18n.js';
+import { displayCode } from './displayCodes.js';
 
 async function sb(env, path, init = {}) {
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
@@ -77,7 +78,7 @@ export async function sendAlertPush(env, { outlet, overall, message, title, text
       body: txt.body || message,
       tag: tag || `outlet-${outlet.outlet_id}`,
       // 12/10: opens the uptime page searched to this outlet (hub: /uptime; old URL: /uptime is stripped to /)
-      url: `/uptime?q=${encodeURIComponent(outlet.code || '')}`,
+      url: `/uptime?q=${encodeURIComponent(displayCode(outlet.code) || '')}`,
     });
   };
 
