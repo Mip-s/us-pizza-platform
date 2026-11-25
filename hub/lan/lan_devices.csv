@@ -1,0 +1,7 @@
+outlet_code,device,kind,ip,note
+# Names = the outlet LAN labels. Pick kind from this table; only add devices with a verified IP.
+#   NVR -> nvr            CAM-01..08 -> camera
+#   POS-PRT, LBL-WTR, LBL-FOOD -> printer      POS-CR, SOK-CR -> card_reader
+#   SPK-M1, SPK-M2 -> speaker                  SW01 -> switch, RTR -> router
+# POS, SOK, KDS-1/2 and ODS are already monitored by their own agents / flows: do not list them here.
+004,AI-BOX,other,192.168.0.99,SS15 AI box (pilot outlet)

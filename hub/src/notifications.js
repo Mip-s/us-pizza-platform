@@ -9,7 +9,7 @@ export const MODULE_LABEL = { uptime: 'Uptime', review: 'Reviews', maintenance: 
 
 // Types per module (category column). Unknown ones are shown as they are.
 export const TYPES = {
-  uptime: { critical_down: 'Outlet down', degraded: 'Partly down', healthy: 'Back online' },
+  uptime: { critical_down: 'Outlet down', degraded: 'Partly down', healthy: 'Back online', lan_down: 'LAN device down', lan_ok: 'LAN device back' },
   review: { critical: 'Food safety', fs_check: 'Possible food safety', high: 'Low rating', warning: 'Complaint' },
   maintenance: {
     technician: 'Repair job', central_kitchen: 'Stock at risk', back_working: 'Back working', no_technician: 'No technician free',
@@ -20,7 +20,7 @@ export const TYPES = {
 };
 // red = needs someone now, amber = follow up, green = good news, blue = information
 export const TONE = {
-  'uptime:critical_down': 'red', 'uptime:degraded': 'amber', 'uptime:healthy': 'green',
+  'uptime:critical_down': 'red', 'uptime:degraded': 'amber', 'uptime:healthy': 'green', 'uptime:lan_down': 'amber', 'uptime:lan_ok': 'green',
   'review:critical': 'red', 'review:fs_check': 'red', 'review:high': 'amber', 'review:warning': 'amber',
   'maintenance:technician': 'amber', 'maintenance:central_kitchen': 'red', 'maintenance:no_technician': 'red',
   'maintenance:back_working': 'green', 'maintenance:on_hold': 'amber', 'maintenance:queue_waiting': 'amber',
