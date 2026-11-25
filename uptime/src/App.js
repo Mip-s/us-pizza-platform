@@ -35,6 +35,9 @@ const CHANNEL_META = {
   ods: { label: 'ODS', order: 4 },
 };
 const CHANNEL_ORDER = ['pos', 'kds', 'kiosk', 'ods'];
+// Devices pinged from the POS (lan_state.kind): one chip per type, shown after POS/KDS/SOK/ODS
+const LAN_KIND_LABEL = { nvr: 'NVR', camera: 'CCTV', printer: 'Printers', router: 'Router', switch: 'Switch', ap: 'Wi-Fi', other: 'Other devices' };
+const LAN_KIND_ORDER = ['nvr', 'camera', 'printer', 'router', 'switch', 'ap', 'other'];
 
 // Pull-to-refresh: how far (px, after resistance) to drag before releasing refreshes
 const PULL_THRESHOLD = 70;
@@ -877,21 +880,21 @@ function Dashboard({ session, profile, onLogout }) {
                     );
                   })}
                   {/* LAN devices (CCTV, printers, router) pinged by the POS: shown here only, they never change the outlet status or send alerts */}
-                  {(outlet.lan || []).length > 0 && (() => {
-                    const lan = outlet.lan;
+                  {LAN_KIND_ORDER.filter((k) => (outlet.lan || []).some((d) => (LAN_KIND_LABEL[d.kind] ? d.kind : 'other') === k)).map((kind) => {
+                    const lan = outlet.lan.filter((d) => (LAN_KIND_LABEL[d.kind] ? d.kind : 'other') === kind);
                     const downN = lan.filter((d) => d.state === 'down').length;
                     const staleN = lan.filter((d) => d.state === 'stale').length;
-                    const expandKey = `${outlet.outlet_id}:lan`;
+                    const expandKey = `${outlet.outlet_id}:lan-${kind}`;
                     const isExpanded = expandedChannels.has(expandKey);
                     return (
-                      <div className="channel-block">
+                      <div key={kind} className="channel-block">
                         <button
                           type="button"
                           className={`channel-chip ${downN > 0 ? 'channel-down' : staleN === lan.length ? 'channel-unknown' : 'channel-ok'}`}
-                          onClick={() => toggleChannel(outlet.outlet_id, 'lan')}
+                          onClick={() => toggleChannel(outlet.outlet_id, `lan-${kind}`)}
                         >
                           <span className="channel-dot" />
-                          <span className="channel-label">{t('LAN')}</span>
+                          <span className="channel-label">{t(LAN_KIND_LABEL[kind])}</span>
                           <span className="channel-meta">
                             {downN > 0
                               ? t('{n}/{total} down', { n: downN, total: lan.length })
@@ -920,7 +923,7 @@ function Dashboard({ session, profile, onLogout }) {
                         )}
                       </div>
                     );
-                  })()}
+                  })}
                 </div>
 
                 {/* Alert Message: green "all operational" banner takes priority once every channel is healthy */}

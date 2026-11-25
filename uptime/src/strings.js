@@ -1,7 +1,13 @@
 // POS Uptime Monitor translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are. Alert texts from worker/core.js are matched in alertText() (App.js).
 const ms = {
-  "LAN": "LAN",
+  "NVR": "NVR",
+  "CCTV": "CCTV",
+  "Printers": "Pencetak",
+  "Router": "Penghala",
+  "Switch": "Suis",
+  "Wi-Fi": "Wi-Fi",
+  "Other devices": "Peranti lain",
   "no reply": "tiada respons",
   "last reply {time}": "respons terakhir {time}",
   '{n}/{total} app closed': '{n}/{total} apl ditutup',
@@ -78,7 +84,13 @@ const ms = {
 };
 
 const zh = {
-  "LAN": "局域网",
+  "NVR": "NVR",
+  "CCTV": "监控摄像头",
+  "Printers": "打印机",
+  "Router": "路由器",
+  "Switch": "交换机",
+  "Wi-Fi": "Wi-Fi",
+  "Other devices": "其他设备",
   "no reply": "无响应",
   "last reply {time}": "最后响应 {time}",
   '{n}/{total} app closed': '{n}/{total} 应用已关闭',
@@ -155,7 +167,13 @@ const zh = {
 };
 
 const my = {
-  "LAN": "LAN",
+  "NVR": "NVR",
+  "CCTV": "CCTV",
+  "Printers": "ပရင့်တာများ",
+  "Router": "ရောက်တာ",
+  "Switch": "ခလုတ်",
+  "Wi-Fi": "Wi-Fi",
+  "Other devices": "အခြားစက်ပစ္စည်းများ",
   "no reply": "တုံ့ပြန်မှု မရှိ",
   "last reply {time}": "နောက်ဆုံး တုံ့ပြန်ချိန် {time}",
   '{n}/{total} app closed': '{n}/{total} အက်ပ် ပိတ်ထား',
