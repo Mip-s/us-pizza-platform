@@ -1,6 +1,9 @@
 // POS Uptime Monitor translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are. Alert texts from worker/core.js are matched in alertText() (App.js).
 const ms = {
+  "LAN": "LAN",
+  "no reply": "tiada respons",
+  "last reply {time}": "respons terakhir {time}",
   '{n}/{total} app closed': '{n}/{total} apl ditutup',
   'app closed · contact staff': 'apl ditutup · hubungi kakitangan',
   '📴 App closed (device is on): {systems}. Please contact the outlet staff to open it.': '📴 Apl ditutup (peranti hidup): {systems}. Sila hubungi kakitangan cawangan untuk membukanya.',
@@ -75,6 +78,9 @@ const ms = {
 };
 
 const zh = {
+  "LAN": "局域网",
+  "no reply": "无响应",
+  "last reply {time}": "最后响应 {time}",
   '{n}/{total} app closed': '{n}/{total} 应用已关闭',
   'app closed · contact staff': '应用已关闭 · 请联系店员',
   '📴 App closed (device is on): {systems}. Please contact the outlet staff to open it.': '📴 应用已关闭（设备开机）：{systems}。请联系分店员工重新打开。',
@@ -149,6 +155,9 @@ const zh = {
 };
 
 const my = {
+  "LAN": "LAN",
+  "no reply": "တုံ့ပြန်မှု မရှိ",
+  "last reply {time}": "နောက်ဆုံး တုံ့ပြန်ချိန် {time}",
   '{n}/{total} app closed': '{n}/{total} အက်ပ် ပိတ်ထား',
   'app closed · contact staff': 'အက်ပ် ပိတ်ထား · ဝန်ထမ်းကို ဆက်သွယ်ပါ',
   '📴 App closed (device is on): {systems}. Please contact the outlet staff to open it.': '📴 အက်ပ် ပိတ်ထားသည် (စက် ဖွင့်ထား): {systems}။ ပြန်ဖွင့်ရန် ဆိုင်ဝန်ထမ်းကို ဆက်သွယ်ပါ။',

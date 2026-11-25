@@ -6,7 +6,7 @@
 // Effect: overwrites the latest state per station in D1 (no history kept).
 //         Status transitions + alerts are done by the monitor Worker every minute.
 
-import { parseTelegraf, sha256Hex, combinePings } from './core.js';
+import { parseTelegraf, parseLanPings, sha256Hex, combinePings } from './core.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
@@ -30,8 +30,10 @@ export async function handleHeartbeat(request, env) {
     return json({ error: 'body must be JSON' }, 400);
   }
 
+  const lanAccepted = await saveLanPings(env, outletId, parseLanPings(body));
+
   const reports = parseTelegraf(body);
-  if (reports.size === 0) return json({ ok: true, accepted: 0 });
+  if (reports.size === 0) return json({ ok: true, accepted: 0, lan: lanAccepted });
 
   // Only accept stations that exist for this outlet
   const known = new Set(
@@ -76,6 +78,33 @@ export async function handleHeartbeat(request, env) {
   }
   if (stmts.length) await env.DB.batch(stmts);
 
-  return json({ ok: true, accepted: stmts.length, ignored });
+  return json({ ok: true, accepted: stmts.length, ignored, lan: lanAccepted });
 }
 
+
+// LAN devices (CCTV, printers, router ...): dashboard-only, kept apart from stations so they can never
+// raise alerts. Never lets a problem here fail the heartbeat itself.
+async function saveLanPings(env, outletId, pings) {
+  if (!pings.length) return 0;
+  const now = Date.now();
+  try {
+    await env.DB.batch(
+      pings.map((p) =>
+        env.DB.prepare(
+          `INSERT INTO lan_state (outlet_id, device, kind, ip, ok, last_seen_at, last_ok_at, changed_at, by_station)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, CASE WHEN ?5 = 1 THEN ?6 END, ?6, ?7)
+           ON CONFLICT (outlet_id, device) DO UPDATE SET
+             kind = ?3, ip = ?4, by_station = ?7,
+             changed_at   = CASE WHEN lan_state.ok IS NOT ?5 THEN ?6 ELSE lan_state.changed_at END,
+             ok           = ?5,
+             last_seen_at = ?6,
+             last_ok_at   = CASE WHEN ?5 = 1 THEN ?6 ELSE lan_state.last_ok_at END`
+        ).bind(outletId, p.device, p.kind, p.ip, p.ok, now, p.by)
+      )
+    );
+    return pings.length;
+  } catch (err) {
+    console.error('lan_state write failed:', err.message);
+    return 0;
+  }
+}

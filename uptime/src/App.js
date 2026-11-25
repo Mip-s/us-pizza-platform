@@ -876,6 +876,51 @@ function Dashboard({ session, profile, onLogout }) {
                       </div>
                     );
                   })}
+                  {/* LAN devices (CCTV, printers, router) pinged by the POS: shown here only, they never change the outlet status or send alerts */}
+                  {(outlet.lan || []).length > 0 && (() => {
+                    const lan = outlet.lan;
+                    const downN = lan.filter((d) => d.state === 'down').length;
+                    const staleN = lan.filter((d) => d.state === 'stale').length;
+                    const expandKey = `${outlet.outlet_id}:lan`;
+                    const isExpanded = expandedChannels.has(expandKey);
+                    return (
+                      <div className="channel-block">
+                        <button
+                          type="button"
+                          className={`channel-chip ${downN > 0 ? 'channel-down' : staleN === lan.length ? 'channel-unknown' : 'channel-ok'}`}
+                          onClick={() => toggleChannel(outlet.outlet_id, 'lan')}
+                        >
+                          <span className="channel-dot" />
+                          <span className="channel-label">{t('LAN')}</span>
+                          <span className="channel-meta">
+                            {downN > 0
+                              ? t('{n}/{total} down', { n: downN, total: lan.length })
+                              : staleN === lan.length
+                              ? t('no recent data')
+                              : t('{n}/{total} ok', { n: lan.length - staleN, total: lan.length })}
+                          </span>
+                          <span className="channel-caret">{isExpanded ? '▲' : '▼'}</span>
+                        </button>
+                        {isExpanded && (
+                          <div className="station-list">
+                            {lan.map((d) => (
+                              <div key={d.device} className="station-row">
+                                <span className={`station-dot ${d.state === 'down' ? 'station-down' : d.state === 'stale' ? 'station-unknown' : 'station-ok'}`} />
+                                <span className="station-name">{d.device}</span>
+                                <span className="station-status">
+                                  {d.state === 'down' ? t('no reply') : d.state === 'stale' ? t('no recent data') : t('normal')}
+                                  <small className="station-seen"> · {d.ip}</small>
+                                  {d.state === 'down' && d.last_ok_at && (
+                                    <small className="station-seen"> · {t('last reply {time}', { time: new Date(d.last_ok_at).toLocaleString(locale()) })}</small>
+                                  )}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Alert Message: green "all operational" banner takes priority once every channel is healthy */}

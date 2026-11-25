@@ -336,6 +336,40 @@ export function parseTelegraf(body) {
 }
 
 // ---------------------------------------------------------------------------
+// LAN devices (CCTV NVR / cameras, printers, router ...) pinged by the POS agent.
+// Telegraf tags on a "ping" metric: lan_device ("NVR", "CAM-01"), lan_kind ("nvr"), url (the IP).
+// Dashboard-only: never touches station_state, outlet status or alerts.
+// -> [{ device, kind, ip, ok, ts, by }]  (newest reading per device)
+// ---------------------------------------------------------------------------
+const LAN_KINDS = new Set(['nvr', 'camera', 'printer', 'router', 'switch', 'ap', 'other']);
+export function parseLanPings(body) {
+  const metrics = Array.isArray(body) ? body : Array.isArray(body?.metrics) ? body.metrics : body ? [body] : [];
+  const out = new Map();
+  for (const m of metrics) {
+    if (!m || typeof m !== 'object' || m.name !== 'ping') continue;
+    const tags = m.tags || {};
+    const device = String(tags.lan_device || '').trim().slice(0, 40);
+    if (!device) continue;
+    const fields = m.fields || {};
+    const tsRaw = Number(m.timestamp) || 0;
+    const ts = tsRaw > 1e12 ? tsRaw : tsRaw * 1000;
+    const kind = LAN_KINDS.has(tags.lan_kind) ? tags.lan_kind : 'other';
+    const ok = Number(fields.result_code) === 0 && Number(fields.percent_packet_loss ?? 0) < 100 ? 1 : 0;
+    const cur = out.get(device);
+    if (cur && cur.ts > ts) continue;
+    out.set(device, {
+      device,
+      kind,
+      ip: String(tags.url || '').slice(0, 64),
+      ok,
+      ts,
+      by: `${tags.channel || 'pos'}|${tags.station || tags.pos_station || 'POS-1'}`,
+    });
+  }
+  return [...out.values()].slice(0, 100);
+}
+
+// ---------------------------------------------------------------------------
 // Several devices may ping the same ODS (e.g. the POS and the SOK). "Online wins": the ODS is up if ANY of them
 // got a reply within the last HEARTBEAT_TIMEOUT_MIN; it is down only when every device still reporting fails.
 // (A device that stopped reporting drops out after the timeout, so it can't keep the ODS green.)

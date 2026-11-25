@@ -393,3 +393,25 @@ test('message changed since the last alert (new wording / cause) -> one fresh al
   assert.equal(a.length, 1); assert.match(a[0].message, /App closed/);
   assert.equal((await runMonitor(db, t0 + 4*MIN)).length, 0);
 });
+
+test('LAN devices: stored + shown, never alert, never become stations', async () => {
+  await reset();
+  await db.exec('CREATE TABLE IF NOT EXISTS lan_state (outlet_id TEXT NOT NULL, device TEXT NOT NULL, kind TEXT, ip TEXT, ok INTEGER, last_seen_at INTEGER, last_ok_at INTEGER, changed_at INTEGER, by_station TEXT, PRIMARY KEY (outlet_id, device))');
+  await db.prepare('DELETE FROM lan_state').run();
+  const lan = (nvr, cam) => ({ metrics: [
+    ...tg().metrics,
+    { name: 'ping', tags: { pos_station: 'POS-1', lan_device: 'NVR', lan_kind: 'nvr', url: '192.168.0.50' }, fields: { result_code: nvr ? 0 : 1 }, timestamp: Math.floor(Date.now()/1000) },
+    { name: 'ping', tags: { pos_station: 'POS-1', lan_device: 'CAM-01', lan_kind: 'camera', url: '192.168.0.51' }, fields: { result_code: cam ? 0 : 1 }, timestamp: Math.floor(Date.now()/1000) },
+  ]});
+  let r = await send(lan(true, true));
+  assert.equal(r.body.lan, 2); assert.equal(r.body.accepted, 3);
+  const t0 = Date.now(); await runMonitor(db, t0);
+  const c1 = (await db.prepare("SELECT changed_at FROM lan_state WHERE device='CAM-01'").first()).changed_at;
+  await new Promise((x) => setTimeout(x, 5));
+  await send(lan(true, false));                     // camera goes down
+  await send(lan(true, false));                     // repeat: changed_at must not move again
+  const row = await db.prepare("SELECT ok, changed_at, last_ok_at FROM lan_state WHERE device='CAM-01'").first();
+  assert.equal(row.ok, 0); assert.ok(row.changed_at > c1); assert.ok(row.last_ok_at);
+  assert.equal((await runMonitor(db, t0 + 5*MIN)).length, 0, 'LAN down never alerts');
+  assert.deepEqual(Object.keys(await states()).sort(), ['kds/KDS-1', 'kds/KDS-2', 'pos/POS-1']);
+});

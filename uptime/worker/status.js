@@ -76,6 +76,17 @@ export async function handleStatus(request, env) {
     db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM alerts'),
   ]));
 
+  // LAN devices pinged by the POS (dashboard-only). Optional: a missing table must not break the dashboard.
+  let lanBy = {};
+  try {
+    const lanRows = await withRetry(() =>
+      db.prepare(`SELECT outlet_id, device, kind, ip, ok, last_seen_at, last_ok_at, changed_at FROM lan_state WHERE outlet_id IN (${ph})`).bind(...ids).all()
+    );
+    for (const r of lanRows.results) (lanBy[r.outlet_id] ||= []).push(r);
+  } catch (err) {
+    console.warn('lan_state read failed:', err.message);
+  }
+
   const stationsBy = {};
   for (const r of stationRows.results) (stationsBy[r.outlet_id] ||= []).push(r);
   const lastAlertBy = Object.fromEntries(lastAlerts.results.map((r) => [r.outlet_id, r]));
@@ -103,6 +114,18 @@ export async function handleStatus(request, env) {
       alert_message: overall === 'HEALTHY' || overall === 'UNMONITORED' ? null : composeAlert(o.name, overall, stations),
       last_alert_time: lastAlertBy[o.outlet_id]?.created_at || null,
       active_downtime_count: stations.filter((s) => s.status === 'confirmed' && s.cause !== 'app_closed').length,
+      // 'up' / 'down', or 'stale' when the POS that pings them has not reported for a while
+      lan: (lanBy[o.outlet_id] || [])
+        .map((d) => ({
+          device: d.device,
+          kind: d.kind,
+          ip: d.ip,
+          state: now - d.last_seen_at > staleAfter ? 'stale' : d.ok ? 'up' : 'down',
+          last_seen_at: d.last_seen_at,
+          last_ok_at: d.last_ok_at,
+          changed_at: d.changed_at,
+        }))
+        .sort((a, b) => a.device.localeCompare(b.device, undefined, { numeric: true })),
       stations: stations.map((s) => ({ channel: s.channel, station: s.station, status: display(s), cause: s.status === 'confirmed' ? s.cause : null, last_seen_at: s.last_seen_at })),
     };
   });
