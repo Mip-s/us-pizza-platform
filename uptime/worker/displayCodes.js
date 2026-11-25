@@ -61,7 +61,6 @@ export const DISPLAY_CODES = {
   'SG-003': 'SG03',
   'SG-004': 'SG06',
   'SG-005': 'SG07',
-  'SG-008': 'SG08',
   'SG-009': 'SG09',
 };
 
