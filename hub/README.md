@@ -79,7 +79,7 @@ it or the POS/KDS/SOK/ODS alerts. They have their own push: a device down 5 minu
 1. Find the IPs: run `lan/scan-lan.cmd` on the outlet POS (or read them from Omada). A device with a wrong or
    unknown IP is simply left out of the CSV.
 2. Add one row per device to `lan/lan_devices.csv` (`outlet_code,device,kind,ip,note`; names follow the LAN labels:
-   NVR, CAM-01, RTR, SW, POS-PRT, LBL-FOOD ...; kind = nvr | camera | printer | router | switch | ap | other).
+   NVR, CAM-01, RTR, SW, POS-PRT, LBL-FOOD ...; kind = nvr | camera | printer | card_reader | speaker | router | switch | ap | other).
 3. `python scripts/gen_lan.py` rewrites the marked block in that outlet's `static/f/.../POS/telegraf.conf`
    (tokens and everything else untouched; `--check` previews). Commit and merge.
 4. Roll out: re-run the outlet's `install.cmd` on the POS (same one-step install, it replaces the old service and config).
