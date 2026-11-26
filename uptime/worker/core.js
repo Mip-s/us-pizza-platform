@@ -354,6 +354,7 @@ export function parseLanPings(body) {
     const tsRaw = Number(m.timestamp) || 0;
     const ts = tsRaw > 1e12 ? tsRaw : tsRaw * 1000;
     const kind = LAN_KINDS.has(tags.lan_kind) ? tags.lan_kind : 'other';
+    if (kind === 'switch') continue; // switches are not monitored (mip 26/11): ignore reports from installs that still ping them
     const ok = Number(fields.result_code) === 0 && Number(fields.percent_packet_loss ?? 0) < 100 ? 1 : 0;
     const cur = out.get(device);
     if (cur && cur.ts > ts) continue;

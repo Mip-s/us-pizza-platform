@@ -14,6 +14,7 @@ assert.equal(lan.find((d) => d.device === 'NVR').kind, 'nvr');
 assert.equal(lan[0].by, 'pos|POS-1');
 assert.equal(parseLanPings({ metrics: [ping('CAM-02', 1, 100)] })[0].ok, 0, 'result_code 1 = no reply');
 assert.equal(parseLanPings({ metrics: [ping('X', 0, 1, { lan_kind: 'toaster' })] })[0].kind, 'other');
+assert.equal(parseLanPings({ metrics: [ping('SW01', 1, 100, { lan_kind: 'switch' })] }).length, 0, 'switches are ignored');
 // LAN pings only prove the POS is alive; they never create a station entry of their own
 assert.deepEqual([...parseTelegraf(body).keys()], ['pos|POS-1']);
 console.log('all ok');
