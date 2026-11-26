@@ -130,3 +130,12 @@ outlet_code,device,kind,ip,note
 006,CCTV Oven In and Out,camera,192.168.0.219,
 006,CCTV Slapping and Topping,camera,192.168.0.212,
 006,CCTV Storage,camera,192.168.0.217,
+035,NVR,nvr,192.168.1.240,VIGI NVR4016H
+035,CCTV 00DA,camera,192.168.1.66,InSight S285 (named by MAC suffix)
+035,CCTV 0244,camera,192.168.1.59,InSight S285 (named by MAC suffix)
+035,CCTV 61AE,camera,192.168.1.51,InSight S285 (named by MAC suffix)
+035,CCTV 61BF,camera,192.168.1.77,InSight S285 (named by MAC suffix)
+035,CCTV 623F,camera,192.168.1.50,InSight S285 (named by MAC suffix)
+035,CCTV 6253,camera,192.168.1.88,InSight S285 (named by MAC suffix)
+035,CCTV 62DE,camera,192.168.1.44,InSight S285 (named by MAC suffix)
+035,CCTV 6315,camera,192.168.1.33,InSight S285 (named by MAC suffix)
