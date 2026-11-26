@@ -5,7 +5,6 @@ outlet_code,device,kind,ip,note
 #   SPK-M1, SPK-M2 -> speaker                  SW01 -> switch, RTR -> router
 # POS, SOK, KDS-1/2 and ODS are already monitored by their own agents / flows: do not list them here.
 004,AI-BOX,other,192.168.0.99,SS15 AI box (pilot outlet)
-041,SW01,switch,192.168.100.246,Anggun City switch (Omada)
 041,NVR,nvr,192.168.100.9,Anggun City NVR (Omada)
 041,CCTV Back Cashier,camera,192.168.100.19,
 041,CCTV Cashier,camera,192.168.100.6,
@@ -15,7 +14,6 @@ outlet_code,device,kind,ip,note
 041,CCTV Preparing Area,camera,192.168.100.4,
 041,CCTV Slapping and Topping,camera,192.168.100.3,
 041,CCTV Store,camera,192.168.100.11,
-007,SW01,switch,10.1.2.174,Dang Wangi switch (Omada)
 007,NVR,nvr,10.1.2.195,Dang Wangi NVR (Omada)
 007,CCTV Back Door,camera,10.1.2.180,
 007,CCTV Cashier,camera,10.1.2.112,
@@ -33,7 +31,6 @@ outlet_code,device,kind,ip,note
 010,CCTV Entrance,camera,192.168.0.40,
 010,CCTV Preparing and Packing Area,camera,192.168.0.237,
 010,CCTV Slapping and Topping,camera,192.168.0.194,
-039,SW01,switch,192.168.1.7,
 039,NVR,nvr,192.168.1.16,
 039,CCTV Back Kitchen,camera,192.168.1.14,
 039,CCTV Cashier,camera,192.168.1.18,
@@ -43,7 +40,6 @@ outlet_code,device,kind,ip,note
 039,CCTV Store,camera,192.168.1.245,
 039,CCTV Topping,camera,192.168.1.5,
 039,CCTV Topping and Oven Out,camera,192.168.1.10,
-002,SW01,switch,192.168.0.11,
 002,CCTV Back Storage,camera,192.168.0.103,
 002,CCTV Cashier,camera,192.168.0.108,
 002,CCTV Customer Side Cashier,camera,192.168.0.197,
@@ -53,7 +49,6 @@ outlet_code,device,kind,ip,note
 002,CCTV Kitchen Hallway and Backdoor,camera,192.168.0.208,
 002,CCTV Oven Out and Packaging,camera,192.168.0.70,
 002,CCTV Slapping and Topping,camera,192.168.0.61,
-001,SW01,switch,192.168.0.5,
 001,NVR,nvr,192.168.0.33,
 001,CCTV Backdoor,camera,192.168.0.188,
 001,CCTV Cashier,camera,192.168.0.3,
@@ -62,7 +57,6 @@ outlet_code,device,kind,ip,note
 001,CCTV Packaging,camera,192.168.0.65,
 001,CCTV Slapping and Oven In,camera,192.168.0.170,
 001,CCTV Topping and Oven Out,camera,192.168.0.217,
-040,SW01,switch,192.168.0.7,
 040,NVR,nvr,192.168.0.86,
 040,CCTV Cashier,camera,192.168.0.196,
 040,CCTV Dining Area,camera,192.168.0.138,
@@ -86,7 +80,6 @@ outlet_code,device,kind,ip,note
 008,CCTV Oven In,camera,192.168.0.213,
 008,CCTV Oven Out and Packaging,camera,192.168.0.42,
 008,CCTV Slapping and Topping,camera,192.168.0.86,
-036,SW01,switch,192.168.1.8,
 036,NVR,nvr,192.168.1.22,
 036,CCTV Back Store and Fridge,camera,192.168.1.6,
 036,CCTV Cashier and POS,camera,192.168.1.1,
@@ -96,7 +89,6 @@ outlet_code,device,kind,ip,note
 036,CCTV Preparing Area,camera,192.168.1.5,
 036,CCTV Slapping and Topping,camera,192.168.1.4,
 036,CCTV Store 2,camera,192.168.1.121,
-004,SW01,switch,192.168.0.117,
 004,NVR,nvr,192.168.0.54,
 004,CCTV Back Store,camera,192.168.0.16,
 004,CCTV Cashier,camera,192.168.0.14,
@@ -119,7 +111,6 @@ outlet_code,device,kind,ip,note
 005,CCTV Oven In,camera,192.168.1.8,
 005,CCTV Packaging,camera,192.168.1.10,
 005,CCTV Slapping and Topping,camera,192.168.1.7,
-006,SW01,switch,192.168.0.204,
 006,NVR,nvr,192.168.0.188,
 006,CCTV Back Door,camera,192.168.0.220,
 006,CCTV Cashier,camera,192.168.0.214,
