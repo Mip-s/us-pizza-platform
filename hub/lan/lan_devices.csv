@@ -139,3 +139,4 @@ outlet_code,device,kind,ip,note
 035,CCTV Slapping and Topping,camera,192.168.1.88,
 035,CCTV Packaging Oven In and Out,camera,192.168.1.44,
 035,CCTV Dining,camera,192.168.1.33,
+002,NVR,nvr,192.168.0.240,Jalan Ampang NVR
