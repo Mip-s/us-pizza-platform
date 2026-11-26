@@ -7,6 +7,7 @@
 //         Status transitions + alerts are done by the monitor Worker every minute.
 
 import { parseTelegraf, parseLanPings, sha256Hex, combinePings } from './core.js';
+import { applyLanNames } from './lan-names.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
@@ -30,7 +31,7 @@ export async function handleHeartbeat(request, env) {
     return json({ error: 'body must be JSON' }, 400);
   }
 
-  const lanAccepted = await saveLanPings(env, outletId, parseLanPings(body));
+  const lanAccepted = await saveLanPings(env, outletId, await applyLanNames(env.DB, outletId, parseLanPings(body)).catch(() => parseLanPings(body)));
 
   const reports = parseTelegraf(body);
   if (reports.size === 0) return json({ ok: true, accepted: 0, lan: lanAccepted });
