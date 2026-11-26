@@ -791,7 +791,8 @@ function Dashboard({ session, profile, onLogout }) {
               const channelSummaries = getChannelSummaries(outlet.outlet_id);
               const totalDown = channelSummaries.reduce((sum, c) => sum + c.downCount, 0);
               const effectiveStatus = getEffectiveStatus(outlet);
-              const allOperational = effectiveStatus === 'HEALTHY' && totalDown === 0;
+              const lanDownN = (outlet.lan || []).filter((d) => d.state === 'down').length;
+              const allOperational = effectiveStatus === 'HEALTHY' && totalDown === 0 && lanDownN === 0;
 
               return (
               <div
@@ -930,6 +931,10 @@ function Dashboard({ session, profile, onLogout }) {
                 {allOperational ? (
                   <div className="alert-message alert-success">
                     <p>✅ {outlet.outlet_name ? t('All systems at {name} are operational', { name: outlet.outlet_name }) : t('All systems at this outlet are operational')}</p>
+                  </div>
+                ) : effectiveStatus === 'HEALTHY' && totalDown === 0 && lanDownN > 0 ? (
+                  <div className="alert-message">
+                    <p>⚠️ {t('Main systems are running, but {n} LAN device(s) are not responding', { n: lanDownN })}</p>
                   </div>
                 ) : (
                   outlet.alert_message && (
