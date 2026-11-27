@@ -36,8 +36,8 @@ const CHANNEL_META = {
 };
 const CHANNEL_ORDER = ['pos', 'kds', 'kiosk', 'ods'];
 // Devices pinged from the POS (lan_state.kind): one chip per type, shown after POS/KDS/SOK/ODS
-const LAN_KIND_LABEL = { kds: 'KDS screens (ping)', nvr: 'NVR', camera: 'CCTV', printer: 'Printers', card_reader: 'Card readers', speaker: 'Speakers', router: 'Router', switch: 'Switch', ap: 'Wi-Fi', other: 'Other devices' };
-const LAN_KIND_ORDER = ['kds', 'nvr', 'camera', 'printer', 'card_reader', 'speaker', 'router', 'switch', 'ap', 'other'];
+const LAN_KIND_LABEL = { kds: 'KDS', nvr: 'NVR', camera: 'CCTV', printer: 'Printers', card_reader: 'Card readers', speaker: 'Speakers', router: 'Router', switch: 'Switch', ap: 'Wi-Fi', other: 'Other devices' };
+const LAN_KIND_ORDER = ['nvr', 'camera', 'printer', 'card_reader', 'speaker', 'router', 'switch', 'ap', 'other'];
 
 // Pull-to-refresh: how far (px, after resistance) to drag before releasing refreshes
 const PULL_THRESHOLD = 70;
@@ -476,8 +476,31 @@ function Dashboard({ session, profile, onLogout }) {
     return acc;
   }, {});
 
-  const getChannelSummaries = (outletId) => {
-    const channels = channelsByOutlet[outletId] || {};
+  // KDS screens pinged by the POS (lan kind 'kds') share the one KDS card with the KDS stations from the flows.
+  // A flow station that has data wins; a ping fills in stations that are unknown/stale and adds the ones with no flow.
+  const withKdsPings = (outletId, rows, lan) => {
+    const pings = (lan || []).filter((d) => d.kind === 'kds');
+    if (!pings.length) return rows;
+    const byName = new Map(rows.map((r) => [r.station, r]));
+    for (const d of pings) {
+      const cur = byName.get(d.device);
+      if (cur && cur.status !== 'unknown' && cur.status !== 'stale') continue;
+      byName.set(d.device, {
+        outlet_id: outletId,
+        channel: 'kds',
+        station: d.device,
+        status: d.state === 'down' ? 'confirmed' : d.state === 'stale' ? 'stale' : 'normal',
+        cause: d.state === 'down' ? 'ping' : null,
+        last_seen_at: d.last_seen_at,
+      });
+    }
+    return [...byName.values()];
+  };
+
+  const getChannelSummaries = (outletId, lan) => {
+    const channels = { ...(channelsByOutlet[outletId] || {}) };
+    const kdsRows = withKdsPings(outletId, channels.kds || [], lan);
+    if (kdsRows.length) channels.kds = kdsRows;
     // Only show channels this outlet actually has (e.g. most outlets have no SOK / ODS)
     return CHANNEL_ORDER.filter((key) => (channels[key] || []).length > 0).map((key) => {
       const stations = (channels[key] || []).slice().sort((a, b) => a.station.localeCompare(b.station));
@@ -495,6 +518,7 @@ function Dashboard({ session, profile, onLogout }) {
         label: CHANNEL_META[key].label,
         stations,
         downCount: confirmedCount,
+        pingDownCount: stations.filter((s) => s.status === 'confirmed' && s.cause === 'ping').length, // KDS found down by ping: counted as a LAN device for the outlet banner
         closedCount, // device on, app closed -> staff must open it (not a breakdown)
         total: stations.length,
         monitored,
@@ -788,10 +812,10 @@ function Dashboard({ session, profile, onLogout }) {
         ) : (
           <div className="outlets-grid">
             {filteredOutlets.map((outlet) => {
-              const channelSummaries = getChannelSummaries(outlet.outlet_id);
-              const totalDown = channelSummaries.reduce((sum, c) => sum + c.downCount, 0);
+              const channelSummaries = getChannelSummaries(outlet.outlet_id, outlet.lan);
+              const totalDown = channelSummaries.reduce((sum, c) => sum + c.downCount - c.pingDownCount, 0);
               const effectiveStatus = getEffectiveStatus(outlet);
-              const lanDownN = (outlet.lan || []).filter((d) => d.state === 'down').length;
+              const lanDownN = (outlet.lan || []).filter((d) => d.state === 'down').length; // includes pinged KDS
               const allOperational = effectiveStatus === 'HEALTHY' && totalDown === 0 && lanDownN === 0;
 
               return (
