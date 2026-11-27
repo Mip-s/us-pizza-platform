@@ -2,8 +2,9 @@ outlet_code,device,kind,ip,note
 # Names = the outlet LAN labels. Pick kind from this table; only add devices with a verified IP.
 #   NVR -> nvr            CAM-01..08 -> camera
 #   POS-PRT, LBL-WTR, LBL-FOOD -> printer      POS-CR, SOK-CR -> card_reader
+#   KDS-1..4 (iMin screens, pinged from the POS) -> kds
 #   SPK-M1, SPK-M2 -> speaker                  SW01 -> switch, RTR -> router
-# POS, SOK, KDS-1/2 and ODS are already monitored by their own agents / flows: do not list them here.
+# POS, SOK and ODS are already monitored by their own agents / flows: do not list them here (KDS: only the ping rows below).
 004,AI-BOX,other,192.168.0.99,SS15 AI box (pilot outlet)
 041,NVR,nvr,192.168.100.9,Anggun City NVR (Omada)
 041,CCTV Back Cashier,camera,192.168.100.19,
@@ -131,3 +132,35 @@ outlet_code,device,kind,ip,note
 035,CCTV Packaging Oven In and Out,camera,192.168.1.44,
 035,CCTV Dining,camera,192.168.1.33,
 002,NVR,nvr,192.168.0.240,Jalan Ampang NVR
+028,KDS-1,kds,192.168.101.229,iMin KDS (arp 27/11; IP not fixed yet)
+028,KDS-2,kds,192.168.101.231,iMin KDS (arp 27/11; IP not fixed yet)
+004,KDS-1,kds,192.168.0.100,iMin KDS (arp 27/11; IP not fixed yet)
+004,KDS-2,kds,192.168.0.101,iMin KDS (arp 27/11; IP not fixed yet)
+004,KDS-3,kds,192.168.0.102,iMin KDS (arp 27/11; IP not fixed yet)
+004,KDS-4,kds,192.168.0.104,iMin KDS (arp 27/11; IP not fixed yet)
+030,KDS-1,kds,192.168.101.199,iMin KDS (arp 27/11; IP not fixed yet)
+030,KDS-2,kds,192.168.101.235,iMin KDS (arp 27/11; IP not fixed yet)
+033,KDS-1,kds,192.168.1.12,iMin KDS (arp 27/11; IP not fixed yet)
+033,KDS-2,kds,192.168.1.14,iMin KDS (arp 27/11; IP not fixed yet)
+035,KDS-1,kds,192.168.1.15,iMin KDS (arp 27/11; IP not fixed yet)
+035,KDS-2,kds,192.168.1.16,iMin KDS (arp 27/11; IP not fixed yet)
+036,KDS-1,kds,192.168.1.17,iMin KDS (arp 27/11; IP not fixed yet)
+036,KDS-2,kds,192.168.1.18,iMin KDS (arp 27/11; IP not fixed yet)
+038,KDS-1,kds,192.168.0.4,iMin KDS (arp 27/11; IP not fixed yet)
+038,KDS-2,kds,192.168.0.5,iMin KDS (arp 27/11; IP not fixed yet)
+040,KDS-1,kds,192.168.0.14,iMin KDS (arp 27/11; IP not fixed yet)
+040,KDS-2,kds,192.168.0.15,iMin KDS (arp 27/11; IP not fixed yet)
+041,KDS-1,kds,192.168.100.38,iMin KDS (arp 27/11; IP not fixed yet)
+041,KDS-2,kds,192.168.100.41,iMin KDS (arp 27/11; IP not fixed yet)
+069,KDS-1,kds,192.168.101.4,iMin KDS (arp 27/11; IP not fixed yet)
+069,KDS-2,kds,192.168.101.7,iMin KDS (arp 27/11; IP not fixed yet)
+070,KDS-1,kds,192.168.1.3,iMin KDS (arp 27/11; IP not fixed yet)
+070,KDS-2,kds,192.168.1.9,iMin KDS (arp 27/11; IP not fixed yet)
+071,KDS-1,kds,192.168.1.22,iMin KDS (arp 27/11; IP not fixed yet)
+071,KDS-2,kds,192.168.1.26,iMin KDS (arp 27/11; IP not fixed yet)
+078,KDS-1,kds,192.168.1.15,iMin KDS (arp 27/11; IP not fixed yet)
+078,KDS-2,kds,192.168.1.18,iMin KDS (arp 27/11; IP not fixed yet)
+079,KDS-1,kds,192.168.1.15,iMin KDS (arp 27/11; IP not fixed yet)
+079,KDS-2,kds,192.168.1.18,iMin KDS (arp 27/11; IP not fixed yet)
+032,KDS-1,kds,192.168.1.10,iMin KDS (arp 27/11; IP not fixed yet)
+032,KDS-2,kds,192.168.1.11,iMin KDS (arp 27/11; IP not fixed yet)
