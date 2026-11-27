@@ -450,3 +450,18 @@ test('LAN alert: separate, confirmed after 5 min, one grouped push, recovery, cl
   await send(lan(true, true, true));
   if (closedNow) assert.equal((await runLanMonitor(db, Date.now()))[0]?.overall, 'LAN_OK', 'closed: recovery allowed');
 });
+
+test('closed outlet: changed message (e.g. night outage turns into "app closed") sends no re-check alert until it opens', async () => {
+  await reset();
+  await send(tg()); await runMonitor(db, Date.now());
+  await send(tg({ running: 0 }));
+  const t0 = Date.now(); await runMonitor(db, t0);
+  assert.equal((await runMonitor(db, t0 + 1.1*MIN)).length, 1);
+  await db.prepare("UPDATE outlet_state SET alert_message = 'OLD WORDING'").run();
+  const never = JSON.stringify(Object.fromEntries(['mon','tue','wed','thu','fri','sat','sun'].map(d => [d, []])));
+  await db.prepare('UPDATE outlets SET operating_hours = ?').bind(never).run();       // closed all day
+  assert.equal((await runMonitor(db, t0 + 3*MIN)).length, 0, 'closed: no re-check alert');
+  await db.prepare('UPDATE outlets SET operating_hours = ?').bind(ALLDAY).run();      // opens
+  const a = await runMonitor(db, t0 + 4*MIN);
+  assert.equal(a.length, 1); assert.match(a[0].message, /App closed/);
+});

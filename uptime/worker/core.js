@@ -495,7 +495,9 @@ export async function runMonitor(db, now = Date.now()) {
   const stripBack = (m) => (m || '').replace(/^✅ .+? back online\. /, ''); // "back online" prefix belongs to one alert only
   const recheck = new Set();
   for (const { outlet, stations } of byOutlet.values()) {
-    if (!changedOutlets.has(outlet.outlet_id) && stations.some((s) => s.status === 'confirmed')) recheck.add(outlet.outlet_id);
+    // Closed outlet: no fresh re-check alerts either (e.g. a night-time outage whose cause turns into 'app closed'
+    // when the device is switched on before opening). The re-check runs once the outlet opens.
+    if (!changedOutlets.has(outlet.outlet_id) && isOutletOpen(outlet, now) && stations.some((s) => s.status === 'confirmed')) recheck.add(outlet.outlet_id);
   }
   const alerts = [];
   for (const outletId of [...changedOutlets, ...recheck]) {
