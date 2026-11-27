@@ -134,10 +134,8 @@ outlet_code,device,kind,ip,note
 002,NVR,nvr,192.168.0.240,Jalan Ampang NVR
 028,KDS-1,kds,192.168.101.229,iMin KDS (arp 27/11; IP not fixed yet)
 028,KDS-2,kds,192.168.101.231,iMin KDS (arp 27/11; IP not fixed yet)
-004,KDS-1,kds,192.168.0.100,iMin KDS (arp 27/11; IP not fixed yet)
-004,KDS-2,kds,192.168.0.101,iMin KDS (arp 27/11; IP not fixed yet)
-004,KDS-3,kds,192.168.0.102,iMin KDS (arp 27/11; IP not fixed yet)
-004,KDS-4,kds,192.168.0.104,iMin KDS (arp 27/11; IP not fixed yet)
+004,KDS-1,kds,192.168.0.100,iMin KDS 01-6F series (mip 27/11; IP not fixed yet)
+004,KDS-2,kds,192.168.0.104,iMin KDS 01-6F series (mip 27/11; IP not fixed yet)
 030,KDS-1,kds,192.168.101.199,iMin KDS (arp 27/11; IP not fixed yet)
 030,KDS-2,kds,192.168.101.235,iMin KDS (arp 27/11; IP not fixed yet)
 033,KDS-1,kds,192.168.1.12,iMin KDS (arp 27/11; IP not fixed yet)
