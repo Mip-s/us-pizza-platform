@@ -7,7 +7,7 @@
 //
 // Query: ?since=<alert id>  -> also return alerts newer than that id (for toasts)
 
-import { evaluateOverall, composeAlert, stationCause, CONFIG } from './core.js';
+import { evaluateOverall, composeAlert, stationCause, CONFIG, isOutletOpen } from './core.js';
 import { displayCode } from './displayCodes.js';
 
 // D1 can return rare transient errors (and the local simulator does on Windows): retry once.
@@ -115,13 +115,14 @@ export async function handleStatus(request, env) {
       alert_message: overall === 'HEALTHY' || overall === 'UNMONITORED' ? null : composeAlert(o.name, overall, stations),
       last_alert_time: lastAlertBy[o.outlet_id]?.created_at || null,
       active_downtime_count: stations.filter((s) => s.status === 'confirmed' && s.cause !== 'app_closed').length,
-      // 'up' / 'down', or 'stale' when the POS that pings them has not reported for a while
+      // 'up' / 'down'; while the outlet is closed this is the last known state, and 'stale' only if the outlet is open but the POS has not reported
       lan: (lanBy[o.outlet_id] || [])
         .map((d) => ({
           device: d.device,
           kind: d.kind,
           ip: d.ip,
-          state: now - d.last_seen_at > staleAfter ? 'stale' : d.ok ? 'up' : 'down',
+          // Outlet closed: the POS is switched off, so keep the last known state. Open + silent = POS offline -> 'stale'.
+          state: now - d.last_seen_at > staleAfter && isOutletOpen(o, now) ? 'stale' : d.ok ? 'up' : 'down',
           last_seen_at: d.last_seen_at,
           last_ok_at: d.last_ok_at,
           changed_at: d.changed_at,
