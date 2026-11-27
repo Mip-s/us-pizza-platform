@@ -2,6 +2,7 @@
 // Placeholders like {n} must stay as they are. Alert texts from worker/core.js are matched in alertText() (App.js).
 const ms = {
   "Card readers": "Pembaca kad",
+  "KDS screens (ping)": "Skrin KDS (ping)",
   "Speakers": "Pembesar suara",
   "NVR": "NVR",
   "CCTV": "CCTV",
@@ -87,6 +88,7 @@ const ms = {
 
 const zh = {
   "Card readers": "刷卡机",
+  "KDS screens (ping)": "KDS 屏幕 (ping)",
   "Speakers": "扬声器",
   "NVR": "NVR",
   "CCTV": "监控摄像头",
@@ -172,6 +174,7 @@ const zh = {
 
 const my = {
   "Card readers": "ကတ်ဖတ်စက်များ",
+  "KDS screens (ping)": "KDS ဖန်သားပြင်များ (ping)",
   "Speakers": "စပီကာများ",
   "NVR": "NVR",
   "CCTV": "CCTV",

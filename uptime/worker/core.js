@@ -341,7 +341,7 @@ export function parseTelegraf(body) {
 // Dashboard-only: never touches station_state, outlet status or alerts.
 // -> [{ device, kind, ip, ok, ts, by }]  (newest reading per device)
 // ---------------------------------------------------------------------------
-const LAN_KINDS = new Set(['nvr', 'camera', 'printer', 'card_reader', 'speaker', 'router', 'switch', 'ap', 'other']);
+const LAN_KINDS = new Set(['kds', 'nvr', 'camera', 'printer', 'card_reader', 'speaker', 'router', 'switch', 'ap', 'other']);
 export function parseLanPings(body) {
   const metrics = Array.isArray(body) ? body : Array.isArray(body?.metrics) ? body.metrics : body ? [body] : [];
   const out = new Map();

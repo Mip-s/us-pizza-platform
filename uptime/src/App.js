@@ -36,8 +36,8 @@ const CHANNEL_META = {
 };
 const CHANNEL_ORDER = ['pos', 'kds', 'kiosk', 'ods'];
 // Devices pinged from the POS (lan_state.kind): one chip per type, shown after POS/KDS/SOK/ODS
-const LAN_KIND_LABEL = { nvr: 'NVR', camera: 'CCTV', printer: 'Printers', card_reader: 'Card readers', speaker: 'Speakers', router: 'Router', switch: 'Switch', ap: 'Wi-Fi', other: 'Other devices' };
-const LAN_KIND_ORDER = ['nvr', 'camera', 'printer', 'card_reader', 'speaker', 'router', 'switch', 'ap', 'other'];
+const LAN_KIND_LABEL = { kds: 'KDS screens (ping)', nvr: 'NVR', camera: 'CCTV', printer: 'Printers', card_reader: 'Card readers', speaker: 'Speakers', router: 'Router', switch: 'Switch', ap: 'Wi-Fi', other: 'Other devices' };
+const LAN_KIND_ORDER = ['kds', 'nvr', 'camera', 'printer', 'card_reader', 'speaker', 'router', 'switch', 'ap', 'other'];
 
 // Pull-to-refresh: how far (px, after resistance) to drag before releasing refreshes
 const PULL_THRESHOLD = 70;
