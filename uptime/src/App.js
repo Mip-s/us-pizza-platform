@@ -539,7 +539,12 @@ function Dashboard({ session, profile, onLogout }) {
 
   // Status is computed server-side (/api/status) from live station states:
   // CRITICAL_DOWN | DEGRADED | HEALTHY | UNMONITORED (no heartbeat received yet).
-  const getEffectiveStatus = (outlet) => outlet.overall_status || 'UNMONITORED';
+  // A healthy outlet with any LAN device (KDS etc.) down shows as DEGRADED (orange) so it isn't mistaken for all-green.
+  const getEffectiveStatus = (outlet) => {
+    const base = outlet.overall_status || 'UNMONITORED';
+    if (base === 'HEALTHY' && (outlet.lan || []).some((d) => d.state === 'down')) return 'DEGRADED';
+    return base;
+  };
 
   // Filter outlets by status (handle null overall_status)
   // Status filter + free-text search on outlet name / code / region
@@ -816,7 +821,8 @@ function Dashboard({ session, profile, onLogout }) {
               const totalDown = channelSummaries.reduce((sum, c) => sum + c.downCount - c.pingDownCount, 0);
               const effectiveStatus = getEffectiveStatus(outlet);
               const lanDownN = (outlet.lan || []).filter((d) => d.state === 'down').length; // includes pinged KDS
-              const allOperational = effectiveStatus === 'HEALTHY' && totalDown === 0 && lanDownN === 0;
+              const baseHealthy = (outlet.overall_status || 'UNMONITORED') === 'HEALTHY';
+              const allOperational = baseHealthy && totalDown === 0 && lanDownN === 0;
 
               return (
               <div
