@@ -8,11 +8,12 @@
 
 import { parseTelegraf, parseLanPings, sha256Hex, combinePings } from './core.js';
 import { applyLanNames } from './lan-names.js';
+import { monitorAndPush } from './monitor-pass.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
 
-export async function handleHeartbeat(request, env) {
+export async function handleHeartbeat(request, env, ctx) {
   if (request.method !== 'POST') return json({ error: 'use POST' }, 405);
   const auth = request.headers.get('Authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
@@ -77,7 +78,23 @@ export async function handleHeartbeat(request, env) {
       ).bind(outletId, r.channel, r.station, r.ok, now, JSON.stringify(r.detail || {}))
     );
   }
+  // A station that was suspected/confirmed down and reports in again: run the monitor now so the recovery
+  // shows within seconds. (Going DOWN still waits for the cron's 11 min silence + 1 min confirm.)
+  let recovering = false;
+  if (stmts.length && ctx?.waitUntil) {
+    try {
+      const bad = (
+        await env.DB.prepare("SELECT channel, station FROM station_state WHERE outlet_id = ? AND status IN ('suspected', 'confirmed')")
+          .bind(outletId).all()
+      ).results;
+      recovering = bad.some((b) => {
+        const r = reports.get(`${b.channel}|${b.station}`);
+        return r && r.ok !== 0; // reported again and not failing
+      });
+    } catch {}
+  }
   if (stmts.length) await env.DB.batch(stmts);
+  if (recovering) ctx.waitUntil(monitorAndPush(env).catch((err) => console.error('recovery pass failed:', err.message)));
 
   return json({ ok: true, accepted: stmts.length, ignored, lan: lanAccepted });
 }

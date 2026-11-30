@@ -30,9 +30,9 @@ const tg = ({ running = 1, kds1 = true, kds2 = true } = {}) => ({ metrics: [
   { name: 'ping', tags: { pos_station: 'POS-1', peer_channel: 'kds', peer_station: 'KDS-2', url: '192.168.0.32' }, fields: { result_code: kds2 ? 0 : 2, percent_packet_loss: kds2 ? 0 : 100 }, timestamp: Math.floor(Date.now()/1000) },
 ]});
 
-async function send(body, token = TOKEN) {
+async function send(body, token = TOKEN, ctx) {
   const req = new Request('https://x/api/heartbeat', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const res = await handleHeartbeat(req, env);
+  const res = await handleHeartbeat(req, env, ctx);
   return { status: res.status, body: await res.json() };
 }
 // heartbeat.js stamps Date.now(); shift stored timestamps to simulate time
@@ -464,4 +464,21 @@ test('closed outlet: changed message (e.g. night outage turns into "app closed")
   await db.prepare('UPDATE outlets SET operating_hours = ?').bind(ALLDAY).run();      // opens
   const a = await runMonitor(db, t0 + 4*MIN);
   assert.equal(a.length, 1); assert.match(a[0].message, /App closed/);
+});
+
+test('a station that reports in again recovers at once (no wait for the cron tick)', async () => {
+  await reset();
+  await send(tg()); await runMonitor(db, Date.now());
+  await send(tg({ running: 0 }));
+  const t0 = Date.now(); await runMonitor(db, t0); await runMonitor(db, t0 + 1.1*MIN);
+  assert.equal((await states())['pos/POS-1'], 'confirmed');
+  // still failing -> no extra monitor pass
+  const pending = [];
+  await send(tg({ running: 0 }), TOKEN, { waitUntil: (p) => pending.push(p) });
+  assert.equal(pending.length, 0);
+  // reports healthy -> the monitor runs straight from the heartbeat
+  await send(tg(), TOKEN, { waitUntil: (p) => pending.push(p) });
+  assert.equal(pending.length, 1);
+  await Promise.all(pending);
+  assert.equal((await states())['pos/POS-1'], 'normal');
 });

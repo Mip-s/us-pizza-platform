@@ -7,7 +7,7 @@
 //
 // Config: wrangler.jsonc (bindings, cron, vars). Secrets: SUPABASE_SERVICE_ROLE_KEY, VAPID_PRIVATE_KEY.
 
-import { runMonitor } from './core.js';
+import { monitorAndPush } from './monitor-pass.js';
 import { handleHeartbeat } from './heartbeat.js';
 import { handleStatus } from './status.js';
 import { sendAlertPush } from './push.js';
@@ -23,15 +23,7 @@ async function tick(env) {
     console.error('metadata sync failed:', err.message);
   }
 
-  const alerts = await runMonitor(env.DB, now);
-  for (const a of alerts) {
-    try {
-      const sent = await sendAlertPush(env, a);
-      await env.DB.prepare('UPDATE alerts SET push_sent = ? WHERE id = ?').bind(sent, a.id).run();
-    } catch (err) {
-      console.error(`push failed for alert ${a.id}:`, err.message);
-    }
-  }
+  await monitorAndPush(env, now);
   // LAN devices (CCTV etc.): their own alert, separate from the outlet status above
   try {
     for (const a of await runLanMonitor(env.DB, now)) {
@@ -44,9 +36,6 @@ async function tick(env) {
     }
   } catch (err) {
     console.error('lan monitor failed:', err.message);
-  }
-  if (alerts.length) {
-    console.log(`monitor: ${alerts.length} alert(s)`, alerts.map((a) => `${a.outlet.code} ${a.overall}`).join(', '));
   }
 }
 
@@ -62,7 +51,7 @@ export default {
     }
     const { pathname } = url;
     try {
-      if (pathname === '/api/heartbeat') return await handleHeartbeat(request, env);
+      if (pathname === '/api/heartbeat') return await handleHeartbeat(request, env, ctx);
       if (pathname === '/api/status') return await handleStatus(request, env);
     } catch (err) {
       console.error(`${pathname} failed:`, err.stack || err.message);
