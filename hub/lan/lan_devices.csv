@@ -14,7 +14,7 @@ outlet_code,device,kind,ip,note
 041,CCTV Oven In and Out,camera,192.168.100.2,
 041,CCTV Preparing Area,camera,192.168.100.4,
 041,CCTV Slapping and Topping,camera,192.168.100.3,
-041,CCTV Store,camera,192.168.100.11,
+041,CCTV Store,camera,192.168.100.9,
 007,NVR,nvr,10.1.2.195,Dang Wangi NVR (Omada)
 007,CCTV Back Door,camera,10.1.2.180,
 007,CCTV Cashier,camera,10.1.2.112,
