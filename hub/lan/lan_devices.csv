@@ -6,7 +6,7 @@ outlet_code,device,kind,ip,note
 #   SPK-M1, SPK-M2 -> speaker                  SW01 -> switch, RTR -> router
 # POS, SOK and ODS are already monitored by their own agents / flows: do not list them here (KDS: only the ping rows below).
 004,AI-BOX,other,192.168.0.99,SS15 AI box (pilot outlet)
-041,NVR,nvr,192.168.100.9,Anggun City NVR (Omada)
+041,NVR,nvr,192.168.100.8,arp 30/11 best guess (MAC ec-b9-31-63-ae-44); confirm in Omada
 041,CCTV Back Cashier,camera,192.168.100.19,
 041,CCTV Cashier,camera,192.168.100.6,
 041,CCTV Dining Area,camera,192.168.100.5,
@@ -14,7 +14,7 @@ outlet_code,device,kind,ip,note
 041,CCTV Oven In and Out,camera,192.168.100.2,
 041,CCTV Preparing Area,camera,192.168.100.4,
 041,CCTV Slapping and Topping,camera,192.168.100.3,
-041,CCTV Store,camera,192.168.100.246,arp 30/11 best guess (MAC d4-d6-df-0d-87-56); confirm in Omada
+041,CCTV Store,camera,192.168.100.9,arp 30/11 (MAC ec-b9-31-fb-32-c1 confirmed in Omada)
 007,NVR,nvr,10.1.2.195,Dang Wangi NVR (Omada)
 007,CCTV Back Door,camera,10.1.2.180,
 007,CCTV Cashier,camera,10.1.2.112,
