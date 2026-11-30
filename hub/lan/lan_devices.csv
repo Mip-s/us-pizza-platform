@@ -162,3 +162,5 @@ outlet_code,device,kind,ip,note
 079,KDS-2,kds,192.168.1.18,iMin KDS (arp 27/11; IP not fixed yet)
 032,KDS-1,kds,192.168.1.10,iMin KDS (arp 27/11; IP not fixed yet)
 032,KDS-2,kds,192.168.1.11,iMin KDS (arp 27/11; IP not fixed yet)
+037,KDS-1,kds,192.168.1.5,iMin KDS c8-fb-54-01-7a-1e (mip 30/11; IP not fixed yet)
+037,KDS-2,kds,192.168.1.15,iMin KDS c8-fb-54-01-7a-32 (mip 30/11; IP not fixed yet)
