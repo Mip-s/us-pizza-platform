@@ -132,8 +132,8 @@ outlet_code,device,kind,ip,note,mac
 035,CCTV Packaging Oven In and Out,camera,192.168.1.44,
 035,CCTV Dining,camera,192.168.1.33,
 002,NVR,nvr,192.168.0.240,Jalan Ampang NVR
-028,KDS-1,kds,192.168.101.229,iMin KDS (arp 27/11; IP not fixed yet)
-028,KDS-2,kds,192.168.101.231,iMin KDS (arp 27/11; IP not fixed yet)
+028,KDS-1,kds,192.168.101.229,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-C4
+028,KDS-2,kds,192.168.101.231,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-92
 004,KDS-1,kds,192.168.0.100,iMin KDS 01-6F series (mip 27/11; IP not fixed yet)
 004,KDS-2,kds,192.168.0.104,iMin KDS 01-6F series (mip 27/11; IP not fixed yet)
 030,KDS-1,kds,192.168.101.199,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-05-AE
