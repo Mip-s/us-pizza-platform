@@ -7,15 +7,15 @@ $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $store = Join-Path $dir 'lan-macs.json'
 $log = Join-Path $dir 'lan-learned.csv'
 $devs = @(
-  @{ n='NVR'; k='nvr'; ip='192.168.0.240'; mac='' }
-  @{ n='CCTV Backstore'; k='camera'; ip='192.168.0.235'; mac='' }
-  @{ n='CCTV Cashier'; k='camera'; ip='192.168.0.199'; mac='' }
-  @{ n='CCTV Dining'; k='camera'; ip='192.168.0.62'; mac='' }
-  @{ n='CCTV Fridge'; k='camera'; ip='192.168.0.187'; mac='' }
-  @{ n='CCTV Kitchen Hallway'; k='camera'; ip='192.168.0.142'; mac='' }
-  @{ n='CCTV Oven In'; k='camera'; ip='192.168.0.213'; mac='' }
-  @{ n='CCTV Oven Out and Packaging'; k='camera'; ip='192.168.0.42'; mac='' }
-  @{ n='CCTV Slapping and Topping'; k='camera'; ip='192.168.0.86'; mac='' }
+  @{ n='NVR'; k='nvr'; ip='192.168.0.240'; mac='D4-D6-DF-91-6A-5E' }
+  @{ n='CCTV Backstore'; k='camera'; ip='192.168.0.235'; mac='EC-B9-31-FB-3C-31' }
+  @{ n='CCTV Cashier'; k='camera'; ip='192.168.0.199'; mac='60-15-6F-7E-62-16' }
+  @{ n='CCTV Dining'; k='camera'; ip='192.168.0.62'; mac='D4-D6-DF-F3-04-6C' }
+  @{ n='CCTV Fridge'; k='camera'; ip='192.168.0.187'; mac='EC-B9-31-FB-3D-F0' }
+  @{ n='CCTV Kitchen Hallway'; k='camera'; ip='192.168.0.142'; mac='D4-D6-DF-F3-02-C5' }
+  @{ n='CCTV Oven In'; k='camera'; ip='192.168.0.213'; mac='60-15-6F-7E-62-51' }
+  @{ n='CCTV Oven Out and Packaging'; k='camera'; ip='192.168.0.42'; mac='60-15-6F-7E-62-A4' }
+  @{ n='CCTV Slapping and Topping'; k='camera'; ip='192.168.0.86'; mac='EC-B9-31-FB-3E-1D' }
 )
 $learned = @{}
 if (Test-Path $store) {
