@@ -5,7 +5,7 @@ outlet_code,device,kind,ip,note,mac
 #   KDS-1..4 (iMin screens, pinged from the POS) -> kds
 #   SPK-M1, SPK-M2 -> speaker                  SW01 -> switch, RTR -> router
 # POS, SOK and ODS are already monitored by their own agents / flows: do not list them here (KDS: only the ping rows below).
-004,AI-BOX,other,192.168.0.99,SS15 AI box (pilot outlet)
+004,AI-BOX,other,192.168.0.99,SS15 AI box (pilot outlet),D4-7C-44-95-89-E0
 041,NVR,nvr,192.168.100.8,arp 30/11 best guess (MAC ec-b9-31-63-ae-44); confirm in Omada,EC-B9-31-63-AE-44
 041,CCTV Back Cashier,camera,192.168.100.19,,EC-B9-31-FB-31-9F
 041,CCTV Cashier,camera,192.168.100.6,,EC-B9-31-36-A8-CC
@@ -90,16 +90,16 @@ outlet_code,device,kind,ip,note,mac
 036,CCTV Preparing Area,camera,192.168.1.5,,D4-D6-DF-F3-05-E2
 036,CCTV Slapping and Topping,camera,192.168.1.4,,D4-D6-DF-F3-04-11
 036,CCTV Store 2,camera,192.168.1.121,,EC-B9-31-FB-32-30
-004,NVR,nvr,192.168.0.54,
-004,CCTV Back Store,camera,192.168.0.16,
-004,CCTV Cashier,camera,192.168.0.14,
-004,CCTV Dining Area,camera,192.168.0.12,
-004,CCTV Dining Area 2,camera,192.168.0.51,
-004,CCTV Entrance,camera,192.168.0.17,
-004,CCTV Fridge,camera,192.168.0.6,
-004,CCTV Hallway Kitchen,camera,192.168.0.13,
-004,CCTV Packaging Area,camera,192.168.0.11,
-004,CCTV Slapping and Topping,camera,192.168.0.10,
+004,NVR,nvr,192.168.0.54,,EC-B9-31-63-AE-54
+004,CCTV Back Store,camera,192.168.0.16,,D4-D6-DF-F3-02-DC
+004,CCTV Cashier,camera,192.168.0.14,,10-5A-95-9B-36-38
+004,CCTV Dining Area,camera,192.168.0.12,,EC-B9-31-FB-32-FA
+004,CCTV Dining Area 2,camera,192.168.0.51,,EC-B9-31-FB-32-7F
+004,CCTV Entrance,camera,192.168.0.17,,C0-3A-55-9B-48-3A
+004,CCTV Fridge,camera,192.168.0.6,,D4-D6-DF-F3-03-C5
+004,CCTV Hallway Kitchen,camera,192.168.0.13,,D4-D6-DF-F3-03-40
+004,CCTV Packaging Area,camera,192.168.0.11,,8C-86-DD-2C-FC-1A
+004,CCTV Slapping and Topping,camera,192.168.0.10,,EC-B9-31-36-A7-B4
 005,NVR,nvr,192.168.1.133,,D4-D6-DF-91-6A-42
 005,CCTV Back Store,camera,192.168.1.9,,EC-B9-31-FB-37-90
 005,CCTV Back Door,camera,192.168.1.101,,EC-B9-31-FB-32-21
@@ -134,8 +134,9 @@ outlet_code,device,kind,ip,note,mac
 002,NVR,nvr,192.168.0.240,Jalan Ampang NVR,EC-B9-31-63-AE-28
 028,KDS-1,kds,192.168.101.229,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-C4
 028,KDS-2,kds,192.168.101.231,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-92
-004,KDS-1,kds,192.168.0.100,iMin KDS 01-6F series (mip 27/11; IP not fixed yet)
-004,KDS-2,kds,192.168.0.104,iMin KDS 01-6F series (mip 27/11; IP not fixed yet)
+004,KDS-1,kds,192.168.0.100,iMin KDS 01-6F (arp 1/12),C8-FB-54-01-6F-41
+004,KDS-2,kds,192.168.0.101,iMin KDS 02-BE (arp 1/12),C8-FB-54-02-BE-3C
+004,KDS-3,kds,192.168.0.101,iMin KDS 02-BD (Omada 1/12; clashes with KDS-2 on .101),C8-FB-54-02-BD-D8
 030,KDS-1,kds,192.168.101.199,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-05-AE
 030,KDS-2,kds,192.168.101.235,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-08-EA
 033,KDS-1,kds,192.168.1.12,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-09-A4

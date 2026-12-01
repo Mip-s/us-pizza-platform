@@ -7,19 +7,20 @@ $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $store = Join-Path $dir 'lan-macs.json'
 $log = Join-Path $dir 'lan-learned.csv'
 $devs = @(
-  @{ n='AI-BOX'; k='other'; ip='192.168.0.99'; mac='' }
-  @{ n='NVR'; k='nvr'; ip='192.168.0.54'; mac='' }
-  @{ n='CCTV Back Store'; k='camera'; ip='192.168.0.16'; mac='' }
-  @{ n='CCTV Cashier'; k='camera'; ip='192.168.0.14'; mac='' }
-  @{ n='CCTV Dining Area'; k='camera'; ip='192.168.0.12'; mac='' }
-  @{ n='CCTV Dining Area 2'; k='camera'; ip='192.168.0.51'; mac='' }
-  @{ n='CCTV Entrance'; k='camera'; ip='192.168.0.17'; mac='' }
-  @{ n='CCTV Fridge'; k='camera'; ip='192.168.0.6'; mac='' }
-  @{ n='CCTV Hallway Kitchen'; k='camera'; ip='192.168.0.13'; mac='' }
-  @{ n='CCTV Packaging Area'; k='camera'; ip='192.168.0.11'; mac='' }
-  @{ n='CCTV Slapping and Topping'; k='camera'; ip='192.168.0.10'; mac='' }
-  @{ n='KDS-1'; k='kds'; ip='192.168.0.100'; mac='' }
-  @{ n='KDS-2'; k='kds'; ip='192.168.0.104'; mac='' }
+  @{ n='AI-BOX'; k='other'; ip='192.168.0.99'; mac='D4-7C-44-95-89-E0' }
+  @{ n='NVR'; k='nvr'; ip='192.168.0.54'; mac='EC-B9-31-63-AE-54' }
+  @{ n='CCTV Back Store'; k='camera'; ip='192.168.0.16'; mac='D4-D6-DF-F3-02-DC' }
+  @{ n='CCTV Cashier'; k='camera'; ip='192.168.0.14'; mac='10-5A-95-9B-36-38' }
+  @{ n='CCTV Dining Area'; k='camera'; ip='192.168.0.12'; mac='EC-B9-31-FB-32-FA' }
+  @{ n='CCTV Dining Area 2'; k='camera'; ip='192.168.0.51'; mac='EC-B9-31-FB-32-7F' }
+  @{ n='CCTV Entrance'; k='camera'; ip='192.168.0.17'; mac='C0-3A-55-9B-48-3A' }
+  @{ n='CCTV Fridge'; k='camera'; ip='192.168.0.6'; mac='D4-D6-DF-F3-03-C5' }
+  @{ n='CCTV Hallway Kitchen'; k='camera'; ip='192.168.0.13'; mac='D4-D6-DF-F3-03-40' }
+  @{ n='CCTV Packaging Area'; k='camera'; ip='192.168.0.11'; mac='8C-86-DD-2C-FC-1A' }
+  @{ n='CCTV Slapping and Topping'; k='camera'; ip='192.168.0.10'; mac='EC-B9-31-36-A7-B4' }
+  @{ n='KDS-1'; k='kds'; ip='192.168.0.100'; mac='C8-FB-54-01-6F-41' }
+  @{ n='KDS-2'; k='kds'; ip='192.168.0.101'; mac='C8-FB-54-02-BE-3C' }
+  @{ n='KDS-3'; k='kds'; ip='192.168.0.101'; mac='C8-FB-54-02-BD-D8' }
 )
 $learned = @{}
 if (Test-Path $store) {
