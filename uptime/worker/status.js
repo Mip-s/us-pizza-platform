@@ -81,7 +81,7 @@ export async function handleStatus(request, env) {
   let lanBy = {};
   try {
     const lanRows = await withRetry(() =>
-      db.prepare(`SELECT outlet_id, device, kind, ip, ok, last_seen_at, last_ok_at, changed_at FROM lan_state WHERE outlet_id IN (${ph})`).bind(...ids).all()
+      db.prepare(`SELECT * FROM lan_state WHERE outlet_id IN (${ph})`).bind(...ids).all()
     );
     for (const r of lanRows.results) (lanBy[r.outlet_id] ||= []).push(r);
   } catch (err) {
@@ -121,6 +121,7 @@ export async function handleStatus(request, env) {
           device: d.device,
           kind: d.kind,
           ip: d.ip,
+          mac: d.mac || null, // present once migrations/0003_lan_mac.sql is applied
           // Outlet closed: the POS is switched off, so keep the last known state. Open + silent = POS offline -> 'stale'.
           state: now - d.last_seen_at > staleAfter && isOutletOpen(o, now) ? 'stale' : d.ok ? 'up' : 'down',
           last_seen_at: d.last_seen_at,
@@ -128,7 +129,7 @@ export async function handleStatus(request, env) {
           changed_at: d.changed_at,
         }))
         .sort((a, b) => a.device.localeCompare(b.device, undefined, { numeric: true })),
-      stations: stations.map((s) => ({ channel: s.channel, station: s.station, status: display(s), cause: s.status === 'confirmed' ? s.cause : null, last_seen_at: s.last_seen_at })),
+      stations: stations.map((s) => ({ channel: s.channel, station: s.station, status: display(s), cause: s.status === 'confirmed' ? s.cause : null, last_seen_at: s.last_seen_at, last_ok_at: s.last_ok_at })),
     };
   });
 

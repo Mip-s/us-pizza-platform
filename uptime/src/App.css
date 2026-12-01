@@ -122,6 +122,10 @@ html, body { overscroll-behavior-y: contain; }
 .station-seen { text-transform: none; opacity: .8; }
 .station-name { color: var(--ink); font-weight: 600; }
 .station-status { color: var(--muted); margin-left: auto; text-transform: capitalize; }
+.device-row { cursor: pointer; }
+.device-caret { color: #a7b1c2; font-size: 8px; }
+.device-details { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px 14px; padding: 6px 9px; border-radius: 8px; background: #f7f9fc; color: var(--muted); font-size: 11px; }
+.device-details b { color: var(--ink); font-weight: 600; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .alert-message { color: #59677d; background: #f7f9fc; border: 1px solid #edf0f5; border-radius: 10px; font-size: 13px; line-height: 1.5; margin-top: 18px; padding: 11px 13px; }
 .alert-success { color: #1c7d5b; background: #eafbf3; border-color: #bfe9d5; font-weight: 600; }
 .alert-message p { margin: 0; }

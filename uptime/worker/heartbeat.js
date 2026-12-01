@@ -120,9 +120,20 @@ async function saveLanPings(env, outletId, pings) {
         ).bind(outletId, p.device, p.kind, p.ip, p.ok, now, p.by)
       )
     );
-    return pings.length;
   } catch (err) {
     console.error('lan_state write failed:', err.message);
     return 0;
   }
+  // MAC is optional (column added by migrations/0003_lan_mac.sql): a missing column must not lose the pings above.
+  const withMac = pings.filter((p) => p.mac);
+  if (withMac.length) {
+    try {
+      await env.DB.batch(
+        withMac.map((p) =>
+          env.DB.prepare('UPDATE lan_state SET mac = ?3 WHERE outlet_id = ?1 AND device = ?2').bind(outletId, p.device, p.mac)
+        )
+      );
+    } catch {}
+  }
+  return pings.length;
 }

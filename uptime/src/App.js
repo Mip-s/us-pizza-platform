@@ -204,6 +204,29 @@ function Dashboard({ session, profile, onLogout }) {
   const [outlets, setOutlets] = useState([]);
   const [channelRows, setChannelRows] = useState([]);
   const [expandedChannels, setExpandedChannels] = useState(() => new Set());
+  const [openDevices, setOpenDevices] = useState(() => new Set()); // LAN device rows showing their IP / MAC
+  const toggleDevice = (key) =>
+    setOpenDevices((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  // "seen" = the last time the device itself answered (last_ok_at), not the last time the POS checked it.
+  const seenLabel = (okAt) => {
+    if (!okAt) return t('never seen');
+    const d = new Date(okAt);
+    const time = d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(locale()) : d.toLocaleString(locale());
+    return t('seen {time}', { time });
+  };
+  // Dropdown under a LAN device row: the IP the POS reached it at now (it can change: devices are found by MAC) and its MAC.
+  const deviceDetails = (key, d) =>
+    openDevices.has(key) && (
+      <div className="device-details">
+        <span>{t('IP address')}: <b>{d.ip || '-'}</b></span>
+        {d.mac && <span>MAC: <b>{d.mac}</b></span>}
+      </div>
+    );
   const [toasts, setToasts] = useState([]);
   const [filterStatus, setFilterStatus] = useState('ALL');
   // sort + cascading filters (Region -> Outlet -> Device), 6/11
@@ -492,6 +515,9 @@ function Dashboard({ session, profile, onLogout }) {
         status: d.state === 'down' ? 'confirmed' : d.state === 'stale' ? 'stale' : 'normal',
         cause: d.state === 'down' ? 'ping' : null,
         last_seen_at: d.last_seen_at,
+        last_ok_at: d.last_ok_at,
+        ip: d.ip,
+        mac: d.mac,
       });
     }
     return [...byName.values()];
@@ -892,17 +918,24 @@ function Dashboard({ session, profile, onLogout }) {
                               const isClosed = s.status === 'confirmed' && s.cause === 'app_closed';
                               const isDown = s.status === 'confirmed' && !isClosed;
                               const isUnknown = s.status === 'unknown' || s.status === 'stale';
+                              const devKey = `${outlet.outlet_id}:${channel.key}:${s.station}`;
+                              const isDevice = !!s.ip; // KDS screen pinged by the POS: has an IP to show
                               return (
-                                <div key={s.station} className="station-row">
-                                  <span className={`station-dot ${isDown ? 'station-down' : isClosed ? 'station-closed' : isUnknown ? 'station-unknown' : 'station-ok'}`} />
-                                  <span className="station-name">{s.station}</span>
-                                  <span className="station-status">
-                                    {isDown ? t('down') : isClosed ? t('app closed · contact staff') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
-                                    {s.last_seen_at && (
-                                      <small className="station-seen"> · {t('seen {time}', { time: new Date(s.last_seen_at).toLocaleTimeString(locale()) })}</small>
-                                    )}
-                                  </span>
-                                </div>
+                                <React.Fragment key={s.station}>
+                                  <div
+                                    className={`station-row${isDevice ? ' device-row' : ''}`}
+                                    onClick={isDevice ? () => toggleDevice(devKey) : undefined}
+                                  >
+                                    <span className={`station-dot ${isDown ? 'station-down' : isClosed ? 'station-closed' : isUnknown ? 'station-unknown' : 'station-ok'}`} />
+                                    <span className="station-name">{s.station}</span>
+                                    <span className="station-status">
+                                      {isDown ? t('down') : isClosed ? t('app closed · contact staff') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
+                                      {s.last_seen_at && <small className="station-seen"> · {seenLabel(s.last_ok_at)}</small>}
+                                    </span>
+                                    {isDevice && <span className="device-caret">{openDevices.has(devKey) ? '▲' : '▼'}</span>}
+                                  </div>
+                                  {isDevice && deviceDetails(devKey, s)}
+                                </React.Fragment>
                               );
                             })}
                           </div>
@@ -937,19 +970,23 @@ function Dashboard({ session, profile, onLogout }) {
                         </button>
                         {isExpanded && (
                           <div className="station-list">
-                            {lan.map((d) => (
-                              <div key={d.device} className="station-row">
-                                <span className={`station-dot ${d.state === 'down' ? 'station-down' : d.state === 'stale' ? 'station-unknown' : 'station-ok'}`} />
-                                <span className="station-name">{d.device}</span>
-                                <span className="station-status">
-                                  {d.state === 'down' ? t('no reply') : d.state === 'stale' ? t('no recent data') : t('normal')}
-                                  <small className="station-seen"> · {d.ip}</small>
-                                  {d.state === 'down' && d.last_ok_at && (
-                                    <small className="station-seen"> · {t('last reply {time}', { time: new Date(d.last_ok_at).toLocaleString(locale()) })}</small>
-                                  )}
-                                </span>
-                              </div>
-                            ))}
+                            {lan.map((d) => {
+                              const devKey = `${outlet.outlet_id}:lan:${d.device}`;
+                              return (
+                                <React.Fragment key={d.device}>
+                                  <div className="station-row device-row" onClick={() => toggleDevice(devKey)}>
+                                    <span className={`station-dot ${d.state === 'down' ? 'station-down' : d.state === 'stale' ? 'station-unknown' : 'station-ok'}`} />
+                                    <span className="station-name">{d.device}</span>
+                                    <span className="station-status">
+                                      {d.state === 'down' ? t('no reply') : d.state === 'stale' ? t('no recent data') : t('normal')}
+                                      <small className="station-seen"> · {seenLabel(d.last_ok_at)}</small>
+                                    </span>
+                                    <span className="device-caret">{openDevices.has(devKey) ? '▲' : '▼'}</span>
+                                  </div>
+                                  {deviceDetails(devKey, d)}
+                                </React.Fragment>
+                              );
+                            })}
                           </div>
                         )}
                       </div>

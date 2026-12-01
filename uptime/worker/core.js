@@ -362,6 +362,10 @@ export function parseLanPings(body) {
       device,
       kind,
       ip: String(tags.url || '').slice(0, 64),
+      // MAC the POS found the device by (lan.ps1 tag lan_mac); shown in the device's dropdown
+      mac: /^[0-9a-f]{2}([-:][0-9a-f]{2}){5}$/i.test(String(tags.lan_mac || '').trim())
+        ? String(tags.lan_mac).trim().toUpperCase().replace(/:/g, '-')
+        : null,
       ok,
       ts,
       by: `${tags.channel || 'pos'}|${tags.station || tags.pos_station || 'POS-1'}`,
