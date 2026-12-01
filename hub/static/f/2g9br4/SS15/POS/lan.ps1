@@ -33,9 +33,15 @@ function Get-Arp {
     ForEach-Object { $m[$_.LinkLayerAddress.ToUpper().Replace(':','-')] = $_.IPAddress }
   return $m
 }
+$clock = [Diagnostics.Stopwatch]::StartNew()
 function Test-Up($ip) {
-  for ($i = 0; $i -lt 2; $i++) {
-    try { if ((New-Object Net.NetworkInformation.Ping).Send($ip, 700).Status -eq 'Success') { return $true } } catch {}
+  # Sleepy Wi-Fi screens (KDS) can take a second or more to answer the first ping, so give each device
+  # 3 tries of 1.5 s. If this run is already slow (many devices down), drop to one short try so the whole
+  # check still finishes inside Telegraf's 55 s timeout.
+  $tries = 3; $wait = 1500
+  if ($clock.Elapsed.TotalSeconds -gt 35) { $tries = 1; $wait = 800 }
+  for ($i = 0; $i -lt $tries; $i++) {
+    try { if ((New-Object Net.NetworkInformation.Ping).Send($ip, $wait).Status -eq 'Success') { return $true } } catch {}
   }
   return $false
 }
