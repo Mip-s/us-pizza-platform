@@ -7,8 +7,8 @@ $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $store = Join-Path $dir 'lan-macs.json'
 $log = Join-Path $dir 'lan-learned.csv'
 $devs = @(
-  @{ n='KDS-1'; k='kds'; ip='192.168.1.10'; mac='' }
-  @{ n='KDS-2'; k='kds'; ip='192.168.1.11'; mac='' }
+  @{ n='KDS-1'; k='kds'; ip='192.168.1.10'; mac='C8-FB-54-01-70-67' }
+  @{ n='KDS-2'; k='kds'; ip='192.168.1.11'; mac='C8-FB-54-01-7A-63' }
 )
 $learned = @{}
 if (Test-Path $store) {
