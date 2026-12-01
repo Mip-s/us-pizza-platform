@@ -8,6 +8,7 @@
 
 import { parseTelegraf, parseLanPings, sha256Hex, combinePings } from './core.js';
 import { applyLanNames } from './lan-names.js';
+import { fillLanMacs } from './lan-macs.js';
 import { monitorAndPush } from './monitor-pass.js';
 
 const json = (obj, status = 200) =>
@@ -32,7 +33,15 @@ export async function handleHeartbeat(request, env, ctx) {
     return json({ error: 'body must be JSON' }, 400);
   }
 
-  const lanAccepted = await saveLanPings(env, outletId, await applyLanNames(env.DB, outletId, parseLanPings(body)).catch(() => parseLanPings(body)));
+  let lanPings = await applyLanNames(env.DB, outletId, parseLanPings(body)).catch(() => parseLanPings(body));
+  // No lan_mac tag (outlet still on the older telegraf.conf): take the MAC from lan_devices.csv instead
+  if (lanPings.some((p) => !p.mac)) {
+    try {
+      const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
+      lanPings = fillLanMacs(row?.code, lanPings);
+    } catch {}
+  }
+  const lanAccepted = await saveLanPings(env, outletId, lanPings);
 
   const reports = parseTelegraf(body);
   if (reports.size === 0) return json({ ok: true, accepted: 0, lan: lanAccepted });
