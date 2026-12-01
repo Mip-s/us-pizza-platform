@@ -78,8 +78,14 @@ it or the POS/KDS/SOK/ODS alerts. They have their own push: a device down 5 minu
 
 1. Find the IPs: run `lan/scan-lan.cmd` on the outlet POS (or read them from Omada). A device with a wrong or
    unknown IP is simply left out of the CSV.
-2. Add one row per device to `lan/lan_devices.csv` (`outlet_code,device,kind,ip,note`; names follow the LAN labels:
+2. Add one row per device to `lan/lan_devices.csv` (`outlet_code,device,kind,ip,note,mac`; the MAC is optional; names follow the LAN labels:
    NVR, CAM-01, RTR, SW, POS-PRT, LBL-FOOD ...; kind = nvr | camera | printer | card_reader | speaker | router | switch | ap | other).
 3. `python scripts/gen_lan.py` rewrites the marked block in that outlet's `static/f/.../POS/telegraf.conf`
    (tokens and everything else untouched; `--check` previews). Commit and merge.
 4. Roll out: re-run the outlet's `install.cmd` on the POS (same one-step install, it replaces the old service and config).
+
+### Tracking LAN devices by MAC (1/12/2026)
+`gen_lan.py` now writes a per-outlet `lan.ps1` (run by Telegraf's `inputs.exec` every minute; `install.cmd` downloads it
+and prints a test result). With a `mac` in the CSV the POS finds the device's current IP from its ARP table (subnet
+sweep if it isn't there), so DHCP changes don't matter. Without a MAC it pings the listed IP and learns the MAC from ARP
+the first time the device answers (saved next to telegraf.conf in `lan-macs.json`, logged in `lan-learned.csv`).
