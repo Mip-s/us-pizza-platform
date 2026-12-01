@@ -24,7 +24,7 @@ function Get-Arp {
 }
 function Test-Up($ip) {
   for ($i = 0; $i -lt 2; $i++) {
-    try { if ((New-Object Net.NetworkInformation.Ping).Send($ip, 1000).Status -eq 'Success') { return $true } } catch {}
+    try { if ((New-Object Net.NetworkInformation.Ping).Send($ip, 700).Status -eq 'Success') { return $true } } catch {}
   }
   return $false
 }
@@ -51,6 +51,13 @@ foreach ($d in $devs) {
     if (-not $ok -and -not $swept) {
       Sweep-Subnet; $swept = $true; $arp = Get-Arp
       if ($arp[$mac]) { $ip = $arp[$mac]; $ok = Test-Up $ip }
+    }
+    # MAC not found or not answering: fall back to the listed IP, so a MAC lookup problem never makes a device
+    # look worse than plain IP monitoring did.
+    if (-not $ok -and $ip -ne $d.ip) {
+      if (Test-Up $d.ip) { $ok = $true; $ip = $d.ip }
+    } elseif (-not $ok -and -not $arp[$mac]) {
+      if (Test-Up $d.ip) { $ok = $true }
     }
   } else {
     $ok = Test-Up $ip
