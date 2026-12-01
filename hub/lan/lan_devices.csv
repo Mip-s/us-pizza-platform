@@ -134,9 +134,8 @@ outlet_code,device,kind,ip,note,mac
 002,NVR,nvr,192.168.0.240,Jalan Ampang NVR,EC-B9-31-63-AE-28
 028,KDS-1,kds,192.168.101.229,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-C4
 028,KDS-2,kds,192.168.101.231,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-92
-004,KDS-1,kds,192.168.0.100,iMin KDS 01-6F (arp 1/12),C8-FB-54-01-6F-41
-004,KDS-2,kds,192.168.0.101,iMin KDS 02-BE (arp 1/12),C8-FB-54-02-BE-3C
-004,KDS-3,kds,192.168.0.101,iMin KDS 02-BD (Omada 1/12; clashes with KDS-2 on .101),C8-FB-54-02-BD-D8
+004,KDS-1,kds,192.168.0.101,iMin KDS 02-BE (arp 1/12),C8-FB-54-02-BE-3C
+004,KDS-2,kds,192.168.0.101,iMin KDS 02-BD (Omada 1/12; clashes with KDS-1 on .101),C8-FB-54-02-BD-D8
 030,KDS-1,kds,192.168.101.199,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-05-AE
 030,KDS-2,kds,192.168.101.235,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-08-EA
 033,KDS-1,kds,192.168.1.12,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-09-A4

@@ -18,9 +18,8 @@ $devs = @(
   @{ n='CCTV Hallway Kitchen'; k='camera'; ip='192.168.0.13'; mac='D4-D6-DF-F3-03-40' }
   @{ n='CCTV Packaging Area'; k='camera'; ip='192.168.0.11'; mac='8C-86-DD-2C-FC-1A' }
   @{ n='CCTV Slapping and Topping'; k='camera'; ip='192.168.0.10'; mac='EC-B9-31-36-A7-B4' }
-  @{ n='KDS-1'; k='kds'; ip='192.168.0.100'; mac='C8-FB-54-01-6F-41' }
-  @{ n='KDS-2'; k='kds'; ip='192.168.0.101'; mac='C8-FB-54-02-BE-3C' }
-  @{ n='KDS-3'; k='kds'; ip='192.168.0.101'; mac='C8-FB-54-02-BD-D8' }
+  @{ n='KDS-1'; k='kds'; ip='192.168.0.101'; mac='C8-FB-54-02-BE-3C' }
+  @{ n='KDS-2'; k='kds'; ip='192.168.0.101'; mac='C8-FB-54-02-BD-D8' }
 )
 $learned = @{}
 if (Test-Path $store) {
