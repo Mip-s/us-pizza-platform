@@ -7,6 +7,8 @@ export const CONFIG = {
   CONFIRM_AFTER_MIN: 1,        // suspected for this long = confirmed (filters restarts / blips)
   SYNC_EVERY_MIN: 5,           // refresh the Supabase metadata mirror this often
   TZ_OFFSET_MIN: 8 * 60,       // Malaysia & Singapore are both UTC+8, no DST
+  CLOSED_EARLY_MIN: 30,        // a station that stops within this long before closing = 'closed early', not down
+                               // (from 23/11-2/12 data: covers ~7 in 10 normal shutdowns, hid 1 real outage)
 };
 
 import { LANGS, tr } from './push-i18n.js';
@@ -37,7 +39,10 @@ const toMinutes = (hhmm) => {
 //  - per-day ranges, a close time <= open time runs past midnight,
 //  - multiple ranges per day = split shift (e.g. Friday prayer break).
 // ---------------------------------------------------------------------------
-export function isOutletOpen(outlet, now = Date.now()) {
+// Closing time (ms timestamp) of the opening session the outlet is in at `now`:
+//   null     = closed at `now`
+//   Infinity = no hours set (treated as always open)
+export function sessionClose(outlet, now = Date.now()) {
   let hours = null;
   try {
     hours = outlet.operating_hours ? JSON.parse(outlet.operating_hours) : null;
@@ -45,31 +50,49 @@ export function isOutletOpen(outlet, now = Date.now()) {
     hours = null;
   }
   if (!hours) {
-    if (!outlet.opening_time || !outlet.closing_time) return true;
+    if (!outlet.opening_time || !outlet.closing_time) return Infinity;
     const range = [[outlet.opening_time.slice(0, 5), outlet.closing_time.slice(0, 5)]];
     hours = Object.fromEntries(DAYS.map((d) => [d, range]));
   }
 
-  const local = new Date(now + CONFIG.TZ_OFFSET_MIN * MIN);
+  const off = CONFIG.TZ_OFFSET_MIN * MIN;
+  const local = new Date(now + off);
   const nowMin = local.getUTCHours() * 60 + local.getUTCMinutes();
   const today = DAYS[local.getUTCDay()];
   const yday = DAYS[(local.getUTCDay() + 6) % 7];
+  const dayStart = Math.floor((now + off) / (1440 * MIN)) * 1440 * MIN - off; // local midnight today, as UTC ms
 
   for (const [o, c] of hours[today] || []) {
     const open = toMinutes(o);
     const close = toMinutes(c);
+    if (close === open) return Infinity; // open round the clock (e.g. 00:00-00:00): no closing time
     if (close > open) {
-      if (nowMin >= open && nowMin < close) return true;
+      if (nowMin >= open && nowMin < close) return dayStart + close * MIN;
     } else if (nowMin >= open) {
-      return true; // opened today, runs past midnight
+      return dayStart + (close + 1440) * MIN; // opened today, runs past midnight
     }
   }
   for (const [o, c] of hours[yday] || []) {
     const open = toMinutes(o);
     const close = toMinutes(c);
-    if (close <= open && nowMin < close) return true; // yesterday's overnight spill
+    if (close <= open && nowMin < close) return dayStart + close * MIN; // yesterday's overnight spill
   }
-  return false;
+  return null;
+}
+
+export function isOutletOpen(outlet, now = Date.now()) {
+  return sessionClose(outlet, now) !== null;
+}
+
+// 'Closed early': the station's last good report was within CLOSED_EARLY_MIN before the closing time of the
+// session we are still in (staff switched it off a bit before closing). Not a breakdown: no down state, no alert.
+// A station that is still silent in the NEXT session (e.g. not switched on next morning) is judged as usual.
+export function isClosedEarly(outlet, s, now = Date.now()) {
+  const last = s.last_ok_at || s.last_seen_at;
+  if (!last) return false;
+  const close = sessionClose(outlet, now);
+  if (close === null || close === Infinity || sessionClose(outlet, last) !== close) return false;
+  return close - last <= CONFIG.CLOSED_EARLY_MIN * MIN;
 }
 
 // ---------------------------------------------------------------------------
@@ -470,7 +493,13 @@ export async function runMonitor(db, now = Date.now()) {
         }
       } else if (!open) {
         continue; // closed: not healthy, but don't raise or escalate anything
-      } else if (s.status === 'normal' || s.status === 'unknown') {
+      } else if (s.status !== 'confirmed' && isClosedEarly(outlet, s, now)) {
+        // switched off shortly before closing: 'closed early' instead of suspected/down (no alert)
+        if (s.status !== 'closed_early') {
+          set({ status: 'closed_early', suspected_since: null });
+          s.status = 'closed_early';
+        }
+      } else if (s.status === 'normal' || s.status === 'unknown' || s.status === 'closed_early') {
         set({ status: 'suspected', suspected_since: now });
         s.status = 'suspected';
       } else if (s.status === 'suspected' && now - s.suspected_since >= CONFIG.CONFIRM_AFTER_MIN * MIN) {

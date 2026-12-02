@@ -108,6 +108,7 @@ html, body { overscroll-behavior-y: contain; }
 .channel-ok .channel-dot { background: #2caf82; }
 .channel-down .channel-dot { background: #df4a5b; }
 .channel-unknown .channel-dot { background: #b7c0cf; }
+.channel-early .channel-dot { background: #5b8def; }
 .channel-label { font-weight: 800; letter-spacing: .04em; }
 .channel-meta { color: var(--muted); margin-left: auto; font-size: 11px; }
 .channel-down .channel-meta { color: #bd3446; font-weight: 700; }
@@ -119,6 +120,7 @@ html, body { overscroll-behavior-y: contain; }
 .station-down { background: #df4a5b; }
 .station-closed { background: #e8a33d; }
 .station-unknown { background: #b7c0cf; }
+.station-early { background: #5b8def; }
 .station-seen { text-transform: none; opacity: .8; }
 .station-name { color: var(--ink); font-weight: 600; }
 .station-status { color: var(--muted); margin-left: auto; text-transform: capitalize; }

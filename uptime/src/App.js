@@ -539,6 +539,8 @@ function Dashboard({ session, profile, onLogout }) {
       const monitored = stations.filter((s) => s.status !== 'unknown').length;
       // 'stale' = checked by the POS, but the POS hasn't reported for a while (no recent data)
       const staleCount = stations.filter((s) => s.status === 'stale').length;
+      // 'closed_early' = switched off shortly before closing time: not an issue, no alert
+      const closedEarlyCount = stations.filter((s) => s.status === 'closed_early').length;
       return {
         key,
         label: CHANNEL_META[key].label,
@@ -549,6 +551,7 @@ function Dashboard({ session, profile, onLogout }) {
         total: stations.length,
         monitored,
         staleCount,
+        closedEarlyCount,
       };
     });
   };
@@ -880,6 +883,7 @@ function Dashboard({ session, profile, onLogout }) {
                     const isEmpty = channel.total === 0;
                     const notMonitored = !isEmpty && channel.monitored === 0;
                     const noRecentData = !isEmpty && !notMonitored && !hasIssue && channel.staleCount === channel.monitored;
+                    const closedEarly = !isEmpty && !notMonitored && !hasIssue && !noRecentData && channel.closedEarlyCount > 0;
                     const expandKey = `${outlet.outlet_id}:${channel.key}`;
                     const isExpanded = expandedChannels.has(expandKey);
                     return (
@@ -887,7 +891,7 @@ function Dashboard({ session, profile, onLogout }) {
                         <button
                           type="button"
                           className={`channel-chip ${
-                            isEmpty || notMonitored || noRecentData ? 'channel-unknown' : hasIssue ? 'channel-down' : 'channel-ok'
+                            isEmpty || notMonitored || noRecentData ? 'channel-unknown' : hasIssue ? 'channel-down' : closedEarly ? 'channel-early' : 'channel-ok'
                           }`}
                           onClick={() => !isEmpty && toggleChannel(outlet.outlet_id, channel.key)}
                           disabled={isEmpty}
@@ -905,6 +909,8 @@ function Dashboard({ session, profile, onLogout }) {
                                 : t('{n}/{total} app closed', { n: channel.closedCount, total: channel.total })
                               : noRecentData
                               ? t('no recent data')
+                              : closedEarly
+                              ? t('{n}/{total} closed early', { n: channel.closedEarlyCount, total: channel.total })
                               : t('{n}/{total} ok', { n: channel.total - channel.staleCount, total: channel.total })}
                           </span>
                           {!isEmpty && <span className="channel-caret">{isExpanded ? '▲' : '▼'}</span>}
@@ -918,6 +924,7 @@ function Dashboard({ session, profile, onLogout }) {
                               const isClosed = s.status === 'confirmed' && s.cause === 'app_closed';
                               const isDown = s.status === 'confirmed' && !isClosed;
                               const isUnknown = s.status === 'unknown' || s.status === 'stale';
+                              const isEarly = s.status === 'closed_early'; // switched off shortly before closing
                               const devKey = `${outlet.outlet_id}:${channel.key}:${s.station}`;
                               const isDevice = !!s.ip; // KDS screen pinged by the POS: has an IP to show
                               return (
@@ -926,10 +933,10 @@ function Dashboard({ session, profile, onLogout }) {
                                     className={`station-row${isDevice ? ' device-row' : ''}`}
                                     onClick={isDevice ? () => toggleDevice(devKey) : undefined}
                                   >
-                                    <span className={`station-dot ${isDown ? 'station-down' : isClosed ? 'station-closed' : isUnknown ? 'station-unknown' : 'station-ok'}`} />
+                                    <span className={`station-dot ${isDown ? 'station-down' : isClosed ? 'station-closed' : isEarly ? 'station-early' : isUnknown ? 'station-unknown' : 'station-ok'}`} />
                                     <span className="station-name">{s.station}</span>
                                     <span className="station-status">
-                                      {isDown ? t('down') : isClosed ? t('app closed · contact staff') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
+                                      {isDown ? t('down') : isClosed ? t('app closed · contact staff') : isEarly ? t('closed early') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
                                       {s.last_seen_at && <small className="station-seen"> · {seenLabel(s.last_ok_at)}</small>}
                                     </span>
                                     {isDevice && <span className="device-caret">{openDevices.has(devKey) ? '▲' : '▼'}</span>}

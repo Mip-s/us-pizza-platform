@@ -100,7 +100,9 @@ export async function handleStatus(request, env) {
     // KDS / SOK / ODS are checked BY the POS. When the POS stops reporting, their last
     // state is just old news - show them as 'stale' (grey, "no recent data"), not green.
     const display = (s) =>
-      s.channel !== 'pos' && s.status !== 'unknown' && s.status !== 'confirmed' &&
+      s.status === 'closed_early'
+        ? 'closed_early' // switched off shortly before closing (core.js isClosedEarly): not stale, not down
+        : s.channel !== 'pos' && s.status !== 'unknown' && s.status !== 'confirmed' &&
       s.last_seen_at && now - s.last_seen_at > staleAfter
         ? 'stale'
         : s.status;

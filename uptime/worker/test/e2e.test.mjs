@@ -482,3 +482,38 @@ test('a station that reports in again recovers at once (no wait for the cron tic
   await Promise.all(pending);
   assert.equal((await states())['pos/POS-1'], 'normal');
 });
+
+// Opening hours that close `closeIn` minutes from now (opened 2 h ago), as MYT HH:MM
+function hoursClosingIn(closeIn) {
+  const nowMin = Math.floor((Date.now() + 8 * 60 * MIN) / MIN) % 1440;
+  const hhmm = (m) => { m = (m + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  return JSON.stringify(Object.fromEntries(['mon','tue','wed','thu','fri','sat','sun'].map(d => [d, [[hhmm(nowMin - 120), hhmm(nowMin + closeIn)]]])));
+}
+
+test('POS switched off within 30 min of closing -> closed early, no alert; comes back -> normal, no alert', async () => {
+  await reset();
+  await db.prepare(`UPDATE outlets SET operating_hours = ? WHERE outlet_id='o-004'`).bind(hoursClosingIn(20)).run();
+  await send(tg());
+  const t0 = Date.now();
+  assert.equal((await runMonitor(db, t0)).length, 0);
+  const a = [...await runMonitor(db, t0 + 12*MIN), ...await runMonitor(db, t0 + 14*MIN)];
+  assert.equal(a.length, 0);
+  const s = await states();
+  assert.equal(s['pos/POS-1'], 'closed_early');
+  assert.equal((await db.prepare('SELECT count(*) n FROM downtime_log').first()).n, 0);
+  // back on before closing -> normal again, still no alert
+  await send(tg());
+  assert.equal((await runMonitor(db, Date.now())).length, 0);
+  assert.equal((await states())['pos/POS-1'], 'normal');
+});
+
+test('POS switched off more than 30 min before closing -> still down + alert', async () => {
+  await reset();
+  await db.prepare(`UPDATE outlets SET operating_hours = ? WHERE outlet_id='o-004'`).bind(hoursClosingIn(50)).run();
+  await send(tg());
+  const t0 = Date.now(); await runMonitor(db, t0);
+  await runMonitor(db, t0 + 12*MIN);
+  const a = await runMonitor(db, t0 + 14*MIN);
+  assert.equal((await states())['pos/POS-1'], 'confirmed');
+  assert.equal(a.length, 1);
+});

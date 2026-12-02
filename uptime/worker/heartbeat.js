@@ -93,7 +93,7 @@ export async function handleHeartbeat(request, env, ctx) {
   if (stmts.length && ctx?.waitUntil) {
     try {
       const bad = (
-        await env.DB.prepare("SELECT channel, station FROM station_state WHERE outlet_id = ? AND status IN ('suspected', 'confirmed')")
+        await env.DB.prepare("SELECT channel, station FROM station_state WHERE outlet_id = ? AND status IN ('suspected', 'confirmed', 'closed_early')")
           .bind(outletId).all()
       ).results;
       recovering = bad.some((b) => {
