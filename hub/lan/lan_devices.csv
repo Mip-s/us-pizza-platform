@@ -166,3 +166,4 @@ outlet_code,device,kind,ip,note,mac
 032,KDS-2,kds,192.168.1.11,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-7A-63
 037,KDS-1,kds,192.168.1.5,iMin KDS c8-fb-54-01-7a-1e (mip 30/11; IP not fixed yet),C8-FB-54-01-7A-1E
 037,KDS-2,kds,192.168.1.15,iMin KDS c8-fb-54-01-7a-32 (mip 30/11; IP not fixed yet),C8-FB-54-01-7A-32
+025,SOK,other,192.168.0.114,Windows SOK DESKTOP-CLV29H1 (no Android flow; pinged from POS per mip 2/12),68-ED-A4-76-41-14
