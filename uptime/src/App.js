@@ -161,11 +161,14 @@ const Login = ({ onLogin, loading, errorMessage }) => {
 };
 
 // Toast notification component
-const Toast = ({ message, type, onClose }) => {
+// onClose must be stable (useCallback): an inline arrow changes on every parent render, which restarted the
+// 6 s timer on every 15 s poll so toasts never went away by themselves.
+const Toast = ({ id, message, type, onClose }) => {
+  const close = useCallback(() => onClose(id), [onClose, id]);
   useEffect(() => {
-    const timer = setTimeout(onClose, 6000);
+    const timer = setTimeout(close, 6000);
     return () => clearTimeout(timer);
-  }, [onClose]);
+  }, [close]);
 
   const tone = {
     critical: 'toast-critical',
@@ -177,7 +180,7 @@ const Toast = ({ message, type, onClose }) => {
   return (
     <div
       className={`toast ${tone} animate-slide-in`}
-      onClick={onClose}
+      onClick={close}
       role="alert"
       title={t('Click to dismiss')}
     >
@@ -188,7 +191,7 @@ const Toast = ({ message, type, onClose }) => {
         className="toast-close"
         onClick={(e) => {
           e.stopPropagation();
-          onClose();
+          close();
         }}
         aria-label={t('Close notification')}
       >
@@ -228,6 +231,7 @@ function Dashboard({ session, profile, onLogout }) {
       </div>
     );
   const [toasts, setToasts] = useState([]);
+  const dismissToast = useCallback((id) => setToasts((prev) => prev.filter((x) => x.id !== id)), []);
   const [filterStatus, setFilterStatus] = useState('ALL');
   // sort + cascading filters (Region -> Outlet -> Device), 6/11
   const [sortKey, setSortKey] = useState('status');
@@ -334,7 +338,10 @@ function Dashboard({ session, profile, onLogout }) {
   const lastAlertIdRef = useRef(0);
   const failCountRef = useRef(0); // only show the banner after 2 failed refreshes in a row
 
+  const fetchingRef = useRef(false); // one poll at a time: overlapping polls added the same alerts twice
   const fetchStatus = useCallback(async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     try {
       const { data: { session: current } } = await supabase.auth.getSession();
       if (!current) return;
@@ -360,14 +367,19 @@ function Dashboard({ session, profile, onLogout }) {
 
       // Toasts for alerts raised since the previous poll (not on first load)
       if (since && data.alerts?.length) {
-        setToasts((prev) => [
-          ...prev,
-          ...data.alerts.map((a) => ({
-            id: `alert-${a.id}`,
-            message: a.message,
-            type: a.overall_status === 'CRITICAL_DOWN' ? 'critical' : a.overall_status === 'DEGRADED' ? 'high' : 'resolved',
-          })),
-        ]);
+        // Skip alerts already on screen: a duplicate id gave two toasts the same React key, and the
+        // leftover copy could no longer be closed with ×.
+        setToasts((prev) => {
+          const seen = new Set(prev.map((x) => x.id));
+          const fresh = data.alerts
+            .map((a) => ({
+              id: `alert-${a.id}`,
+              message: a.message,
+              type: a.overall_status === 'CRITICAL_DOWN' ? 'critical' : a.overall_status === 'DEGRADED' ? 'high' : 'resolved',
+            }))
+            .filter((x) => !seen.has(x.id) && seen.add(x.id));
+          return fresh.length ? [...prev, ...fresh].slice(-5) : prev; // newest 5 only, so a night of alerts can't fill the screen
+        });
       }
       lastAlertIdRef.current = data.last_alert_id || since;
     } catch (error) {
@@ -380,6 +392,7 @@ function Dashboard({ session, profile, onLogout }) {
           : t('Could not load live status: {error}', { error: error.message })
       );
     } finally {
+      fetchingRef.current = false;
       setLoading(false);
     }
   }, []);
@@ -824,9 +837,10 @@ function Dashboard({ session, profile, onLogout }) {
           {toasts.map((toast) => (
             <Toast
               key={toast.id}
+              id={toast.id}
               message={toast.message}
               type={toast.type}
-              onClose={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
+              onClose={dismissToast}
             />
           ))}
         </div>
@@ -852,21 +866,26 @@ function Dashboard({ session, profile, onLogout }) {
               const lanDownN = (outlet.lan || []).filter((d) => d.state === 'down').length; // includes pinged KDS
               const baseHealthy = (outlet.overall_status || 'UNMONITORED') === 'HEALTHY';
               const allOperational = baseHealthy && totalDown === 0 && lanDownN === 0;
+              // Closed early (switched off shortly before closing): show it on the whole card in blue, not as a green
+              // "HEALTHY" card with one small blue dot. Status filters and counts are unchanged (it still counts as healthy).
+              const earlyStations = channelSummaries.flatMap((c) => c.stations.filter((s) => s.status === 'closed_early'));
+              const closedEarly = allOperational && earlyStations.length > 0;
+              const earlyAt = closedEarly ? Math.max(...earlyStations.map((s) => s.last_ok_at || s.last_seen_at || 0)) : 0;
 
               return (
               <div
                 key={outlet.outlet_id}
-                className={getStatusColor(effectiveStatus)}
+                className={closedEarly ? 'outlet-card outlet-early' : getStatusColor(effectiveStatus)}
               >
                 {/* Header */}
                 <div className="outlet-header">
                   <div>
                     <div className="outlet-title">
-                      <span className="outlet-icon">{getStatusIcon(effectiveStatus)}</span>
+                      <span className="outlet-icon">{closedEarly ? '🌙' : getStatusIcon(effectiveStatus)}</span>
                       <h3>{outlet.outlet_name || t('Unknown Outlet')}</h3>
                     </div>
                     <div className="outlet-status">
-                      <span className="status-pulse" /> {statusLabel(effectiveStatus)}
+                      <span className="status-pulse" /> {closedEarly ? t('CLOSED EARLY') : statusLabel(effectiveStatus)}
                     </div>
                   </div>
                   {(outlet.active_downtime_count || 0) > 0 && (
@@ -1002,7 +1021,17 @@ function Dashboard({ session, profile, onLogout }) {
                 </div>
 
                 {/* Alert Message: green "all operational" banner takes priority once every channel is healthy */}
-                {allOperational ? (
+                {closedEarly ? (
+                  <div className="alert-message alert-early">
+                    <p>
+                      🌙{' '}
+                      {t('Closed early: {systems} switched off at {time}, shortly before closing time.', {
+                        systems: earlyStations.map((s) => s.station).join(', '),
+                        time: earlyAt ? new Date(earlyAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '—',
+                      })}
+                    </p>
+                  </div>
+                ) : allOperational ? (
                   <div className="alert-message alert-success">
                     <p>✅ {outlet.outlet_name ? t('All systems at {name} are operational', { name: outlet.outlet_name }) : t('All systems at this outlet are operational')}</p>
                   </div>

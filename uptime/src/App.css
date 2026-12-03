@@ -91,6 +91,9 @@ html, body { overscroll-behavior-y: contain; }
 .outlet-degraded:before { background: #e0a22e; }
 .outlet-healthy:before { background: #2caf82; }
 .outlet-unknown:before { background: #94a1b5; }
+.outlet-early:before { background: #5b8def; }
+.outlet-early .status-pulse { background: #5b8def; }
+.outlet-early .outlet-status { color: #3f6fd1; }
 .outlet-header { display: flex; justify-content: space-between; gap: 12px; }
 .outlet-title { display: flex; align-items: center; gap: 10px; }
 .outlet-title h3 { font-size: 17px; margin: 0; }
@@ -130,6 +133,7 @@ html, body { overscroll-behavior-y: contain; }
 .device-details b { color: var(--ink); font-weight: 600; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .alert-message { color: #59677d; background: #f7f9fc; border: 1px solid #edf0f5; border-radius: 10px; font-size: 13px; line-height: 1.5; margin-top: 18px; padding: 11px 13px; }
 .alert-success { color: #1c7d5b; background: #eafbf3; border-color: #bfe9d5; font-weight: 600; }
+.alert-early { color: #2f5bb7; background: #edf3ff; border-color: #c9d9fb; font-weight: 600; }
 .alert-message p { margin: 0; }
 .last-update { display: flex; gap: 6px; color: #9aa6b7; font-size: 11px; margin-top: 18px; }
 .last-update span { font-weight: 700; }
