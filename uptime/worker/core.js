@@ -364,19 +364,25 @@ export function parseTelegraf(body) {
 // Dashboard-only: never touches station_state, outlet status or alerts.
 // -> [{ device, kind, ip, ok, ts, by }]  (newest reading per device)
 // ---------------------------------------------------------------------------
-const LAN_KINDS = new Set(['kds', 'nvr', 'camera', 'printer', 'card_reader', 'speaker', 'router', 'switch', 'ap', 'other']);
+const LAN_KINDS = new Set(['kds', 'kiosk', 'nvr', 'camera', 'printer', 'card_reader', 'speaker', 'router', 'switch', 'ap', 'other']);
 export function parseLanPings(body) {
   const metrics = Array.isArray(body) ? body : Array.isArray(body?.metrics) ? body.metrics : body ? [body] : [];
   const out = new Map();
   for (const m of metrics) {
     if (!m || typeof m !== 'object' || m.name !== 'ping') continue;
     const tags = m.tags || {};
-    const device = String(tags.lan_device || '').trim().slice(0, 40);
+    let device = String(tags.lan_device || '').trim().slice(0, 40);
     if (!device) continue;
     const fields = m.fields || {};
     const tsRaw = Number(m.timestamp) || 0;
     const ts = tsRaw > 1e12 ? tsRaw : tsRaw * 1000;
-    const kind = LAN_KINDS.has(tags.lan_kind) ? tags.lan_kind : 'other';
+    let kind = LAN_KINDS.has(tags.lan_kind) ? tags.lan_kind : 'other';
+    // Older installs report a pinged SOK as "SOK" / kind 'other' (Tanjung Tokong, operations #43): treat it as the
+    // SOK-1 kiosk so it fills the SOK card without reinstalling the POS agent.
+    if (kind === 'other' && /^SOK(-\d+)?$/i.test(device)) {
+      kind = 'kiosk';
+      device = /^SOK$/i.test(device) ? 'SOK-1' : device.toUpperCase();
+    }
     if (kind === 'switch') continue; // switches are not monitored (mip 26/11): ignore reports from installs that still ping them
     const ok = Number(fields.result_code) === 0 && Number(fields.percent_packet_loss ?? 0) < 100 ? 1 : 0;
     const cur = out.get(device);
