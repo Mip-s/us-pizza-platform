@@ -105,6 +105,6 @@ KD is also `gen_flows.py`'s template, so regenerating flows will move every outl
 KD's KDS screens, label printers and menu TVs are pinged from the Android POS by one flow, `KotaDamansara/POS/lan.flo`
 (Automate's free edition allows only 30 running blocks, so one flow per device didn't fit). Its shell command (`sh -c` with ${IFS} instead of spaces, because Automate runs the command line without a shell) pings each IP
 and sends one `lanbatch` metric (`results = "103=0,104=1,..."`, last octet = ping exit code); the uptime Worker
-(`worker/lan-batch.js`) maps the octets to KDS-1/2/3 (station status) and LBL-FOOD/LBL-WTR, TV-* (Displays), NVR + 14 CCTV .201-.215 (LAN chip). To add or move a
+(`worker/lan-batch.js`) maps the octets to KDS-1/2/3 (station status) and LBL-FOOD/LBL-WTR, TV-* (Displays), NVR + 14 CCTV .201-.215, switch SW01 .58 (LAN chip). To add or move a
 device, change both the IP list in lan.flo's shell command and the map in lan-batch.js.
 KD is gen_flows' template: leave `POS/lan.flo` out of the template dir when regenerating other outlets.
