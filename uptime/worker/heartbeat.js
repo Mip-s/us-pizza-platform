@@ -10,6 +10,7 @@ import { parseTelegraf, parseLanPings, sha256Hex, combinePings } from './core.js
 import { applyLanNames } from './lan-names.js';
 import { fillLanMacs } from './lan-macs.js';
 import { monitorAndPush } from './monitor-pass.js';
+import { hasLanBatch, expandLanBatch } from './lan-batch.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
@@ -31,6 +32,11 @@ export async function handleHeartbeat(request, env, ctx) {
     body = await request.json();
   } catch {
     return json({ error: 'body must be JSON' }, 400);
+  }
+  // Android POS reporting many pings in one "lanbatch" metric (worker/lan-batch.js)
+  if (hasLanBatch(body)) {
+    const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
+    body = expandLanBatch(body, row?.code);
   }
 
   let lanPings = await applyLanNames(env.DB, outletId, parseLanPings(body)).catch(() => parseLanPings(body));
