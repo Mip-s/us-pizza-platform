@@ -102,3 +102,5 @@ import still needs a tap. The outlet/device list is `static/a/2g9br4/flows.json`
 Taman Connaught), so the KD flows now post to `https://uptime.mipelysium.pp.ua/api/heartbeat` and the setup page is opened
 from `https://ops.mipelysium.pp.ua/a/2g9br4/...` (the page builds its links from whichever domain it was opened on).
 KD is also `gen_flows.py`'s template, so regenerating flows will move every outlet to the custom domain (both domains reach the same Worker).
+KD also has a third, expedite KDS (`KDS3/`, station `KDS-3`, 4/12/2026). It lives in the template folder, so `gen_flows.py` would
+copy a KDS3 set to every outlet: pass it a template dir without KDS3 (or delete the extra folders) when regenerating.
