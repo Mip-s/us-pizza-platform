@@ -36,6 +36,11 @@ export async function handleHeartbeat(request, env, ctx) {
   // Android POS reporting many pings in one "lanbatch" metric (worker/lan-batch.js)
   if (hasLanBatch(body)) {
     const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
+    // Keep the last raw lanbatch body per outlet (meta table) so a misbehaving Automate flow can be checked
+    try {
+      await env.DB.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
+        .bind(`lanbatch_last:${row?.code}`, JSON.stringify({ at: Date.now(), body }).slice(0, 4000)).run();
+    } catch {}
     body = expandLanBatch(body, row?.code);
   }
 
