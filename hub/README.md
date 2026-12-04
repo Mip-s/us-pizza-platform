@@ -103,5 +103,5 @@ Taman Connaught), so the KD flows now post to `https://uptime.mipelysium.pp.ua/a
 from `https://ops.mipelysium.pp.ua/a/2g9br4/...` (the page builds its links from whichever domain it was opened on).
 KD is also `gen_flows.py`'s template, so regenerating flows will move every outlet to the custom domain (both domains reach the same Worker).
 KD's three KDS screens (KDS-1, KDS-2, expedite KDS-3) are monitored by IP from the Android POS: `KotaDamansara/POS/kds1-3.flo`
-(copies of SOK/ods.flo reporting peer_channel kds, IPs: KDS-1 .114 (iMin, best guess), KDS-2 .103 (placeholder, not seen yet), KDS-3 expedite .104 (ASIX adapter, on the POS)). KD is gen_flows' template, so leave `POS/kds*.flo` out of the
+(copies of SOK/ods.flo reporting peer_channel kds, IPs from Omada 4/12: KDS-1 .103 (USP-KD-KDS1), KDS-2 .104 (USP-KD-KDS-2), KDS-3 expedite .105 (placeholder, IP not known yet)). KD is gen_flows' template, so leave `POS/kds*.flo` out of the
 template dir when regenerating other outlets.
