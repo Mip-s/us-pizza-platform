@@ -17,6 +17,7 @@ export const LAN_BATCH = {
       231: { kind: 'display', name: 'TV-MIDDLE' },
       229: { kind: 'display', name: 'TV-RIGHT' },
       54: { kind: 'display', name: 'TV-43' },
+      58: { kind: 'switch', name: 'SW01' },
       201: { kind: 'nvr', name: 'NVR' },
       202: { kind: 'camera', name: 'CCTV Side Door' },
       203: { kind: 'camera', name: 'CCTV Back Kitchen' },
@@ -60,7 +61,7 @@ export function expandLanBatch(body, outletCode) {
       const ip = map.net + hit[1];
       const t = dev.peer
         ? { ...base, peer_channel: dev.peer, peer_station: dev.name, url: ip }
-        : { ...base, lan_device: dev.name, lan_kind: dev.kind, url: ip };
+        : { ...base, lan_device: dev.name, lan_kind: dev.kind, url: ip, src: 'lanbatch' };
       out.push({ name: 'ping', timestamp: m.timestamp, tags: t, fields: { result_code: rc, percent_packet_loss: rc ? 100 : 0 } });
     }
   }

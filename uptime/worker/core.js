@@ -383,7 +383,9 @@ export function parseLanPings(body) {
       kind = 'kiosk';
       device = /^SOK$/i.test(device) ? 'SOK-1' : device.toUpperCase();
     }
-    if (kind === 'switch') continue; // switches are not monitored (mip 26/11): ignore reports from installs that still ping them
+    // switches are not monitored (mip 26/11): ignore reports from installs that still ping them,
+    // except a switch listed on purpose in an Android LAN check (KD SW01, mip 4/12)
+    if (kind === 'switch' && tags.src !== 'lanbatch') continue;
     const ok = Number(fields.result_code) === 0 && Number(fields.percent_packet_loss ?? 0) < 100 ? 1 : 0;
     const cur = out.get(device);
     if (cur && cur.ts > ts) continue;
