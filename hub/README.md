@@ -103,7 +103,7 @@ Taman Connaught), so the KD flows now post to `https://uptime.mipelysium.pp.ua/a
 from `https://ops.mipelysium.pp.ua/a/2g9br4/...` (the page builds its links from whichever domain it was opened on).
 KD is also `gen_flows.py`'s template, so regenerating flows will move every outlet to the custom domain (both domains reach the same Worker).
 KD's KDS screens, label printers and menu TVs are pinged from the Android POS by one flow, `KotaDamansara/POS/lan.flo`
-(Automate's free edition allows only 30 running blocks, so one flow per device didn't fit). Its shell loop pings each IP
+(Automate's free edition allows only 30 running blocks, so one flow per device didn't fit). Its shell command (`sh -c` with ${IFS} instead of spaces, because Automate runs the command line without a shell) pings each IP
 and sends one `lanbatch` metric (`results = "103=0,104=1,..."`, last octet = ping exit code); the uptime Worker
 (`worker/lan-batch.js`) maps the octets to KDS-1/2/3 (station status) and LBL-FOOD/LBL-WTR/TV-* (LAN chip). To add or move a
 device, change both the IP list in lan.flo's shell command and the map in lan-batch.js.
