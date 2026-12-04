@@ -13,6 +13,7 @@ assert.ok(st.has('pos|POS-1'), 'the POS is alive');
 assert.equal(st.size, 4, 'LAN devices never become stations');
 const lan = parseLanPings(x);
 assert.equal(lan.length, 6);
+assert.equal(lan.find((d) => d.device === 'TV-LEFT').kind, 'display');
 assert.deepEqual(lan.find((d) => d.device === 'LBL-WTR'), { ...lan.find((d) => d.device === 'LBL-WTR'), kind: 'printer', ok: 0, ip: '192.168.51.123' });
 assert.equal(lan.find((d) => d.device === 'TV-43').ok, 1);
 assert.equal(expandLanBatch(body, '001').metrics.length, 1, 'unknown outlet: nothing expanded');
