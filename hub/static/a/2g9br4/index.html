@@ -74,7 +74,7 @@
 </main>
 <script>
 (function () {
-  var NAMES = { heartbeat: 'Heartbeat (device alive)', watch: 'App watch (POS/KDS app running)', ods: 'ODS screen ping', kds1: 'Ping KDS-1', kds2: 'Ping KDS-2', kds3: 'Ping KDS-3 (expedite)', 'lbl-food': 'Ping food label printer', 'lbl-wtr': 'Ping water label printer', 'tv-left': 'Ping display left', 'tv-middle': 'Ping display middle', 'tv-right': 'Ping display right', 'tv-43': 'Ping 43" TV' };
+  var NAMES = { heartbeat: 'Heartbeat (device alive)', watch: 'App watch (POS/KDS app running)', ods: 'ODS screen ping', lan: 'LAN check (KDS, printers, TVs)' };
   var DEV = { POS: 'POS', KDS1: 'KDS-1', KDS2: 'KDS-2', KDS3: 'KDS-3 (expedite)', SOK: 'Kiosk (SOK)' };
   var q = new URLSearchParams(location.search);
   var $ = function (id) { return document.getElementById(id); };

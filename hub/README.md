@@ -102,8 +102,9 @@ import still needs a tap. The outlet/device list is `static/a/2g9br4/flows.json`
 Taman Connaught), so the KD flows now post to `https://uptime.mipelysium.pp.ua/api/heartbeat` and the setup page is opened
 from `https://ops.mipelysium.pp.ua/a/2g9br4/...` (the page builds its links from whichever domain it was opened on).
 KD is also `gen_flows.py`'s template, so regenerating flows will move every outlet to the custom domain (both domains reach the same Worker).
-KD's three KDS screens (KDS-1, KDS-2, expedite KDS-3) are monitored by IP from the Android POS: `KotaDamansara/POS/kds1-3.flo`
-(copies of SOK/ods.flo reporting peer_channel kds, IPs from Omada 4/12: KDS-1 .103 (USP-KD-KDS1), KDS-2 .104 (USP-KD-KDS-2), KDS-3 expedite .105 (placeholder, IP not known yet)). KD is gen_flows' template, so leave `POS/kds*.flo` out of the
-template dir when regenerating other outlets. `POS/lbl-food.flo` / `lbl-wtr.flo` ping the label printers (.121 / .123) as LAN
-devices (tags lan_kind printer, lan_device LBL-FOOD / LBL-WTR), shown on the LAN chip like other outlets' printers.
-`POS/tv-left|middle|right.flo` ping the USP 23" menu displays (.230 / .231 / .229) as LAN devices TV-LEFT / TV-MIDDLE / TV-RIGHT, and `tv-43.flo` the USP 43" TV (.54, TV-43) (kind other).
+KD's KDS screens, label printers and menu TVs are pinged from the Android POS by one flow, `KotaDamansara/POS/lan.flo`
+(Automate's free edition allows only 30 running blocks, so one flow per device didn't fit). Its shell loop pings each IP
+and sends one `lanbatch` metric (`results = "103=0,104=1,..."`, last octet = ping exit code); the uptime Worker
+(`worker/lan-batch.js`) maps the octets to KDS-1/2/3 (station status) and LBL-FOOD/LBL-WTR/TV-* (LAN chip). To add or move a
+device, change both the IP list in lan.flo's shell command and the map in lan-batch.js.
+KD is gen_flows' template: leave `POS/lan.flo` out of the template dir when regenerating other outlets.
