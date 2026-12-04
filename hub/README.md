@@ -104,4 +104,5 @@ from `https://ops.mipelysium.pp.ua/a/2g9br4/...` (the page builds its links from
 KD is also `gen_flows.py`'s template, so regenerating flows will move every outlet to the custom domain (both domains reach the same Worker).
 KD's three KDS screens (KDS-1, KDS-2, expedite KDS-3) are monitored by IP from the Android POS: `KotaDamansara/POS/kds1-3.flo`
 (copies of SOK/ods.flo reporting peer_channel kds, IPs from Omada 4/12: KDS-1 .103 (USP-KD-KDS1), KDS-2 .104 (USP-KD-KDS-2), KDS-3 expedite .105 (placeholder, IP not known yet)). KD is gen_flows' template, so leave `POS/kds*.flo` out of the
-template dir when regenerating other outlets.
+template dir when regenerating other outlets. `POS/lbl-food.flo` / `lbl-wtr.flo` ping the label printers (.121 / .123) as LAN
+devices (tags lan_kind printer, lan_device LBL-FOOD / LBL-WTR), shown on the LAN chip like other outlets' printers.
