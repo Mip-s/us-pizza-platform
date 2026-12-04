@@ -89,3 +89,11 @@ it or the POS/KDS/SOK/ODS alerts. They have their own push: a device down 5 minu
 and prints a test result). With a `mac` in the CSV the POS finds the device's current IP from its ARP table (subnet
 sweep if it isn't there), so DHCP changes don't matter. Without a MAC it pings the listed IP and learns the MAC from ARP
 the first time the device answers (saved next to telegraf.conf in `lan-macs.json`, logged in `lan-learned.csv`).
+
+## Android uptime agent: Automate setup page (4/12/2026)
+`/a/2g9br4/` (e.g. `/a/2g9br4/?o=KotaDamansara&d=SOK`) is a one-page setup for Android POS/KDS/kiosk devices:
+a button to get Automate (Play Store), then one button per flow that opens the outlet's `.flo` straight in Automate
+(Chrome `intent:` link; if that fails it falls back to the plain download from `/f/2g9br4/...`), then the start/keep-running steps.
+Android does not allow a web page or an APK to install apps or start flows silently (that needs MDM/device owner), so each
+import still needs a tap. The outlet/device list is `static/a/2g9br4/flows.json`; rebuild it after `gen_flows.py` with
+`python scripts/gen_install_index.py --links flow_links.csv`.

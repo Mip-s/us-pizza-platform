@@ -3,3 +3,7 @@
   Content-Type: application/octet-stream
   X-Content-Type-Options: nosniff
   Cache-Control: no-store
+
+/a/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
