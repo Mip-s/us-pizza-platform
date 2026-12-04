@@ -97,3 +97,8 @@ a button to get Automate (Play Store), then one button per flow that opens the o
 Android does not allow a web page or an APK to install apps or start flows silently (that needs MDM/device owner), so each
 import still needs a tap. The outlet/device list is `static/a/2g9br4/flows.json`; rebuild it after `gen_flows.py` with
 `python scripts/gen_install_index.py --links flow_links.csv`.
+
+**Kota Damansara on the custom domain (4/12/2026):** the KD outlet network can't reach `*.workers.dev` (same DNS problem as
+Taman Connaught), so the KD flows now post to `https://uptime.mipelysium.pp.ua/api/heartbeat` and the setup page is opened
+from `https://ops.mipelysium.pp.ua/a/2g9br4/...` (the page builds its links from whichever domain it was opened on).
+KD is also `gen_flows.py`'s template, so regenerating flows will move every outlet to the custom domain (both domains reach the same Worker).
