@@ -106,3 +106,4 @@ KD's three KDS screens (KDS-1, KDS-2, expedite KDS-3) are monitored by IP from t
 (copies of SOK/ods.flo reporting peer_channel kds, IPs from Omada 4/12: KDS-1 .103 (USP-KD-KDS1), KDS-2 .104 (USP-KD-KDS-2), KDS-3 expedite .105 (placeholder, IP not known yet)). KD is gen_flows' template, so leave `POS/kds*.flo` out of the
 template dir when regenerating other outlets. `POS/lbl-food.flo` / `lbl-wtr.flo` ping the label printers (.121 / .123) as LAN
 devices (tags lan_kind printer, lan_device LBL-FOOD / LBL-WTR), shown on the LAN chip like other outlets' printers.
+`POS/tv-left|middle|right.flo` ping the USP 23" menu displays (.230 / .231 / .229) as LAN devices TV-LEFT / TV-MIDDLE / TV-RIGHT, and `tv-43.flo` the USP 43" TV (.54, TV-43) (kind other).
