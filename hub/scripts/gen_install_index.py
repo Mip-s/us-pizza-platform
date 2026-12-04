@@ -13,7 +13,9 @@ import argparse, csv, json, os
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'static')
 SRC = os.path.join(ROOT, 'f', '2g9br4')
 OUT = os.path.join(ROOT, 'a', '2g9br4', 'flows.json')
-ORDER = ['heartbeat.flo', 'watch.flo', 'ods.flo']
+ORDER = ['heartbeat.flo', 'watch.flo', 'ods.flo', 'kds1.flo', 'kds2.flo', 'kds3.flo']
+# KD's KDS screens are pinged from the POS (POS/kdsN.flo), not set up with their own flows (mip, 4/12/2026)
+SKIP = {('KotaDamansara', 'KDS1'), ('KotaDamansara', 'KDS2')}
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--links', required=True)
@@ -32,6 +34,8 @@ for folder in sorted(os.listdir(SRC)):
     devices = {}
     for dev in sorted(os.listdir(p)):
         files = os.listdir(os.path.join(p, dev))
+        if (folder, dev) in SKIP:
+            continue
         flows = [f for f in ORDER if f in files]
         if flows:
             devices[dev] = {'flows': flows, 'windows': 'install.cmd' in files}
