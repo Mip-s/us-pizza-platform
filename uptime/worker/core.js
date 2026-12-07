@@ -568,3 +568,18 @@ export async function runMonitor(db, now = Date.now()) {
   }
   return alerts;
 }
+
+// LAN devices taken off monitoring for now, by outlet code (internal code). Their pings are dropped on arrival,
+// so no reinstall is needed at the outlet. To monitor one again, remove it here (lan_devices.csv still lists it).
+// - 004 SS15 AI-BOX: off since 4/12, no reply to ping or arp (mip 7/12: "remove the ai box from monitoring for now")
+export const PAUSED_LAN = { '004': ['AI-BOX'] };
+const PAUSED_NAMES = new Set(Object.values(PAUSED_LAN).flat());
+
+export function mayHavePausedLan(pings) {
+  return pings.some((p) => PAUSED_NAMES.has(p.device));
+}
+
+export function dropPausedLan(code, pings) {
+  const paused = PAUSED_LAN[code];
+  return paused ? pings.filter((p) => !paused.includes(p.device)) : pings;
+}

@@ -6,7 +6,7 @@
 // Effect: overwrites the latest state per station in D1 (no history kept).
 //         Status transitions + alerts are done by the monitor Worker every minute.
 
-import { parseTelegraf, parseLanPings, sha256Hex, combinePings } from './core.js';
+import { parseTelegraf, parseLanPings, sha256Hex, combinePings, mayHavePausedLan, dropPausedLan } from './core.js';
 import { applyLanNames } from './lan-names.js';
 import { fillLanMacs } from './lan-macs.js';
 import { monitorAndPush } from './monitor-pass.js';
@@ -50,6 +50,13 @@ export async function handleHeartbeat(request, env, ctx) {
     try {
       const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
       lanPings = fillLanMacs(row?.code, lanPings);
+    } catch {}
+  }
+  // Devices paused in core.js PAUSED_LAN (e.g. SS15 AI-BOX) are not stored, so they leave the dashboard
+  if (mayHavePausedLan(lanPings)) {
+    try {
+      const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
+      lanPings = dropPausedLan(row?.code, lanPings);
     } catch {}
   }
   const lanAccepted = await saveLanPings(env, outletId, lanPings);
