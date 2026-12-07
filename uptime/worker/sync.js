@@ -5,7 +5,7 @@
 // it, so we only rewrite when the Supabase data actually CHANGED (compared by a hash). A normal
 // sync now costs one tiny write (the last_sync time).
 
-import { CONFIG, sha256Hex } from './core.js';
+import { CONFIG, sha256Hex, dropPausedStations } from './core.js';
 
 // schema = which Supabase schema to read from (outlets live in public, uptime-only tables in uptime)
 async function supabase(env, path, schema = 'public') {
@@ -36,6 +36,8 @@ export async function syncMetadata(env, now = Date.now(), force = false) {
   const kept = new Set(outlets.map((o) => o.outlet_id));
   // food delivery stations (Grab / foodpanda / ShopeeFood) are not monitored any more: left in Supabase, not mirrored
   stations = stations.filter((s) => kept.has(s.outlet_id) && s.channel !== 'delivery');
+  // paused stations (core.js PAUSED_STATIONS, e.g. KD KDS-3) are left out too
+  stations = dropPausedStations(outlets, stations);
   tokens = tokens.filter((t) => kept.has(t.outlet_id));
 
   // Nothing changed in Supabase? Just note the sync time.

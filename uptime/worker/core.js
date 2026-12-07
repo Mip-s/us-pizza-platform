@@ -573,6 +573,16 @@ export async function runMonitor(db, now = Date.now()) {
 // so no reinstall is needed at the outlet. To monitor one again, remove it here (lan_devices.csv still lists it).
 // - 004 SS15 AI-BOX: off since 4/12, no reply to ping or arp (mip 7/12: "remove the ai box from monitoring for now")
 export const PAUSED_LAN = { '004': ['AI-BOX'] };
+
+// Stations taken off monitoring for now, by outlet code: left in Supabase, not mirrored to D1, so they leave the
+// dashboard and never alert. To monitor one again, remove it here.
+// - 081 Kota Damansara KDS-3 (expedite tablet .105): not on the network (mip 7/12: "just for now, ignore it")
+export const PAUSED_STATIONS = { '081': ['kds|KDS-3'] };
+
+export function dropPausedStations(outlets, stations) {
+  const codeOf = new Map(outlets.map((o) => [o.outlet_id, o.code]));
+  return stations.filter((s) => !(PAUSED_STATIONS[codeOf.get(s.outlet_id)] || []).includes(`${s.channel}|${s.station}`));
+}
 const PAUSED_NAMES = new Set(Object.values(PAUSED_LAN).flat());
 
 export function mayHavePausedLan(pings) {
