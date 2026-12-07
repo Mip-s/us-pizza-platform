@@ -2,7 +2,7 @@
 import { expandLanBatch, hasLanBatch } from '../lan-batch.js';
 import { parseLanPings, parseTelegraf } from '../core.js';
 import assert from 'node:assert/strict';
-const body = { metrics: [{ name: 'lanbatch', tags: { channel: 'pos', station: 'POS-1', results: '58=0,103=0,104=1,105=0,121=0,123=1,230=0,231=0,229=1,54=0,999=0,' }, fields: { n: 1 } }] };
+const body = { metrics: [{ name: 'lanbatch', tags: { channel: 'pos', station: 'POS-1', results: '58=0,103=0,104=1,105=0,121=0,123=1,21=0,19=0,20=1,54=0,999=0,' }, fields: { n: 1 } }] };
 assert.ok(hasLanBatch(body));
 const x = expandLanBatch(body, '081');
 const st = parseTelegraf(x);
