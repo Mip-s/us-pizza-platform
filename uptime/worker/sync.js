@@ -5,7 +5,7 @@
 // it, so we only rewrite when the Supabase data actually CHANGED (compared by a hash). A normal
 // sync now costs one tiny write (the last_sync time).
 
-import { CONFIG, sha256Hex, dropPausedStations } from './core.js';
+import { CONFIG, sha256Hex, dropPausedStations, isHiddenOutlet } from './core.js';
 
 // schema = which Supabase schema to read from (outlets live in public, uptime-only tables in uptime)
 async function supabase(env, path, schema = 'public') {
@@ -33,6 +33,7 @@ export async function syncMetadata(env, now = Date.now(), force = false) {
     supabase(env, 'heartbeat_tokens?select=outlet_id,token_hash&order=token_hash', 'uptime'),
   ]);
 
+  outlets = outlets.filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (core.js HIDE_SINGAPORE)
   const kept = new Set(outlets.map((o) => o.outlet_id));
   // food delivery stations (Grab / foodpanda / ShopeeFood) are not monitored any more: left in Supabase, not mirrored
   stations = stations.filter((s) => kept.has(s.outlet_id) && s.channel !== 'delivery');

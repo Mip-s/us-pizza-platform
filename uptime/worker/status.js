@@ -7,7 +7,7 @@
 //
 // Query: ?since=<alert id>  -> also return alerts newer than that id (for toasts)
 
-import { evaluateOverall, composeAlert, stationCause, CONFIG, isOutletOpen } from './core.js';
+import { evaluateOverall, composeAlert, stationCause, CONFIG, isOutletOpen, isHiddenOutlet } from './core.js';
 import { displayCode } from './displayCodes.js';
 
 // D1 can return rare transient errors (and the local simulator does on Windows): retry once.
@@ -39,7 +39,7 @@ export async function handleStatus(request, env) {
   });
   if (res.status === 401 || res.status === 403) return json({ error: 'session expired' }, 401);
   if (!res.ok) return json({ error: 'could not load outlets' }, 502);
-  const outlets = await res.json();
+  const outlets = (await res.json()).filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (core.js HIDE_SINGAPORE)
 
   // Only operations staff use the uptime monitor (customer service / technicians have no card for it,
   // and must not reach it by typing the URL either). profiles RLS returns just the caller's own row.

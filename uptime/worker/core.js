@@ -593,3 +593,12 @@ export function dropPausedLan(code, pings) {
   const paused = PAUSED_LAN[code];
   return paused ? pings.filter((p) => !paused.includes(p.device)) : pings;
 }
+
+// Outlets taken off the uptime dashboard for now (mip 7/12: "filter out singapore for now"). Left monitored in
+// Supabase for the other modules; here they are not mirrored to D1 (no alerts, heartbeats refused) and not shown.
+// To bring them back, set HIDE_SINGAPORE to false.
+export const HIDE_SINGAPORE = true;
+export function isHiddenOutlet(o) {
+  if (!HIDE_SINGAPORE || !o) return false;
+  return /^SG/i.test(String(o.code || '')) || /^(SG|SGP|Singapore)$/i.test(String(o.country || '')) || /^Singapore$/i.test(String(o.region || ''));
+}

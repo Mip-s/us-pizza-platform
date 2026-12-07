@@ -28,3 +28,11 @@ test('KD KDS-3 is left out of the mirrored stations, other stations kept', () =>
   ];
   assert.deepEqual(dropPausedStations(outlets, stations).map((s) => `${s.outlet_id}|${s.station}`), ['kd|KDS-1', 'x|KDS-3']);
 });
+
+import { isHiddenOutlet } from '../core.js';
+
+test('Singapore outlets are hidden, Malaysian ones kept', () => {
+  assert.equal(isHiddenOutlet({ code: 'SG-002', region: 'Singapore' }), true);
+  assert.equal(isHiddenOutlet({ code: 'X1', country: 'SG' }), true);
+  assert.equal(isHiddenOutlet({ code: '081', country: 'MY', region: 'Klang Valley' }), false);
+});
