@@ -113,15 +113,15 @@ outlet_code,device,kind,ip,note,mac
 005,CCTV Packaging,camera,192.168.1.10,,60-15-6F-7E-62-C5
 005,CCTV Slapping and Topping,camera,192.168.1.7,,EC-B9-31-FB-3E-D7
 006,NVR,nvr,192.168.0.188,,EC-B9-31-63-AE-3C
-006,CCTV Back Door,camera,192.168.0.220,,EC-B9-31-FB-3D-68
-006,CCTV Cashier,camera,192.168.0.214,,60-15-6F-7E-63-77
-006,CCTV Cashier Customer Side,camera,192.168.0.211,,D4-D6-DF-F3-02-EB
+006,CCTV Back Door,camera,192.168.0.214,,EC-B9-31-FB-3D-68
+006,CCTV Cashier,camera,192.168.0.208,,60-15-6F-7E-63-77
+006,CCTV Cashier Customer Side,camera,192.168.0.207,,D4-D6-DF-F3-02-EB
 006,CCTV Dining,camera,192.168.0.2,,D4-D6-DF-F3-02-B5
-006,CCTV Entrance,camera,192.168.0.222,,EC-B9-31-FB-3C-4E
-006,CCTV Kitchen,camera,192.168.0.216,,60-15-6F-7E-62-91
-006,CCTV Oven In and Out,camera,192.168.0.219,,60-15-6F-7E-62-52
-006,CCTV Slapping and Topping,camera,192.168.0.212,,EC-B9-31-FB-31-1D
-006,CCTV Storage,camera,192.168.0.217,,D4-D6-DF-F3-04-61
+006,CCTV Entrance,camera,192.168.0.205,,EC-B9-31-FB-3C-4E
+006,CCTV Kitchen,camera,192.168.0.210,,60-15-6F-7E-62-91
+006,CCTV Oven In and Out,camera,192.168.0.213,,60-15-6F-7E-62-52
+006,CCTV Slapping and Topping,camera,192.168.0.209,,EC-B9-31-FB-31-1D
+006,CCTV Storage,camera,192.168.0.211,,D4-D6-DF-F3-04-61
 035,NVR,nvr,192.168.1.240,VIGI NVR4016H,D4-D6-DF-91-6A-50
 035,CCTV Cashier,camera,192.168.1.66,,A8-29-DC-67-00-DA
 035,CCTV Fridges,camera,192.168.1.59,,A8-29-DC-67-02-44
