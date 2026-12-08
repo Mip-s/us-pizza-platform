@@ -4,7 +4,7 @@ import { getPlatformProxy } from 'wrangler';
 import { runLanMonitor } from '../lan.js';
 import { runMonitor, sha256Hex, isOutletOpen } from '../core.js';
 import { handleHeartbeat } from '../heartbeat.js';
-import { handleStatus } from '../status.js';
+import { handleStatus, _resetStatusSnapshot } from '../status.js';
 
 const MIN = 60000;
 const ALLDAY = JSON.stringify(Object.fromEntries(['mon','tue','wed','thu','fri','sat','sun'].map(d => [d, [['00:00','00:00']]])));
@@ -264,6 +264,7 @@ test('an "alive"-only batch keeps the last known app state', async () => {
 
 test('status API: returns outlets, stations and new alerts since cursor', async () => {
   await reset();
+  _resetStatusSnapshot();
   await send(tg({ running: 0 }));
   const t0 = Date.now(); await runMonitor(db, t0); await runMonitor(db, t0 + 1.1*MIN); // -> CRITICAL alert
   const realFetch = globalThis.fetch;
@@ -284,6 +285,11 @@ test('status API: returns outlets, stations and new alerts since cursor', async 
     assert.match(second.alerts[0].message, /🚨/);
     const third = await call(`?since=${first.last_alert_id}`);
     assert.equal(third.alerts.length, 0);
+    // viewers share one snapshot for 20 s: a change in D1 shows after the snapshot expires, not on every poll
+    await db.prepare("UPDATE station_state SET status='normal', reported_ok=1 WHERE channel='pos'").run();
+    assert.equal((await call()).outlets[0].stations.find((x) => x.channel === 'pos').status, 'confirmed');
+    _resetStatusSnapshot();
+    assert.equal((await call()).outlets[0].stations.find((x) => x.channel === 'pos').status, 'normal');
     // customer service / technicians: no uptime access even by URL
     for (role of ['customer_service', 'technician']) {
       const res = await handleStatus(new Request('https://x/api/status', { headers: { Authorization: 'Bearer user-jwt' } }), env2);

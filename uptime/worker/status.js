@@ -29,6 +29,54 @@ const json = (obj, status = 200) =>
 
 const UPTIME_ROLES = ['operations_team', 'area_manager', 'outlet_manager'];
 
+// One shared read of the live tables for every viewer: each open dashboard polls every 30 s, and before this each
+// poll ran its own D1 reads (D1 free plan: 5M rows read/day, hit on 7/12). The snapshot lives in this isolate's
+// memory for SNAPSHOT_MS; a station change shows up at most that much later. Alerts for toasts are still read per
+// request (cheap: newer than the client's last id).
+const SNAPSHOT_MS = 20 * 1000;
+let snapshot = null; // { at, promise }
+
+function loadSnapshot(db) {
+  const now = Date.now();
+  if (snapshot && now - snapshot.at < SNAPSHOT_MS) return snapshot.promise;
+  const promise = readSnapshot(db);
+  snapshot = { at: now, promise };
+  promise.catch(() => { if (snapshot?.promise === promise) snapshot = null; }); // don't keep a failed read
+  return promise;
+}
+
+async function readSnapshot(db) {
+  const [stationRows, lastAlerts, maxAlert] = await withRetry(() => db.batch([
+    db.prepare(
+      `SELECT s.outlet_id, s.channel, s.station, COALESCE(st.status, 'unknown') AS status,
+              st.last_seen_at, st.last_ok_at, st.reported_ok, st.detail
+         FROM stations s
+         LEFT JOIN station_state st
+           ON st.outlet_id = s.outlet_id AND st.channel = s.channel AND st.station = s.station`
+    ),
+    // one index seek per outlet (idx_alerts_outlet_id, migrations/0004) instead of scanning every alert:
+    // the old GROUP BY version read the whole table on each refresh and used up D1's 5M reads/day (7/12)
+    db.prepare(
+      `SELECT a.outlet_id, a.message, a.created_at FROM alerts a
+        WHERE a.id IN (SELECT (SELECT MAX(x.id) FROM alerts x WHERE x.outlet_id = o.outlet_id) FROM outlets o)`
+    ),
+    db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM alerts'),
+  ]));
+  // LAN devices pinged by the POS (dashboard-only). Optional: a missing table must not break the dashboard.
+  let lan = [];
+  try {
+    lan = (await withRetry(() => db.prepare('SELECT * FROM lan_state').all())).results;
+  } catch (err) {
+    console.warn('lan_state read failed:', err.message);
+  }
+  return { stations: stationRows.results, lastAlerts: lastAlerts.results, maxAlertId: maxAlert.results[0].id, lan };
+}
+
+// test hook: forget the shared snapshot
+export function _resetStatusSnapshot() {
+  snapshot = null;
+}
+
 export async function handleStatus(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'not signed in' }, 401);
@@ -55,40 +103,17 @@ export async function handleStatus(request, env) {
   const ids = outlets.map((o) => o.outlet_id);
   const ph = ids.map(() => '?').join(',');
   const db = env.DB;
+  const idSet = new Set(ids);
 
-  const [stationRows, lastAlerts, maxAlert] = await withRetry(() => db.batch([
-    db
-      .prepare(
-        `SELECT s.outlet_id, s.channel, s.station, COALESCE(st.status, 'unknown') AS status,
-                st.last_seen_at, st.last_ok_at, st.reported_ok, st.detail
-           FROM stations s
-           LEFT JOIN station_state st
-             ON st.outlet_id = s.outlet_id AND st.channel = s.channel AND st.station = s.station
-          WHERE s.outlet_id IN (${ph})`
-      )
-      .bind(...ids),
-    db
-      .prepare(
-        // one index seek per outlet (idx_alerts_outlet_id, migrations/0004) instead of scanning every alert:
-        // the old GROUP BY version read the whole table on each refresh and used up D1's 5M reads/day (7/12)
-        `SELECT a.outlet_id, a.message, a.created_at FROM alerts a
-          WHERE a.id IN (SELECT (SELECT MAX(x.id) FROM alerts x WHERE x.outlet_id = o.outlet_id)
-                           FROM outlets o WHERE o.outlet_id IN (${ph}))`
-      )
-      .bind(...ids),
-    db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM alerts'),
-  ]));
-
-  // LAN devices pinged by the POS (dashboard-only). Optional: a missing table must not break the dashboard.
-  let lanBy = {};
-  try {
-    const lanRows = await withRetry(() =>
-      db.prepare(`SELECT * FROM lan_state WHERE outlet_id IN (${ph})`).bind(...ids).all()
-    );
-    for (const r of lanRows.results) (lanBy[r.outlet_id] ||= []).push(r);
-  } catch (err) {
-    console.warn('lan_state read failed:', err.message);
-  }
+  // Live state of ALL outlets, shared by every viewer for SNAPSHOT_MS (see loadSnapshot); filtered to this user's
+  // outlets here. Which outlets a user may see is still decided per request by Supabase above.
+  const snap = await loadSnapshot(db);
+  const mine = (rows) => rows.filter((r) => idSet.has(r.outlet_id));
+  const stationRows = { results: mine(snap.stations) };
+  const lastAlerts = { results: mine(snap.lastAlerts) };
+  const maxAlert = { results: [{ id: snap.maxAlertId }] };
+  const lanBy = {};
+  for (const r of mine(snap.lan)) (lanBy[r.outlet_id] ||= []).push(r);
 
   const stationsBy = {};
   for (const r of stationRows.results) (stationsBy[r.outlet_id] ||= []).push(r);
@@ -160,6 +185,8 @@ export async function handleStatus(request, env) {
       console.error('alerts-since query failed, will retry next poll:', err.message);
       lastAlertId = since;
     }
+    // the snapshot's max id can be up to SNAPSHOT_MS old: never move the client's cursor backwards
+    lastAlertId = Math.max(lastAlertId, since, ...alerts.map((x) => x.id));
   }
 
   return json({ generated_at: Date.now(), outlets: payload, alerts, last_alert_id: lastAlertId });
