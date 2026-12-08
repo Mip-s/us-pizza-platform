@@ -1,0 +1,67 @@
+// The ONE Cloudflare Worker for every app (hub, uptime, review, maintenance, grn, exception). See worker.js.
+// Workers Builds: root directory = repo root, build command "npm run build", deploy command "npx wrangler deploy".
+// Secrets (Worker -> Settings -> Variables and Secrets), used by the apps named:
+//   SUPABASE_SERVICE_ROLE_KEY (all), VAPID_PRIVATE_KEY (uptime, review, maintenance, grn, exception),
+//   CLASSIFY_WEBHOOK_SECRET, SETFIT_API_KEY, MODAL_LLM_KEY (review), EXCEPTION_API_KEY (exception)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "us-pizza-operations",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/uptime", "/uptime/*", "/review", "/review/*", "/maintenance", "/maintenance/*", "/grn", "/grn/*", "/exception", "/exception/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",                 // uptime
+      "database_name": "us-pizza-monitoring",
+      "database_id": "2d96bd1e-fb42-4209-aff8-9ce8de35ffec",
+      "migrations_dir": "uptime/migrations"
+    },
+    {
+      "binding": "UPTIME_DB",          // hub (same database, read for HOD / stats)
+      "database_name": "us-pizza-monitoring",
+      "database_id": "2d96bd1e-fb42-4209-aff8-9ce8de35ffec"
+    }
+  ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "us-pizza-maintenance-photos" }],   // maintenance
+  "ai": { "binding": "AI" },                                                                 // review
+  "queues": {
+    "producers": [{ "binding": "REVIEW_QUEUE", "queue": "review-watcher-jobs" }]
+    // consumer added after the old review-watcher Worker stops consuming (a queue has one consumer):
+    // "consumers": [{ "queue": "review-watcher-jobs", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }]
+  },
+  "triggers": {
+    // keep in step with CRONS in worker.js
+    "crons": [
+      "* * * * *",      // uptime: monitoring pass + push
+      "*/5 * * * *",    // maintenance
+      "*/30 * * * *",   // grn
+      "0 17 * * SUN"    // review: Monday 01:00 MYT weekly outlet trends
+    ]
+  },
+  "vars": {
+    "SUPABASE_URL": "https://yqigynppqmhmsohwrdof.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq",
+    "SUPABASE_ANON_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq",   // uptime's name for the same key
+    "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
+    "VAPID_SUBJECT": "mailto:admin@uspizza.com",
+    // review
+    "SETFIT_API_URL": "https://mip-s--review-watcher-setfit-classifier-predict.modal.run",
+    "MODAL_LLM_URL": "https://mip-s--review-watcher-llm-serve.modal.run",
+    "MODAL_LLM_MODEL": "Qwen/Qwen3.6-35B-A3B-FP8",
+    "LLM_DISABLE_THINKING": "1",
+    "LLM_PROVIDER": "workers-ai",
+    "WORKERS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
+    "TRENDS_LLM_PROVIDER": "modal",
+    "LLM_FALLBACK": "modal",
+    "CLASSIFIER_MODE": "model",
+    "AI_GATE": "hybrid",
+    // exception
+    "MODAL_URL": "https://mip-s--exception-forecast-forecaster-expect.us-east.modal.run"
+  },
+  "observability": { "enabled": true }
+}

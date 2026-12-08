@@ -31,3 +31,15 @@ jobs:
           CI: 'true'
       - name: Build
         run: npm run build
+
+  one-worker:
+    # The single Worker that serves every app: build all apps into dist/ and check that wrangler can bundle it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npx wrangler deploy --dry-run --outdir /tmp/bundle

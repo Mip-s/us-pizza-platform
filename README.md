@@ -1,7 +1,7 @@
 # US Pizza Operations platform
 
-All US Pizza operations apps in one repository. Each folder is its own app with its own `package.json` and
-Cloudflare Worker, deployed by Workers Builds when `main` changes inside that folder.
+All US Pizza operations apps in one repository. Each folder is its own app with its own `package.json`; all of them
+run together in one Cloudflare Worker (see Deploys).
 
 | Folder | App | Cloudflare Worker | Hub path | Was repo |
 |---|---|---|---|---|
@@ -25,13 +25,22 @@ npm run build
 
 CI (`.github/workflows/checks.yml`) runs translations check, tests and build for all six apps on every push and PR.
 
-## Deploys (Cloudflare Workers Builds)
+## Deploys: one Worker
 
-Each Worker is connected to this repo with:
+Everything runs in **one** Cloudflare Worker, `us-pizza-operations`, defined at the repo root:
 
-- **Root directory**: the app's folder (e.g. `uptime`)
-- **Build watch paths**: `uptime/*` (so a change in one app doesn't redeploy the others)
-- Build / deploy commands: unchanged from before (`npm run build`, `npx wrangler deploy`)
+- `worker.js` mounts each app's own Worker code (`<app>/worker/index.js`, unchanged) under its path, passes each
+  timed job (cron) to its app, and gives the hub direct access to the apps where it used service bindings.
+- `wrangler.jsonc` has every binding (D1, R2, AI, queue), cron and variable. Secrets are listed at its top.
+- `npm run build` (scripts/build-all.mjs) builds all six apps into `dist/`: hub at `/`, each app under `/<app>/`.
+
+Workers Builds for `us-pizza-operations`: root directory = repo root, build command `npm run build`,
+deploy command `npx wrangler deploy`.
+
+The old per-app Workers (`uptime-us-pizza-dashboard`, `review-watcher`, ...) only forward to this Worker, so old
+addresses keep working (outlet agents post heartbeats to the uptime one).
+
+Local run: `npm ci && npm run build && npx wrangler dev` (AI needs a Cloudflare login; drop the `ai` line to test offline).
 
 ## Shared code
 
