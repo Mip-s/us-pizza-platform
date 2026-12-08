@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.dev.vars
+dist/
+
+test/eval_results.json
+test/eval_results_holdout.json
+test/eval_results_*.json
