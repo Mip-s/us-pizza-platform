@@ -105,6 +105,40 @@ export const LAN_MAC_BY_DEVICE = {
     "CCTV Slapping and Topping": "60-15-6F-7E-63-73",
     "NVR": "D4-D6-DF-91-6A-22"
   },
+  "022": {
+    "CCTV Back Door": "D4-D6-DF-F3-05-44",
+    "CCTV Cashier POS": "60-15-6F-7E-62-50",
+    "CCTV Dining": "A8-29-DC-67-01-D4",
+    "CCTV Dining and Entrance": "A8-29-DC-67-01-4E",
+    "CCTV Entrance": "A8-29-DC-67-01-19",
+    "CCTV Fridge": "A8-29-DC-67-00-D8",
+    "CCTV Fryer": "60-15-6F-7E-62-64",
+    "CCTV Oven Out and Packing": "A8-29-DC-67-00-DC",
+    "CCTV Slapping and Topping": "A8-29-DC-67-02-35",
+    "CCTV Storage": "60-15-6F-7E-62-F7",
+    "NVR": "EC-B9-31-63-AE-04"
+  },
+  "023": {
+    "CCTV Beverages": "EC-B9-31-FB-32-C3",
+    "CCTV Cashier POS": "60-15-6F-7E-62-29",
+    "CCTV Dining": "EC-B9-31-FB-35-24",
+    "CCTV Entrance Outside": "D4-D6-DF-F3-04-44",
+    "CCTV Fridges": "EC-B9-31-FB-32-DE",
+    "CCTV Packaging": "60-15-6F-7E-61-8B",
+    "CCTV Slapping and Topping": "60-15-6F-7E-62-58",
+    "NVR": "D4-D6-DF-91-6A-62"
+  },
+  "024": {
+    "CCTV Back Kitchen": "EC-B9-31-FB-31-1A",
+    "CCTV Cashier POS": "60-15-6F-7E-61-B1",
+    "CCTV Counter": "60-15-6F-7E-62-08",
+    "CCTV Dining": "D4-D6-DF-F3-05-2C",
+    "CCTV Entrance": "D4-D6-DF-F3-04-02",
+    "CCTV Fridge and Back Door": "EC-B9-31-FB-31-25",
+    "CCTV Preparing and Packing Area": "60-15-6F-7E-63-4D",
+    "CCTV Slapping and Topping": "60-15-6F-7E-61-C2",
+    "NVR": "D4-D6-DF-91-6A-3E"
+  },
   "025": {
     "SOK-1": "68-ED-A4-76-41-14"
   },
@@ -151,8 +185,17 @@ export const LAN_MAC_BY_DEVICE = {
     "NVR": "D4-D6-DF-91-6A-36"
   },
   "037": {
+    "CCTV Back Dining": "60-15-6F-7E-61-EC",
+    "CCTV Back Kitchen": "60-15-6F-7E-63-3B",
+    "CCTV Cashier": "60-15-6F-7E-62-72",
+    "CCTV Customer View Counter": "60-15-6F-7E-62-48",
+    "CCTV Dining Area": "60-15-6F-7E-62-23",
+    "CCTV Fridge": "60-15-6F-7E-62-EF",
+    "CCTV Preparing and Packing Area": "60-15-6F-7E-61-BA",
+    "CCTV Slapping and Topping": "60-15-6F-7E-62-81",
     "KDS-1": "C8-FB-54-01-7A-1E",
-    "KDS-2": "C8-FB-54-01-7A-32"
+    "KDS-2": "C8-FB-54-01-7A-32",
+    "NVR": "EC-B9-31-63-AD-FA"
   },
   "038": {
     "KDS-1": "C8-FB-54-01-7A-57",
