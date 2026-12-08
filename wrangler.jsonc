@@ -35,13 +35,9 @@
     // "consumers": [{ "queue": "review-watcher-jobs", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }]
   },
   "triggers": {
-    // keep in step with CRONS in worker.js
-    "crons": [
-      "* * * * *",      // uptime: monitoring pass + push
-      "*/5 * * * *",    // maintenance
-      "*/30 * * * *",   // grn
-      "0 17 * * SUN"    // review: Monday 01:00 MYT weekly outlet trends
-    ]
+    // ONE cron for every app (free plan: 5 per account). worker.js SCHEDULE runs uptime every minute,
+    // maintenance every 5 min, grn every 30 min, review Sunday 17:00 UTC (Mon 01:00 MYT).
+    "crons": ["* * * * *"]
   },
   "vars": {
     "SUPABASE_URL": "https://yqigynppqmhmsohwrdof.supabase.co",
