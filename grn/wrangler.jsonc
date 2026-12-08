@@ -1,0 +1,31 @@
+// GRN Chaser — Cloudflare Worker: chaser cron + compliance board (mounted in the hub at /grn).
+// Data lives in Supabase schema grn_chaser (POs uploaded through the board).
+//
+// Secrets (Worker → Settings → Variables and Secrets, type Secret):
+//   SUPABASE_SERVICE_ROLE_KEY  – run the compliance check, read managers, write the chase log
+//   VAPID_PRIVATE_KEY          – same private key as the uptime / review Workers (without it: logged, no push)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "grn-chaser",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-09-01",
+  // Builds the board (./dist) automatically on every deploy
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "triggers": {
+    // Every 30 min: re-check compliance (board) + upload reminders for ops. Chasing happens only after an upload.
+    "crons": ["*/30 * * * *"]
+  },
+  "vars": {
+    "SUPABASE_URL": "https://yqigynppqmhmsohwrdof.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq",
+    "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
+    "VAPID_SUBJECT": "mailto:admin@uspizza.com"
+  },
+  "observability": { "enabled": true }
+}
