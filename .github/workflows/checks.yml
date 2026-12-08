@@ -7,12 +7,21 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [hub, uptime, review, grn, maintenance, exception]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    name: checks (${{ matrix.app }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
       - run: npm ci
       - name: Translations (Malay, Chinese, Burmese)
         run: node scripts/i18n-check.mjs .
