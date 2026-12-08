@@ -1,15 +1,9 @@
-// Shared monitoring logic for the US Pizza POS Uptime Monitor.
-// Used by the Pages Functions (functions/api/*) and the cron Worker (monitor/worker.js).
-// No external dependencies so it bundles cleanly in both places.
+// Monitoring rules for the US Pizza POS Uptime Monitor: opening hours, station status (normal / suspected /
+// confirmed / closed early), outlet roll-up, alert wording and the every-minute monitoring pass.
+// Numbers and on/off switches live in ./config.js; this file is the logic only.
 
-export const CONFIG = {
-  HEARTBEAT_TIMEOUT_MIN: 11,   // silence longer than this = suspected (2 missed 5-min heartbeats + margin)
-  CONFIRM_AFTER_MIN: 1,        // suspected for this long = confirmed (filters restarts / blips)
-  SYNC_EVERY_MIN: 5,           // refresh the Supabase metadata mirror this often
-  TZ_OFFSET_MIN: 8 * 60,       // Malaysia & Singapore are both UTC+8, no DST
-  CLOSED_EARLY_MIN: 30,        // a station that stops within this long before closing = 'closed early', not down
-                               // (from 23/11-2/12 data: covers ~7 in 10 normal shutdowns, hid 1 real outage)
-};
+import { CONFIG, PAUSED_LAN, PAUSED_STATIONS, HIDE_SINGAPORE } from './config.js';
+export { CONFIG, PAUSED_LAN, PAUSED_STATIONS, HIDE_SINGAPORE }; // re-exported so older imports from core.js keep working
 
 import { LANGS, tr } from './push-i18n.js';
 
@@ -569,16 +563,7 @@ export async function runMonitor(db, now = Date.now()) {
   return alerts;
 }
 
-// LAN devices taken off monitoring for now, by outlet code (internal code). Their pings are dropped on arrival,
-// so no reinstall is needed at the outlet. To monitor one again, remove it here (lan_devices.csv still lists it).
-// - 004 SS15 AI-BOX: off since 4/12, no reply to ping or arp (mip 7/12: "remove the ai box from monitoring for now")
-export const PAUSED_LAN = { '004': ['AI-BOX'] };
-
-// Stations taken off monitoring for now, by outlet code: left in Supabase, not mirrored to D1, so they leave the
-// dashboard and never alert. To monitor one again, remove it here.
-// - 081 Kota Damansara KDS-3 (expedite tablet .105): not on the network (mip 7/12: "just for now, ignore it")
-export const PAUSED_STATIONS = { '081': ['kds|KDS-3'] };
-
+// Paused stations / LAN devices (config.js PAUSED_STATIONS, PAUSED_LAN).
 export function dropPausedStations(outlets, stations) {
   const codeOf = new Map(outlets.map((o) => [o.outlet_id, o.code]));
   return stations.filter((s) => !(PAUSED_STATIONS[codeOf.get(s.outlet_id)] || []).includes(`${s.channel}|${s.station}`));
@@ -594,10 +579,7 @@ export function dropPausedLan(code, pings) {
   return paused ? pings.filter((p) => !paused.includes(p.device)) : pings;
 }
 
-// Outlets taken off the uptime dashboard for now (mip 7/12: "filter out singapore for now"). Left monitored in
-// Supabase for the other modules; here they are not mirrored to D1 (no alerts, heartbeats refused) and not shown.
-// To bring them back, set HIDE_SINGAPORE to false.
-export const HIDE_SINGAPORE = true;
+// Outlets hidden from the uptime dashboard (config.js HIDE_SINGAPORE).
 export function isHiddenOutlet(o) {
   if (!HIDE_SINGAPORE || !o) return false;
   return /^SG/i.test(String(o.code || '')) || /^(SG|SGP|Singapore)$/i.test(String(o.country || '')) || /^Singapore$/i.test(String(o.region || ''));

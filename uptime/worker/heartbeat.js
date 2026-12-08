@@ -52,7 +52,7 @@ export async function handleHeartbeat(request, env, ctx) {
       lanPings = fillLanMacs(row?.code, lanPings);
     } catch {}
   }
-  // Devices paused in core.js PAUSED_LAN (e.g. SS15 AI-BOX) are not stored, so they leave the dashboard
+  // Devices paused in config.js PAUSED_LAN (e.g. SS15 AI-BOX) are not stored, so they leave the dashboard
   if (mayHavePausedLan(lanPings)) {
     try {
       const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();

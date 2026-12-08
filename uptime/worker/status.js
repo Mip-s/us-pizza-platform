@@ -39,7 +39,7 @@ export async function handleStatus(request, env) {
   });
   if (res.status === 401 || res.status === 403) return json({ error: 'session expired' }, 401);
   if (!res.ok) return json({ error: 'could not load outlets' }, 502);
-  const outlets = (await res.json()).filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (core.js HIDE_SINGAPORE)
+  const outlets = (await res.json()).filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (config.js HIDE_SINGAPORE)
 
   // Only operations staff use the uptime monitor (customer service / technicians have no card for it,
   // and must not reach it by typing the URL either). profiles RLS returns just the caller's own row.

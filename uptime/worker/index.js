@@ -1,7 +1,7 @@
 // US Pizza Operations — single Cloudflare Worker
 //
 //   fetch      /api/heartbeat  ← Telegraf on each POS
-//              /api/status     ← the React dashboard (every 15 s)
+//              /api/status     ← the React dashboard (every 30 s while the tab is visible)
 //              everything else → the React app (static assets from ./build)
 //   scheduled  every minute    → metadata sync + monitoring pass + Web Push
 //

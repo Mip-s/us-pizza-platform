@@ -33,11 +33,11 @@ export async function syncMetadata(env, now = Date.now(), force = false) {
     supabase(env, 'heartbeat_tokens?select=outlet_id,token_hash&order=token_hash', 'uptime'),
   ]);
 
-  outlets = outlets.filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (core.js HIDE_SINGAPORE)
+  outlets = outlets.filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (config.js HIDE_SINGAPORE)
   const kept = new Set(outlets.map((o) => o.outlet_id));
   // food delivery stations (Grab / foodpanda / ShopeeFood) are not monitored any more: left in Supabase, not mirrored
   stations = stations.filter((s) => kept.has(s.outlet_id) && s.channel !== 'delivery');
-  // paused stations (core.js PAUSED_STATIONS, e.g. KD KDS-3) are left out too
+  // paused stations (config.js PAUSED_STATIONS, e.g. KD KDS-3) are left out too
   stations = dropPausedStations(outlets, stations);
   tokens = tokens.filter((t) => kept.has(t.outlet_id));
 

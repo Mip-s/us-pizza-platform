@@ -10,7 +10,7 @@ import { CONFIG, isOutletOpen } from './core.js';
 import { LANGS, tr } from './push-i18n.js';
 
 const MIN = 60 * 1000;
-export const LAN_CONFIRM_MIN = 5;
+export const LAN_CONFIRM_MIN = CONFIG.LAN_CONFIRM_MIN;
 
 const list = (names) => (names.length > 6 ? `${names.slice(0, 6).join(', ')} +${names.length - 6}` : names.join(', '));
 const short = (name) => String(name || '').replace(/^US Pizza\s+/i, '');
