@@ -40,7 +40,7 @@ deploy command `npx wrangler deploy`.
 The old per-app Workers (`uptime-us-pizza-dashboard`, `review-watcher`, ...) only forward to this Worker, so old
 addresses keep working (outlet agents post heartbeats to the uptime one).
 
-Local run: `npm ci && npm run build && npx wrangler dev` (AI needs a Cloudflare login; drop the `ai` line to test offline).
+Local run (first time: `npx wrangler d1 migrations apply us-pizza-monitoring --local`): `npm ci && npm run build && npx wrangler dev` (AI needs a Cloudflare login; drop the `ai` line to test offline).
 
 ## Shared code
 
