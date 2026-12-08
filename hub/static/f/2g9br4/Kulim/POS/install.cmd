@@ -35,7 +35,7 @@ if not errorlevel 1 (
 if not exist "%D%" mkdir "%D%"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -Force '%T%\telegraf-%VER%_windows_amd64.zip' -DestinationPath '%D%'" || goto :fail
 echo [3/5] Downloading config for Kulim ...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://us-pizza-operations.fazdagroll.workers.dev/f/2g9br4/Kulim/POS/telegraf.conf -UseBasicParsing -OutFile '%D%\telegraf.conf'" || goto :fail
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://ops.mipelysium.pp.ua/f/2g9br4/Kulim/POS/telegraf.conf -UseBasicParsing -OutFile '%D%\telegraf.conf'" || goto :fail
 echo [4/5] Installing the Windows service ...
 "%D%\telegraf-%VER%\telegraf.exe" --service install --config "%D%\telegraf.conf" || goto :fail
 sc config telegraf start= delayed-auto >nul
