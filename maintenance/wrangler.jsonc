@@ -1,0 +1,30 @@
+// Maintenance Tracker — Cloudflare Worker: dashboard page (mounted in the Operations hub at /maintenance).
+// Data lives in Supabase schema maintenance_tracker. The page talks to Supabase directly with the
+// signed-in user's own login, so Supabase row-level security decides what each role can see and do.
+// Later: the chaser (SLA reminders, escalations, Supply Chain / Finance notices) runs here on a cron.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maintenance-tracker",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-09-01",
+  // Builds the dashboard page (./dist) automatically on every deploy
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "vars": {
+    "SUPABASE_URL": "https://yqigynppqmhmsohwrdof.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq",
+    "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
+    "VAPID_SUBJECT": "mailto:admin@uspizza.com"
+  },
+  // The chaser (worker/chase.js). Secrets (Settings -> Variables and Secrets, type Secret):
+  // SUPABASE_SERVICE_ROLE_KEY and VAPID_PRIVATE_KEY — same values as the GRN Chaser / Review Watcher Workers.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // Fault photos (before / after), see worker/photos.js. Private: only served through /api/photos with a login.
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "us-pizza-maintenance-photos" }],
+  "observability": { "enabled": true }
+}
