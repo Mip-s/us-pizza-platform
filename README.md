@@ -46,7 +46,9 @@ The old forwarder Workers declare `"crons": []` so they hold no cron slots.
 Workers Builds for `us-pizza-operations`: root directory = repo root, build command `npm run build`,
 deploy command `npx wrangler deploy`.
 
-Every merge to `main` deploys. The Workers Builds check on PR branches fails instantly (known, harmless).
+Every merge to `main` deploys. Cloudflare preview builds for PR branches are turned off (Settings → Builds → Previews Base):
+they need a `previews` block with separate preview resources in `wrangler.jsonc`. PRs are checked by GitHub CI
+(each app + the `one-worker` job, which builds everything and runs `wrangler deploy --dry-run`).
 
 ### Old Workers = forwarders
 
