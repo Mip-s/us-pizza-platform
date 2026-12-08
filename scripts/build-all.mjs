@@ -1,6 +1,6 @@
 // Builds every app and puts the static files together in dist/ for the one Worker:
 //   dist/            <- hub/dist
-//   dist/uptime/     <- uptime/build (CRA)
+//   dist/uptime/     <- uptime/build (Vite, outDir build)
 //   dist/<app>/      <- <app>/dist   (Vite, base '/<app>/')
 // Run from the repo root: npm run build   (installs each app's packages first unless --no-install)
 import { execSync } from 'node:child_process';

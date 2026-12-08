@@ -2,50 +2,32 @@
   "name": "us-pizza-dashboard",
   "version": "0.1.0",
   "private": true,
-  "homepage": "/uptime",
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",
     "@supabase/supabase-js": "^2.116.0",
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^13.5.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "react-scripts": "5.0.1"
+    "react-dom": "^19.3.0"
   },
   "scripts": {
     "postinstall": "node ../scripts/sync-shared.mjs uptime",
-    "prestart": "node ../scripts/sync-shared.mjs uptime",
+    "predev": "node ../scripts/sync-shared.mjs uptime",
     "prebuild": "node ../scripts/sync-shared.mjs uptime && node scripts/gen-lan-macs.mjs",
     "pretest": "node ../scripts/sync-shared.mjs uptime",
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
     "test:worker": "node --test worker/test/*.test.mjs",
     "dev:worker": "npm run build && wrangler d1 migrations apply us-pizza-monitoring --local && wrangler dev"
   },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
-  },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
     "wrangler": "^4.136.3"
   },
-  "proxy": "http://127.0.0.1:8787"
+  "type": "module"
 }

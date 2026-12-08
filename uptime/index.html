@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#c8102e" />
+    <meta
+      name="description"
+      content="US Pizza Operations Dashboard - real-time outlet monitoring"
+    />
+    <link rel="apple-touch-icon" href="/logo192.png" />
+    <!-- iOS Add to Home Screen support: required for Web Push to work on
+         iPhones (iOS only allows push notifications for installed/"standalone"
+         home-screen apps, not regular Safari tabs). -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="US Pizza Ops" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>US Pizza Operations Dashboard</title>
+      <!-- 12/10: shared bottom bar to move between dashboards on phones (served by the Operations hub) -->
+    <script src="/nav.js" defer></script>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/index.jsx"></script>
+  </body>
+</html>

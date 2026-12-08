@@ -5,16 +5,17 @@ import { BASE } from '../lib/env';
 export default function useUpdateCheck() {
   // New-version check: an open page (especially the installed phone app, which is
   // rarely closed) keeps running the old code after a deploy. Compare the script this
-  // page loaded with the latest build's asset-manifest.json.
+  // page loaded with the one in the latest index.html.
   const [updateReady, setUpdateReady] = useState(false);
   const checkForUpdate = useCallback(async () => {
-    if (process.env.NODE_ENV !== 'production') return false;
+    if (!import.meta.env.PROD) return false;
     try {
-      const current = document.querySelector('script[src*="/static/js/main."]')?.getAttribute('src');
+      const current = document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute('src');
       if (!current) return false;
-      const res = await fetch(`${BASE}/asset-manifest.json`, { cache: 'no-store' });
+      // Fetch the app root (/uptime/), not /uptime/index.html (the assets layer redirects index.html paths).
+      const res = await fetch(`${BASE}/`, { cache: 'no-store' });
       if (!res.ok) return false;
-      const latest = (await res.json())?.files?.['main.js'];
+      const latest = (await res.text()).match(/<script[^>]+src="([^"]*\/assets\/[^"]+\.js)"/)?.[1];
       const isNew = Boolean(latest && latest !== current);
       if (isNew) setUpdateReady(true);
       return isNew;

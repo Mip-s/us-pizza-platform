@@ -1,10 +1,11 @@
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, cleanup } from '@testing-library/react';
+import App from './App';
 
 // Fake supabase-js: one signed-in user, a profiles lookup we control, and a handle on the auth mockListener.
 let mockProfileResult;
 let mockListener;
-const mockProfileCalls = jest.fn();
-jest.mock('@supabase/supabase-js', () => ({
+const mockProfileCalls = vi.hoisted(() => vi.fn());
+vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: {
       getSession: () => Promise.resolve({ data: { session: { user: { id: 'u1' } } } }),
@@ -20,13 +21,12 @@ jest.mock('@supabase/supabase-js', () => ({
   }),
 }));
 
-const App = require('./App').default;
-
 beforeEach(() => mockProfileCalls.mockClear());
+afterEach(() => cleanup());
 
 test('signed in with no profile row -> redirected to the hub, not a dead end', async () => {
   mockProfileResult = { data: null, error: null };
-  const replace = jest.fn();
+  const replace = vi.fn();
   const loc = window.location;
   delete window.location;
   window.location = { ...loc, pathname: '/uptime', replace };
@@ -38,7 +38,7 @@ test('signed in with no profile row -> redirected to the hub, not a dead end', a
 
 test('profile lookup fails -> error screen with Try again', async () => {
   mockProfileResult = { data: null, error: { message: 'network' } };
-  jest.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   render(<App />);
   expect(await screen.findByText(/could not load your access profile/i)).toBeInTheDocument();
   expect(screen.getByText('Try again')).toBeInTheDocument();
@@ -46,7 +46,7 @@ test('profile lookup fails -> error screen with Try again', async () => {
 
 test('token refresh for the same user does not reload the profile', async () => {
   mockProfileResult = { data: null, error: { message: 'network' } };
-  jest.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   render(<App />);
   await screen.findByText(/could not load your access profile/i);
   const calls = mockProfileCalls.mock.calls.length;
