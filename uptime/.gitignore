@@ -36,3 +36,4 @@ heartbeat_tokens*.csv
 
 # Local working files from Claude (contain secret tokens) — never commit
 /Claude outputs/
+__pycache__/

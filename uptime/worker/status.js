@@ -56,7 +56,7 @@ export async function handleStatus(request, env) {
   const ph = ids.map(() => '?').join(',');
   const db = env.DB;
 
-  const [stationRows, outletRows, lastAlerts, maxAlert] = await withRetry(() => db.batch([
+  const [stationRows, lastAlerts, maxAlert] = await withRetry(() => db.batch([
     db
       .prepare(
         `SELECT s.outlet_id, s.channel, s.station, COALESCE(st.status, 'unknown') AS status,
@@ -67,7 +67,6 @@ export async function handleStatus(request, env) {
           WHERE s.outlet_id IN (${ph})`
       )
       .bind(...ids),
-    db.prepare(`SELECT outlet_id, overall_status, alert_message, updated_at FROM outlet_state WHERE outlet_id IN (${ph})`).bind(...ids),
     db
       .prepare(
         // one index seek per outlet (idx_alerts_outlet_id, migrations/0004) instead of scanning every alert:
