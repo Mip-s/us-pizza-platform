@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import readXlsxFile from 'read-excel-file/browser';
 import { detectFile } from '../uploads/detect.js';
 import { missingRanges, totalMissing, formatRanges } from '../uploads/gaps.js';
 import { importReport, lastUploadDate, lastSalesDate, runNow, runSummaries, importSales, detectAll, notify, localDate } from '../uploads/api.js';
@@ -31,6 +30,8 @@ export default function UploadDropzone() {
     if (!list.length) return;
     setReading((n) => n + list.length);
     setSummary([]);
+    // the Excel reader is only downloaded when someone actually drops a file
+    const { default: readXlsxFile } = await import('read-excel-file/browser');
     const read = await Promise.all(list.map(async (file) => {
       try {
         const d = detectFile(await readXlsxFile(file));
