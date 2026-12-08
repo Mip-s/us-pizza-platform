@@ -19,7 +19,7 @@ Supabase (source of truth)       ──►    sync.js      outlets, stations, to
   public.outlets                         core.js      silent > 11 min = suspected, +1 min = confirmed
   uptime.outlet_stations                              ─► alerts + downtime_log ─► push.js ─► phones
   uptime.heartbeat_tokens                lan.js       LAN devices: separate alert after 5 min
-                                       GET /api/status (status.js) ◄── dashboard page (src/App.js), every 30 s
+                                       GET /api/status (status.js) ◄── dashboard page (src/App.jsx), every 30 s
 ```
 
 - **Supabase** holds what should exist (outlets, opening hours, stations, tokens, users and roles).
@@ -51,7 +51,7 @@ the outlet status; they get their own alert after 5 minutes down. All the number
 | `worker/sync.js` | Supabase → D1 mirror. |
 | `worker/push.js`, `push-i18n.js` | Web Push and its wording in English, Malay, Chinese, Burmese. |
 | `worker/displayCodes.js` | Zeoniq codes shown on screen (internal codes stay the old FeedMe ones). |
-| `src/App.js` | The dashboard page. `src/strings.js` = page translations. |
+| `src/App.jsx` | Sign-in and access; the dashboard itself is `src/components/Dashboard.jsx`. `src/strings.js` = page translations. |
 | `migrations/` | D1 schema. New change = new numbered file, apply with `wrangler d1 migrations apply`. |
 | `supabase/`, `pos-agent/` | One-off setup scripts and the original agent guide, kept for reference. |
 
@@ -69,7 +69,8 @@ the outlet status; they get their own alert after 5 minutes down. All the number
 npm ci
 npm run test:worker      # worker rules, 44 tests. First time only, create the local DB:
                          #   npx wrangler d1 migrations apply us-pizza-monitoring --local --persist-to .wstate
-CI=true npm test         # page tests
+npm test                 # page tests (Vitest)
+npm run dev              # page only, hot reload (Vite; API calls go to a local Worker on :8787)
 npm run build            # what Workers Builds runs
 npm run dev:worker       # local Worker + page (copy dev.vars.example to .dev.vars for the cron sync)
 ```

@@ -42,7 +42,7 @@ async function tick(env) {
 export default {
   async fetch(request, env, ctx) {
     // The app is built under /uptime and the Operations hub forwards /uptime/* here.
-    // Strip the prefix so /uptime/api/status -> /api/status, /uptime/static/.. -> /static/..
+    // Strip the prefix so /uptime/api/status -> /api/status, /uptime/assets/.. -> /assets/..
     // (/api/heartbeat without prefix keeps working for Telegraf / Automate.)
     const url = new URL(request.url);
     if (url.pathname === '/uptime' || url.pathname.startsWith('/uptime/')) {
