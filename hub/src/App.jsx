@@ -1,14 +1,17 @@
+import { lazy } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { useLang } from './i18n.js';
-import Users from './pages/Users.jsx';
 import Layout from './components/Layout.jsx';
 import Hub from './pages/Hub.jsx';
-import ModulePage from './pages/ModulePage.jsx';
 import Login from './pages/Login.jsx';
 import NoAccess from './pages/NoAccess.jsx';
-import ChangePassword from './pages/ChangePassword.jsx';
-import Notifications from './pages/Notifications.jsx';
+
+// Pages most people rarely open: downloaded the first time they are opened.
+const Users = lazy(() => import('./pages/Users.jsx'));
+const ModulePage = lazy(() => import('./pages/ModulePage.jsx'));
+const ChangePassword = lazy(() => import('./pages/ChangePassword.jsx'));
+const Notifications = lazy(() => import('./pages/Notifications.jsx'));
 
 // Whole hub is behind login. What each role sees: HUB_ROLES / HOD_ROLES (auth.jsx), allowedRoles (modules.jsx).
 export default function App() {

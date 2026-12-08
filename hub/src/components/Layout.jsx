@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import { useAuth, ROLE_LABELS } from '../auth.jsx';
 import { t } from '../i18n.js';
 import LangSelect from './LangSelect.jsx';
@@ -184,7 +184,9 @@ export default function Layout() {
         </div>
       )}
       <main>
-        <Outlet context={{ push }} />
+        <Suspense fallback={<div className="boot" aria-busy="true" />}>
+          <Outlet context={{ push }} />
+        </Suspense>
       </main>
       {stopping && (
         <div className="alerts-overlay" role="dialog" aria-modal="true" aria-labelledby="stop-alerts-title">
