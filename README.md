@@ -61,5 +61,8 @@ Local run (first time: `npx wrangler d1 migrations apply us-pizza-monitoring --l
 
 ## Shared code
 
-`src/i18n.js` and `AccountMenu` are copied into every app ("same file in every repo"). Now that they sit in one
-repo, they can move to a shared folder later; until then, change all copies together.
+`shared/` holds the files every app uses: `i18n.js` (language switching), `AccountMenu.jsx` (account button; each
+app passes its language picker as children), `sw.js` (push service worker) and `i18n-check.mjs` (CI translations
+check). **Edit them only in `shared/`.** `scripts/sync-shared.mjs` copies them into each app (git-ignored copies)
+automatically on `npm ci`, `npm run build`, `npm run dev`/`start` and `npm test`, so each app still builds on its own.
+Translations stay per app in `<app>/src/strings.js`.

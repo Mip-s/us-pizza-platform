@@ -4,6 +4,7 @@ import { supabase, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import { loadAll, saveRule, localDate, ROLES, outletContacts } from './data.js';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
+import LangSelect from './LangSelect.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
 
 const REFRESH_MS = 60 * 1000;
@@ -250,7 +251,9 @@ export default function App() {
               push={push}
               hubHome={hubHome}
               onSignOut={signOutHere}
-            />
+            >
+              <LangSelect />
+            </AccountMenu>
           </div>
         </div>
         <div>

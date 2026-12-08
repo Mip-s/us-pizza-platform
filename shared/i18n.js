@@ -1,4 +1,4 @@
-// UI language, shared by every US Pizza dashboard (same file in each repo — keep them in sync).
+// UI language, shared by every US Pizza dashboard. Source: shared/i18n.js, copied into each app by scripts/sync-shared.mjs.
 // The hub's picker saves the choice to profiles.preferred_language (so push messages follow it)
 // and to localStorage 'ops.lang'. The hub and its modules (/uptime, /review, /maintenance, /grn)
 // share one origin, so every open tab switches language at once.

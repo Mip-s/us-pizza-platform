@@ -15,8 +15,11 @@
     "react-scripts": "5.0.1"
   },
   "scripts": {
+    "postinstall": "node ../scripts/sync-shared.mjs uptime",
+    "prestart": "node ../scripts/sync-shared.mjs uptime",
+    "prebuild": "node ../scripts/sync-shared.mjs uptime && node scripts/gen-lan-macs.mjs",
+    "pretest": "node ../scripts/sync-shared.mjs uptime",
     "start": "react-scripts start",
-    "prebuild": "node scripts/gen-lan-macs.mjs",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",

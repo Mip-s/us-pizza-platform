@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, api, HUB_URL, signOutHere } from './supabase.js';
 import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hooks.js';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
+import LangSelect from './LangSelect.jsx';
 import { PagedSection } from './Paged.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 
@@ -412,7 +413,9 @@ export default function App() {
               push={push}
               hubHome={hubHome}
               onSignOut={signOut}
-            />
+            >
+              <LangSelect />
+            </AccountMenu>
           </div>
         </div>
         <div>
