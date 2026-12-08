@@ -30,9 +30,9 @@
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "us-pizza-maintenance-photos" }],   // maintenance
   "ai": { "binding": "AI" },                                                                 // review
   "queues": {
-    "producers": [{ "binding": "REVIEW_QUEUE", "queue": "review-watcher-jobs" }]
-    // consumer added after the old review-watcher Worker stops consuming (a queue has one consumer):
-    // "consumers": [{ "queue": "review-watcher-jobs", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }]
+    "producers": [{ "binding": "REVIEW_QUEUE", "queue": "review-watcher-jobs" }],
+    // the one consumer of this queue (the old review-watcher Worker no longer consumes it)
+    "consumers": [{ "queue": "review-watcher-jobs", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }]
   },
   "triggers": {
     // ONE cron for every app (free plan: 5 per account). worker.js SCHEDULE runs uptime every minute,
