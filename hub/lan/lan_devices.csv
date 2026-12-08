@@ -1,0 +1,169 @@
+outlet_code,device,kind,ip,note,mac
+# Names = the outlet LAN labels. Pick kind from this table; only add devices with a verified IP.
+#   NVR -> nvr            CAM-01..08 -> camera
+#   POS-PRT, LBL-WTR, LBL-FOOD -> printer      POS-CR, SOK-CR -> card_reader
+#   KDS-1..4 (iMin screens, pinged from the POS) -> kds
+#   SPK-M1, SPK-M2 -> speaker                  SW01 -> switch, RTR -> router
+# POS, SOK and ODS are already monitored by their own agents / flows: do not list them here (KDS: only the ping rows below).
+004,AI-BOX,other,192.168.0.99,SS15 AI box (pilot outlet),D4-7C-44-95-89-E0
+041,NVR,nvr,192.168.100.8,arp 30/11 best guess (MAC ec-b9-31-63-ae-44); confirm in Omada,EC-B9-31-63-AE-44
+041,CCTV Back Cashier,camera,192.168.100.19,,EC-B9-31-FB-31-9F
+041,CCTV Cashier,camera,192.168.100.6,,EC-B9-31-36-A8-CC
+041,CCTV Dining Area,camera,192.168.100.5,,EC-B9-31-36-A9-FC
+041,CCTV Kitchen,camera,192.168.100.97,,D4-D6-DF-F3-04-B6
+041,CCTV Oven In and Out,camera,192.168.100.2,,D4-D6-DF-B8-80-0A
+041,CCTV Preparing Area,camera,192.168.100.4,,D4-D6-DF-B8-80-7C
+041,CCTV Slapping and Topping,camera,192.168.100.3,,D4-D6-DF-F3-02-63
+041,CCTV Store,camera,192.168.100.9,arp 30/11 (MAC ec-b9-31-fb-32-c1 confirmed in Omada),EC-B9-31-FB-32-C1
+007,NVR,nvr,10.1.2.195,Dang Wangi NVR (Omada),EC-B9-31-63-AE-20
+007,CCTV Back Door,camera,10.1.2.180,,D4-D6-DF-F3-03-56
+007,CCTV Cashier,camera,10.1.2.112,,60-15-6F-7E-61-9C
+007,CCTV Cashier Customer Side,camera,10.1.2.177,,D4-D6-DF-F3-03-B1
+007,CCTV Dining,camera,10.1.2.170,,D4-D6-DF-F3-05-35
+007,CCTV Fridge,camera,10.1.2.117,,EC-B9-31-FB-3E-E1
+007,CCTV Oven In,camera,10.1.2.176,,60-15-6F-7E-62-5A
+007,CCTV Packaging and Oven Out,camera,10.1.2.163,,A8-29-DC-67-01-BF
+007,CCTV Slapping and Topping,camera,10.1.2.178,,EC-B9-31-FB-3E-DA
+010,NVR,nvr,192.168.0.39,,D4-D6-DF-91-6A-34
+010,CCTV Back Door,camera,192.168.0.38,,EC-B9-31-FB-32-41
+010,CCTV Cashier,camera,192.168.0.60,,60-15-6F-7E-62-25
+010,CCTV Customer View Counter,camera,192.168.0.225,,D4-D6-DF-F3-06-5B
+010,CCTV Dining,camera,192.168.0.55,,D4-D6-DF-F3-03-DD
+010,CCTV Entrance,camera,192.168.0.40,,EC-B9-31-FB-32-CA
+010,CCTV Preparing and Packing Area,camera,192.168.0.237,,A8-29-DC-67-00-BF
+010,CCTV Slapping and Topping,camera,192.168.0.194,,60-15-6F-7E-62-F0
+039,NVR,nvr,192.168.1.16,,EC-B9-31-63-AE-2C
+039,CCTV Back Kitchen,camera,192.168.1.14,,D4-D6-DF-F3-03-25
+039,CCTV Cashier,camera,192.168.1.18,,EC-B9-31-36-A8-C9
+039,CCTV Counter,camera,192.168.1.59,,EC-B9-31-36-A6-E0
+039,CCTV Dining Area,camera,192.168.1.24,,EC-B9-31-FB-32-42
+039,CCTV Slapping Oven and Preparing,camera,192.168.1.19,,D4-D6-DF-B8-7F-E4
+039,CCTV Store,camera,192.168.1.245,,D4-D6-DF-B8-7F-C6
+039,CCTV Topping,camera,192.168.1.5,,D4-D6-DF-B8-80-51
+039,CCTV Topping and Oven Out,camera,192.168.1.10,,D4-D6-DF-B8-80-AE
+002,CCTV Back Storage,camera,192.168.0.103,,EC-B9-31-FB-47-34
+002,CCTV Cashier,camera,192.168.0.108,,60-15-6F-7E-61-91
+002,CCTV Customer Side Cashier,camera,192.168.0.197,,D4-D6-DF-F3-06-B2
+002,CCTV Dining,camera,192.168.0.198,,D4-D6-DF-F3-03-4E
+002,CCTV Entrance,camera,192.168.0.10,,D4-D6-DF-F3-04-C6
+002,CCTV Fridges,camera,192.168.0.104,,EC-B9-31-FB-3D-B4
+002,CCTV Kitchen Hallway and Backdoor,camera,192.168.0.208,,EC-B9-31-FB-3F-11
+002,CCTV Oven Out and Packaging,camera,192.168.0.70,,60-15-6F-7E-62-1E
+002,CCTV Slapping and Topping,camera,192.168.0.61,,60-15-6F-7E-62-39
+001,NVR,nvr,192.168.0.33,,D4-D6-DF-91-6A-58
+001,CCTV Backdoor,camera,192.168.0.188,,EC-B9-31-FB-3F-1F
+001,CCTV Cashier,camera,192.168.0.3,,60-15-6F-7E-62-A9
+001,CCTV Dining,camera,192.168.0.131,,D4-D6-DF-F3-06-99
+001,CCTV Dining 2,camera,192.168.0.197,,D4-D6-DF-F2-FD-70
+001,CCTV Packaging,camera,192.168.0.65,,EC-B9-31-FB-40-57
+001,CCTV Slapping and Oven In,camera,192.168.0.170,,60-15-6F-7E-62-7A
+001,CCTV Topping and Oven Out,camera,192.168.0.217,,60-15-6F-7E-62-5C
+040,NVR,nvr,192.168.0.86,,EC-B9-31-63-AE-30
+040,CCTV Cashier,camera,192.168.0.196,,60-15-6F-7E-63-48
+040,CCTV Dining Area,camera,192.168.0.138,,EC-B9-31-FB-31-4B
+040,CCTV Preparing Area,camera,192.168.0.246,,60-15-6F-7E-62-67
+040,CCTV Slapping and Topping,camera,192.168.0.113,,60-15-6F-7E-61-94
+040,CCTV Storage,camera,192.168.0.157,,D4-D6-DF-F3-05-C0
+011,NVR,nvr,192.168.0.240,,D4-D6-DF-91-6A-22
+011,CCTV Back Kitchen,camera,192.168.0.94,,EC-B9-31-FB-32-08
+011,CCTV Cashier,camera,192.168.0.36,,60-15-6F-7E-62-68
+011,CCTV Dining,camera,192.168.0.39,,D4-D6-DF-F3-04-0E
+011,CCTV Dining 2,camera,192.168.0.60,,D4-D6-DF-F3-04-3D
+011,CCTV Entrance,camera,192.168.0.110,,EC-B9-31-FB-31-3B
+011,CCTV Preparing Area,camera,192.168.0.174,,60-15-6F-7E-62-00
+011,CCTV Slapping and Topping,camera,192.168.0.51,,60-15-6F-7E-63-73
+008,NVR,nvr,192.168.0.240,,D4-D6-DF-91-6A-5E
+008,CCTV Backstore,camera,192.168.0.235,,EC-B9-31-FB-3C-31
+008,CCTV Cashier,camera,192.168.0.199,,60-15-6F-7E-62-16
+008,CCTV Dining,camera,192.168.0.62,,D4-D6-DF-F3-04-6C
+008,CCTV Fridge,camera,192.168.0.187,,EC-B9-31-FB-3D-F0
+008,CCTV Kitchen Hallway,camera,192.168.0.142,,D4-D6-DF-F3-02-C5
+008,CCTV Oven In,camera,192.168.0.213,,60-15-6F-7E-62-51
+008,CCTV Oven Out and Packaging,camera,192.168.0.42,,60-15-6F-7E-62-A4
+008,CCTV Slapping and Topping,camera,192.168.0.86,,EC-B9-31-FB-3E-1D
+036,NVR,nvr,192.168.1.22,,D4-D6-DF-91-6A-36
+036,CCTV Back Store and Fridge,camera,192.168.1.6,,D4-D6-DF-F3-05-41
+036,CCTV Cashier and POS,camera,192.168.1.1,,10-5A-95-9B-36-3F
+036,CCTV Dining Area,camera,192.168.1.14,,EC-B9-31-FB-31-60
+036,CCTV Entrance and Kiosk,camera,192.168.1.7,,EC-B9-31-36-A8-71
+036,CCTV Oven and Topping,camera,192.168.1.88,,D4-D6-DF-F3-04-04
+036,CCTV Preparing Area,camera,192.168.1.5,,D4-D6-DF-F3-05-E2
+036,CCTV Slapping and Topping,camera,192.168.1.4,,D4-D6-DF-F3-04-11
+036,CCTV Store 2,camera,192.168.1.121,,EC-B9-31-FB-32-30
+004,NVR,nvr,192.168.0.54,,EC-B9-31-63-AE-54
+004,CCTV Back Store,camera,192.168.0.16,,D4-D6-DF-F3-02-DC
+004,CCTV Cashier,camera,192.168.0.14,,10-5A-95-9B-36-38
+004,CCTV Dining Area,camera,192.168.0.12,,EC-B9-31-FB-32-FA
+004,CCTV Dining Area 2,camera,192.168.0.51,,EC-B9-31-FB-32-7F
+004,CCTV Entrance,camera,192.168.0.17,,C0-3A-55-9B-48-3A
+004,CCTV Fridge,camera,192.168.0.6,,D4-D6-DF-F3-03-C5
+004,CCTV Hallway Kitchen,camera,192.168.0.13,,D4-D6-DF-F3-03-40
+004,CCTV Packaging Area,camera,192.168.0.11,,8C-86-DD-2C-FC-1A
+004,CCTV Slapping and Topping,camera,192.168.0.10,,EC-B9-31-36-A7-B4
+005,NVR,nvr,192.168.1.133,,D4-D6-DF-91-6A-42
+005,CCTV Back Store,camera,192.168.1.9,,EC-B9-31-FB-37-90
+005,CCTV Back Door,camera,192.168.1.101,,EC-B9-31-FB-32-21
+005,CCTV Cashier,camera,192.168.1.145,,60-15-6F-7E-63-10
+005,CCTV Counter Customer View,camera,192.168.1.6,,D4-D6-DF-F3-05-C6
+005,CCTV Dining 2,camera,192.168.1.3,,D4-D6-DF-F3-06-C9
+005,CCTV Dining 3,camera,192.168.1.4,,D4-D6-DF-F3-05-E1
+005,CCTV Entrance,camera,192.168.1.2,,D4-D6-DF-F3-03-48
+005,CCTV Fryer and Fridge,camera,192.168.1.5,,EC-B9-31-FB-32-F6
+005,CCTV Oven In,camera,192.168.1.8,,60-15-6F-7E-62-1A
+005,CCTV Packaging,camera,192.168.1.10,,60-15-6F-7E-62-C5
+005,CCTV Slapping and Topping,camera,192.168.1.7,,EC-B9-31-FB-3E-D7
+006,NVR,nvr,192.168.0.188,,EC-B9-31-63-AE-3C
+006,CCTV Back Door,camera,192.168.0.214,,EC-B9-31-FB-3D-68
+006,CCTV Cashier,camera,192.168.0.208,,60-15-6F-7E-63-77
+006,CCTV Cashier Customer Side,camera,192.168.0.207,,D4-D6-DF-F3-02-EB
+006,CCTV Dining,camera,192.168.0.2,,D4-D6-DF-F3-02-B5
+006,CCTV Entrance,camera,192.168.0.205,,EC-B9-31-FB-3C-4E
+006,CCTV Kitchen,camera,192.168.0.210,,60-15-6F-7E-62-91
+006,CCTV Oven In and Out,camera,192.168.0.213,,60-15-6F-7E-62-52
+006,CCTV Slapping and Topping,camera,192.168.0.209,,EC-B9-31-FB-31-1D
+006,CCTV Storage,camera,192.168.0.211,,D4-D6-DF-F3-04-61
+035,NVR,nvr,192.168.1.240,VIGI NVR4016H,D4-D6-DF-91-6A-50
+035,CCTV Cashier,camera,192.168.1.66,,A8-29-DC-67-00-DA
+035,CCTV Fridges,camera,192.168.1.59,,A8-29-DC-67-02-44
+035,CCTV Customer Side Cashier,camera,192.168.1.51,,60-15-6F-7E-61-AE
+035,CCTV Store,camera,192.168.1.77,,60-15-6F-7E-61-BF
+035,CCTV Back Hallway,camera,192.168.1.50,,60-15-6F-7E-62-3F
+035,CCTV Slapping and Topping,camera,192.168.1.88,,60-15-6F-7E-62-53
+035,CCTV Packaging Oven In and Out,camera,192.168.1.44,,60-15-6F-7E-62-DE
+035,CCTV Dining,camera,192.168.1.33,,60-15-6F-7E-63-15
+002,NVR,nvr,192.168.0.240,Jalan Ampang NVR,EC-B9-31-63-AE-28
+028,KDS-1,kds,192.168.101.229,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-C4
+028,KDS-2,kds,192.168.101.231,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-92
+004,KDS-1,kds,192.168.0.100,iMin KDS 01-6F (arp 1/12),C8-FB-54-01-6F-41
+004,KDS-2,kds,192.168.0.101,iMin KDS 02-BE (arp 1/12),C8-FB-54-02-BE-3C
+030,KDS-1,kds,192.168.101.199,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-05-AE
+030,KDS-2,kds,192.168.101.235,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-08-EA
+033,KDS-1,kds,192.168.1.12,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-09-A4
+033,KDS-2,kds,192.168.1.14,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-05-BD
+035,KDS-1,kds,192.168.1.13,iMin KDS (new MAC 4/12; IP not fixed yet),C8-FB-54-00-09-0B
+035,KDS-2,kds,192.168.1.16,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-7A-46
+036,KDS-1,kds,192.168.1.17,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-70-74
+036,KDS-2,kds,192.168.1.18,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-70-6C
+038,KDS-1,kds,192.168.0.4,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-7A-57
+038,KDS-2,kds,192.168.0.5,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-70-86
+039,KDS-1,kds,192.168.1.3,iMin KDS 01-70 (arp 1/12),C8-FB-54-01-70-69
+039,KDS-2,kds,192.168.1.17,iMin KDS 00-09 (arp 1/12),C8-FB-54-00-09-7E
+040,KDS-1,kds,192.168.0.16,iMin KDS (arp 1/12; was .14),C8-FB-54-01-70-4E
+040,KDS-2,kds,192.168.0.15,iMin KDS (arp 1/12),C8-FB-54-01-70-81
+041,KDS-1,kds,192.168.100.38,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6F-AE
+041,KDS-2,kds,192.168.100.41,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-02-BE-47
+069,KDS-1,kds,192.168.101.4,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-09-49
+069,KDS-2,kds,192.168.101.7,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-09-69
+070,KDS-1,kds,192.168.1.3,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-7A-19
+070,KDS-2,kds,192.168.1.9,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-70-75
+071,KDS-1,kds,192.168.1.22,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-B3
+071,KDS-2,kds,192.168.1.26,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-70-71
+078,KDS-1,kds,192.168.1.15,iMin KDS (arp 1/12),C8-FB-54-02-BE-13
+078,KDS-2,kds,192.168.1.18,iMin KDS (arp 1/12),C8-FB-54-02-BE-4F
+079,KDS-1,kds,192.168.1.15,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-09-20-48
+079,KDS-2,kds,192.168.1.18,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-70-EB
+032,KDS-1,kds,192.168.1.10,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-70-67
+032,KDS-2,kds,192.168.1.11,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-7A-63
+037,KDS-1,kds,192.168.1.5,iMin KDS c8-fb-54-01-7a-1e (mip 30/11; IP not fixed yet),C8-FB-54-01-7A-1E
+037,KDS-2,kds,192.168.1.15,iMin KDS c8-fb-54-01-7a-32 (mip 30/11; IP not fixed yet),C8-FB-54-01-7A-32
+025,SOK-1,kiosk,192.168.0.114,Windows SOK DESKTOP-CLV29H1 (no Android flow; pinged from POS per mip 2/12),68-ED-A4-76-41-14

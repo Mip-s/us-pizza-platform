@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Automate setup</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e2e2dc; --red:#c8102e; --green:#1a7f37; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151514; --card:#202020; --ink:#f0f0ec; --muted:#a3a39c; --line:#33332f; --red:#ff5a6e; --green:#4ac26b; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:4px 0 2px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:0 0 12px; }
+  .step { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 8px; }
+  a.btn { display:block; text-align:center; text-decoration:none; background:var(--red); color:#fff; font-weight:600; padding:13px 14px; border-radius:10px; margin:8px 0 4px; }
+  a.btn.done { background:var(--green); }
+  a.btn.alt { background:transparent; color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  .small { font-size:13px; color:var(--muted); }
+  .small a { color:inherit; }
+  select { width:100%; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); margin:4px 0 8px; }
+  ol { margin:4px 0; padding-left:20px; } li { margin:4px 0; }
+  .warn { border-color:var(--red); }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Automate setup</h1>
+  <p class="sub" id="who">Uptime heartbeat for Android POS, KDS and kiosk</p>
+
+  <div class="card" id="pick">
+    <p class="step">Choose the device</p>
+    <select id="outlet"><option value="">Outlet…</option></select>
+    <select id="device"><option value="">Device…</option></select>
+  </div>
+
+  <div id="steps" class="hide">
+    <div class="card warn hide" id="win">
+      <p class="step">This POS runs Windows</p>
+      <a class="btn" id="wincmd" href="#">Download install.cmd (Telegraf)</a>
+      <p class="small">Run it on the POS. The Automate flows below are only for Android devices.</p>
+    </div>
+
+    <div class="card">
+      <p class="step">1 · Get Automate</p>
+      <p class="small">Skip if Automate (LlamaLab) is already on this device.</p>
+      <a class="btn" id="play" href="https://play.google.com/store/apps/details?id=com.llamalab.automate">Install Automate</a>
+      <p class="small">No Play Store (some Sunmi devices)? Open the device's own app store and search “Automate LlamaLab”, or install the APK from
+        <a href="https://www.apkmirror.com/apk/llamalab/automate/">APKMirror</a>.</p>
+    </div>
+
+    <div class="card">
+      <p class="step">2 · Add the flows</p>
+      <p class="small">Tap each button. Automate opens and asks to import: tap <b>OK</b>, then come back here for the next one.</p>
+      <div id="flows"></div>
+      <p class="small">If Automate doesn't open: the file downloads instead. Open it from the download notification
+        (or Files › Downloads) and pick Automate.</p>
+    </div>
+
+    <div class="card">
+      <p class="step">3 · Start and keep running</p>
+      <ol class="small">
+        <li>In Automate, open each imported flow and tap <b>Start</b>. Allow every privilege it asks for.</li>
+        <li>Automate › Settings: turn on <b>Run on system startup</b>.</li>
+        <li>Android Settings › Apps › Automate › Battery: <b>Unrestricted</b>.</li>
+        <li>Within a minute the device shows online on the
+          <a href="/uptime">uptime dashboard</a>.</li>
+      </ol>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var NAMES = { heartbeat: 'Heartbeat (device alive)', watch: 'App watch (POS/KDS app running)', ods: 'ODS screen ping', lan: 'LAN check (KDS, printers, TVs)' };
+  var DEV = { POS: 'POS', KDS1: 'KDS-1', KDS2: 'KDS-2', KDS3: 'KDS-3 (expedite)', SOK: 'Kiosk (SOK)' };
+  var q = new URLSearchParams(location.search);
+  var $ = function (id) { return document.getElementById(id); };
+  var data = [];
+
+  // Chrome "intent:" link: opens the flow straight in Automate; if Automate is missing or
+  // can't take it, Chrome goes to the fallback (plain download, the method that always worked).
+  function intentUrl(abs) {
+    var u = new URL(abs);
+    return 'intent://' + u.host + u.pathname + '#Intent;scheme=' + u.protocol.replace(':', '') +
+      ';package=com.llamalab.automate;S.browser_fallback_url=' + encodeURIComponent(abs) + ';end';
+  }
+  var isAndroid = /Android/i.test(navigator.userAgent);
+  if (isAndroid) $('play').href = 'market://details?id=com.llamalab.automate';
+
+  function fillDevices(o) {
+    var sel = $('device');
+    sel.innerHTML = '<option value="">Device…</option>';
+    if (!o) return;
+    Object.keys(o.devices).forEach(function (d) {
+      var op = document.createElement('option');
+      op.value = d; op.textContent = DEV[d] || d; sel.appendChild(op);
+    });
+  }
+
+  function show(o, d) {
+    var dev = o && d && o.devices[d];
+    $('steps').classList.toggle('hide', !dev);
+    if (!dev) return;
+    $('who').textContent = (o.code ? o.code + ' ' : '') + o.name.replace(/^US Pizza\s+/, '') + ' · ' + (DEV[d] || d);
+    var base = location.origin + '/f/2g9br4/' + o.folder + '/' + d + '/';
+    $('win').classList.toggle('hide', !dev.windows);
+    $('wincmd').href = base + 'install.cmd';
+    var box = $('flows'); box.innerHTML = '';
+    dev.flows.forEach(function (f) {
+      var key = f.replace('.flo', '');
+      var a = document.createElement('a');
+      a.className = 'btn';
+      a.href = isAndroid ? intentUrl(base + f) : base + f;
+      a.textContent = 'Add ' + (NAMES[key] || f);
+      a.addEventListener('click', function () { a.classList.add('done'); a.textContent = '✓ ' + (NAMES[key] || f) + ' (tap again to redo)'; });
+      box.appendChild(a);
+      var dl = document.createElement('a');
+      dl.className = 'small'; dl.href = base + f; dl.textContent = 'or download ' + f;
+      dl.style.display = 'block'; dl.style.textAlign = 'center'; dl.style.marginBottom = '8px';
+      box.appendChild(dl);
+    });
+    history.replaceState(null, '', '?o=' + encodeURIComponent(o.folder) + '&d=' + encodeURIComponent(d));
+  }
+
+  fetch('flows.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
+    data = list;
+    var sel = $('outlet');
+    list.forEach(function (o) {
+      var op = document.createElement('option');
+      op.value = o.folder; op.textContent = (o.code ? o.code + ' · ' : '') + o.name.replace(/^US Pizza\s+/, '');
+      sel.appendChild(op);
+    });
+    var o = list.find(function (x) { return x.folder === q.get('o'); });
+    if (o) { sel.value = o.folder; fillDevices(o); if (o.devices[q.get('d')]) { $('device').value = q.get('d'); show(o, q.get('d')); } }
+  });
+  $('outlet').addEventListener('change', function () {
+    var o = data.find(function (x) { return x.folder === this.value; }, this);
+    fillDevices(o); show(null);
+  });
+  $('device').addEventListener('change', function () {
+    var o = data.find(function (x) { return x.folder === $('outlet').value; });
+    show(o, this.value);
+  });
+})();
+</script>
+</body>
+</html>

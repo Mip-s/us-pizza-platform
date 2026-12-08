@@ -1,0 +1,37 @@
+// US Pizza Operations hub — React app (./dist) + small API, served by a Cloudflare Worker.
+// Deploy: git push (Cloudflare Builds) or `npm run deploy`
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "us-pizza-operations",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/uptime", "/uptime/*", "/review", "/review/*", "/maintenance", "/maintenance/*", "/grn", "/grn/*", "/exception", "/exception/*"]
+  },
+  // Mounted dashboards (each its own Worker + repo), forwarded internally:
+  //   /uptime/* -> POS Uptime Monitor, /review/* -> Review Watcher, /maintenance/* -> Maintenance Tracker, /grn/* -> GRN & Stock Chaser, /exception/* -> Exception Agent
+  "services": [
+    { "binding": "UPTIME", "service": "uptime-us-pizza-dashboard" },
+    { "binding": "REVIEW", "service": "review-watcher" },
+    { "binding": "MAINTENANCE", "service": "maintenance-tracker" },
+    { "binding": "GRN", "service": "grn-chaser" },
+    { "binding": "EXCEPTION", "service": "us-pizza-exception" }
+  ],
+  // Read-only use of the uptime monitor's live state (same database as uptime-us-pizza-dashboard)
+  "d1_databases": [
+    {
+      "binding": "UPTIME_DB",
+      "database_name": "us-pizza-monitoring",
+      "database_id": "2d96bd1e-fb42-4209-aff8-9ce8de35ffec"
+    }
+  ],
+  // Public values only. The API calls Supabase with the signed-in user's own token (RLS applies).
+  "vars": {
+    "SUPABASE_URL": "https://yqigynppqmhmsohwrdof.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq"
+  },
+  "observability": { "enabled": true }
+}
