@@ -4,6 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "postinstall": "node ../scripts/sync-shared.mjs hub",
+    "predev": "node ../scripts/sync-shared.mjs hub",
+    "prebuild": "node ../scripts/sync-shared.mjs hub",
+    "pretest": "node ../scripts/sync-shared.mjs hub",
     "dev": "vite",
     "build": "vite build",
     "preview": "npm run build && wrangler dev",

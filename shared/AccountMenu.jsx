@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { t } from './i18n';
+import { t } from './i18n.js';
 
 // 23/10: the hub's account button (12/10) in every module — one button instead of name, language and sign out
 // spread across the header. Opens a menu with alerts, language, change password (on the hub) and sign out.
-// The dot on the avatar shows alerts on (green) / off (red) at a glance. Same file in every module repo.
+// The dot on the avatar shows alerts on (green) / off (red) at a glance. Source: shared/AccountMenu.jsx (copied into each app by scripts/sync-shared.mjs).
 //
 // push: { supported, needsIosInstall, subscribed, busy, error, enable }. Modules can only turn alerts on; stopping them is
-// done on the hub. Uptime copy: the language picker is passed as children (this app keeps it in App.js).
+// done on the hub. The app passes its language picker as children.
 export default function AccountMenu({ name, detail, push, hubHome, onSignOut, children }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);

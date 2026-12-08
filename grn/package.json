@@ -4,6 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "postinstall": "node ../scripts/sync-shared.mjs grn",
+    "predev": "node ../scripts/sync-shared.mjs grn",
+    "prebuild": "node ../scripts/sync-shared.mjs grn",
+    "pretest": "node ../scripts/sync-shared.mjs grn",
     "dev": "vite",
     "build": "vite build",
     "test": "node --test test/*.test.mjs",

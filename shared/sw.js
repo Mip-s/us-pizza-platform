@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-globals */
 // Service worker for Web Push notifications (US Pizza Operations hub + POS Uptime Monitor).
-// The same file is served at the root of every site: the hub (static/sw.js), the uptime Worker (public/sw.js)
-// and the Review Watcher, GRN Chaser and Maintenance Tracker Workers (static/sw.js). Keep all five copies identical.
+// Source: shared/sw.js. scripts/sync-shared.mjs copies it into every app (hub static/, uptime public/, others static/),
+// so it is served at / and at /<app>/sw.js (old app addresses forward /sw.js there).
 
 self.addEventListener('install', () => {
   self.skipWaiting();

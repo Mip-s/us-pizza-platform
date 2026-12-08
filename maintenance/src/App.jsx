@@ -7,6 +7,7 @@ import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './fo
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 import ReportFault from './ReportFault.jsx';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
+import LangSelect from './LangSelect.jsx';
 import FaultCard from './FaultCard.jsx';
 import Technicians from './Technicians.jsx';
 import ClosedFaults from './ClosedFaults.jsx';
@@ -244,7 +245,9 @@ export default function App() {
               push={push}
               hubHome={hubHome}
               onSignOut={signOutHere}
-            />
+            >
+              <LangSelect />
+            </AccountMenu>
           </div>
         </div>
         <div>
