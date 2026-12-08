@@ -3,14 +3,16 @@
 All US Pizza operations apps in one repository. Each folder is its own app with its own `package.json`; all of them
 run together in one Cloudflare Worker (see Deploys).
 
-| Folder | App | Cloudflare Worker | Hub path | Was repo |
+Live: https://ops.mipelysium.pp.ua (also https://us-pizza-operations.fazdagroll.workers.dev).
+
+| Folder | App | Path | Old Worker (now a forwarder) | Old repo (don't edit app code there) |
 |---|---|---|---|---|
-| `hub/` | Operations hub + HOD panel, agent install files (`static/f/`), LAN device list (`lan/`) | `us-pizza-operations` | `/` | us-pizza-operations |
-| `uptime/` | POS Uptime Monitor (see `uptime/README.md`) | `uptime-us-pizza-dashboard` | `/uptime` | us-pizza-dashboard |
-| `review/` | Review Watcher | `review-watcher` | `/review` | review_watcher_dashboard-uspizza |
-| `grn/` | GRN Chaser | `grn-chaser` | `/grn` | grn-chaser-uspizza |
-| `maintenance/` | Maintenance Tracker | `maintenance-tracker` | `/maintenance` | maintenance-tracker-uspizza |
-| `exception/` | Exception Agent | `us-pizza-exception` | `/exception` | us-pizza-exception |
+| `hub/` | Operations hub + HOD panel, agent install files (`static/f/`), LAN device list (`lan/`) | `/` | – | us-pizza-operations |
+| `uptime/` | POS Uptime Monitor (see `uptime/README.md`) | `/uptime` | `uptime-us-pizza-dashboard` | us-pizza-dashboard |
+| `review/` | Review Watcher | `/review` | `review-watcher` | review_watcher_dashboard-uspizza |
+| `grn/` | GRN Chaser | `/grn` | `grn-chaser` | grn-chaser-uspizza |
+| `maintenance/` | Maintenance Tracker | `/maintenance` | `maintenance-tracker` | maintenance-tracker-uspizza |
+| `exception/` | Exception Agent | `/exception` | `us-pizza-exception` | us-pizza-exception |
 
 Full git history of every old repo is kept (`git log -- uptime/worker/core.js` works).
 
@@ -31,7 +33,11 @@ Everything runs in **one** Cloudflare Worker, `us-pizza-operations`, defined at 
 
 - `worker.js` mounts each app's own Worker code (`<app>/worker/index.js`, unchanged) under its path, passes each
   timed job (cron) to its app, and gives the hub direct access to the apps where it used service bindings.
-- `wrangler.jsonc` has every binding (D1, R2, AI, queue), cron and variable. Secrets are listed at its top.
+- `wrangler.jsonc` has every binding, cron and variable. Secrets are listed at its top. Change bindings there, not in
+  the dashboard (each deploy rewrites them). Bindings: `DB` and `UPTIME_DB` (same D1 `us-pizza-monitoring`: uptime
+  calls it DB, the hub UPTIME_DB), `PHOTOS` (R2, maintenance), `AI` (review), `REVIEW_QUEUE`.
+- Review job queue `review-watcher-jobs`: this Worker is both producer and its only consumer (a queue can have
+  one consumer); `worker.js` hands batches to the review app.
 - `npm run build` (scripts/build-all.mjs) builds all six apps into `dist/`: hub at `/`, each app under `/<app>/`.
 
 Timed jobs: ONE every-minute cron (free plan allows 5 per account); `worker.js` SCHEDULE decides which app is due.
@@ -40,8 +46,16 @@ The old forwarder Workers declare `"crons": []` so they hold no cron slots.
 Workers Builds for `us-pizza-operations`: root directory = repo root, build command `npm run build`,
 deploy command `npx wrangler deploy`.
 
-The old per-app Workers (`uptime-us-pizza-dashboard`, `review-watcher`, ...) only forward to this Worker, so old
-addresses keep working (outlet agents post heartbeats to the uptime one).
+Every merge to `main` deploys. The Workers Builds check on PR branches fails instantly (known, harmless).
+
+### Old Workers = forwarders
+
+The old per-app Workers (`uptime-us-pizza-dashboard`, `review-watcher`, `grn-chaser`, `maintenance-tracker`,
+`us-pizza-exception`) are ~10-line forwarders in their old repos (`forwarder.js`, service binding `OPS`): they add
+their `/<app>` prefix and pass the request on, so old links and bookmarks keep working. Uptime's keeps
+`/api/heartbeat` unprefixed because outlet agents (Telegraf, Automate) still post heartbeats to the old uptime
+address. They have no crons, storage or queue, and cost about nothing. Once every outlet is reinstalled with links to
+`https://ops.mipelysium.pp.ua/api/heartbeat`, they can be deleted.
 
 Local run (first time: `npx wrangler d1 migrations apply us-pizza-monitoring --local`): `npm ci && npm run build && npx wrangler dev` (AI needs a Cloudflare login; drop the `ai` line to test offline).
 

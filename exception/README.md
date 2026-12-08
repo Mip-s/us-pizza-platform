@@ -27,9 +27,8 @@ with an outlet picker (saved in `exception_agent.outlet_aliases`).
 ## Deploy (once)
 1. Supabase → Project Settings → **Data API → Exposed schemas**: add `exception_agent`.
 2. Modal: `cd D:\USPIZZA\Exception` → `modal deploy modal_app.py` (adds the `expect` endpoint).
-3. GitHub: new repo for this folder, push; Cloudflare → Workers → Create → import the repo (like the GRN Chaser).
-   Worker name `us-pizza-exception`.
-4. Worker → Settings → Variables and Secrets (type Secret): `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` (same as the
+3. Deploy: merge to `main` (runs inside the root Worker `us-pizza-operations`, see the root README).
+4. `us-pizza-operations` → Settings → Variables and Secrets (type Secret): `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` (same as the
    other modules), `EXCEPTION_API_KEY` (same value as the Modal secret `exception-api-key`).
 5. Push the hub repo (service binding `EXCEPTION`, `/exception` route, card, HOD signal).
 

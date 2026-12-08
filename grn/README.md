@@ -50,7 +50,7 @@ region · outlets table (GRN × the repeat window + today) · messages sent · r
 1. Supabase → Integrations → Data API → Settings → **Exposed schemas**: add `grn_chaser`.
 2. Worker secrets (Settings → Variables and Secrets, type **Secret**): `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`
    (same values as the Review Watcher Worker).
-3. Deploy this Worker (Cloudflare Workers Builds from GitHub, project name **`grn-chaser`**), then the hub.
+3. Deploy: merge to `main` (runs inside the root Worker `us-pizza-operations`; secrets go on that Worker).
 4. Message wording per language: `grn_chaser.message_templates` (`{note}` in the chase message is filled by
    `worker/rules.js`). Have native speakers check Chinese + Burmese.
 5. JV outlets are in a separate Codemax company: upload its Purchases Analysis too, or those outlets aren't checked.
