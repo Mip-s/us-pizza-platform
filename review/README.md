@@ -83,9 +83,9 @@ CS writes *customer outreach* notes, everyone else *outlet/ops* notes, when ackn
 ## Setup
 1. Deploy the updated Modal app (`review_watcher_setfit/modal_app.py`, now serves both models):
    `modal deploy modal_app.py` — the URL stays the same.
-2. Create the Worker from this repo (GitHub + Cloudflare Builds, deploy command `npx wrangler deploy`;
-   the page is built automatically by the `build` step in `wrangler.jsonc`).
-3. Worker → Settings → Variables and Secrets (type **Secret**):
+2. Deploy: merge to `main` (runs inside the root Worker `us-pizza-operations`, which also consumes the
+   `review-watcher-jobs` queue; see the root README).
+3. `us-pizza-operations` → Settings → Variables and Secrets (type **Secret**):
    `SUPABASE_SERVICE_ROLE_KEY`, `SETFIT_API_URL` (Modal predict URL), `SETFIT_API_KEY`, `VAPID_PRIVATE_KEY`
    (same private key as the uptime Worker; leave it out to run without push), and
    `CLASSIFY_WEBHOOK_SECRET` (same value as Supabase Vault secret `review_watcher_webhook_secret`).

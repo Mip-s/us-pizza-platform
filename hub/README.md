@@ -16,7 +16,7 @@ see depends on your role.
 npm install        # once
 npm run dev        # local dev server with hot reload (http://localhost:5173)
 npm run preview    # build + run the real Worker locally (http://localhost:8787)
-npm run deploy     # build + deploy to Cloudflare
+# deploy: merge to main (the root Worker builds and deploys every app, see the root README)
 ```
 
 ## Layout

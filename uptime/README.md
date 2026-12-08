@@ -4,8 +4,8 @@ Shows whether each outlet's POS, KDS, SOK and order screens (plus LAN devices su
 and sends a push alert when something goes down while the outlet is open.
 
 - Live: https://ops.mipelysium.pp.ua/uptime (inside the Operations hub) or https://uptime.mipelysium.pp.ua
-- One Cloudflare Worker, `uptime-us-pizza-dashboard`, serves the page, the API and an every-minute cron.
-  Workers Builds deploys `main` automatically on every merge.
+- Runs inside the root Worker `us-pizza-operations` (page, API and the every-minute cron; see the root README).
+  Every merge to `main` deploys. The old `uptime-us-pizza-dashboard` Worker only forwards (outlets still post heartbeats there).
 
 ## How it works
 

@@ -59,8 +59,7 @@ user with the same email in the hub's User admin (it links them, or adds them to
 
 ## Setup
 1. Supabase → Integrations → Data API → Settings → **Exposed schemas**: `maintenance_tracker` (done).
-2. `npm install`, then `npx wrangler deploy` (or connect this repo to Cloudflare Workers Builds, like the others).
-3. Deploy the hub after this Worker exists (it has a service binding `MAINTENANCE` → `maintenance-tracker`).
+2. Deploy: merge to `main` (runs inside the root Worker `us-pizza-operations`, see the root README).
 
 Local dev: `npm run dev` (Vite) — signs in with the same Supabase project.
 
