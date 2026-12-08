@@ -35,10 +35,10 @@ if not errorlevel 1 (
 if not exist "%D%" mkdir "%D%"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -Force '%T%\telegraf-%VER%_windows_amd64.zip' -DestinationPath '%D%'" || goto :fail
 echo [3/5] Downloading config for BatuPahatMall ...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://us-pizza-operations.fazdagroll.workers.dev/f/2g9br4/BatuPahatMall/POS/telegraf.conf -UseBasicParsing -OutFile '%D%\telegraf.conf'" || goto :fail
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://ops.mipelysium.pp.ua/f/2g9br4/BatuPahatMall/POS/telegraf.conf -UseBasicParsing -OutFile '%D%\telegraf.conf'" || goto :fail
 REM >>> LAN script
 echo Downloading LAN check ...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://us-pizza-operations.fazdagroll.workers.dev/f/2g9br4/BatuPahatMall/POS/lan.ps1 -UseBasicParsing -OutFile '%D%\lan.ps1'" || goto :fail
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://ops.mipelysium.pp.ua/f/2g9br4/BatuPahatMall/POS/lan.ps1 -UseBasicParsing -OutFile '%D%\lan.ps1'" || goto :fail
 echo LAN check result ^(each device and the IP it was found on^):
 powershell -NoProfile -ExecutionPolicy Bypass -File "%D%\lan.ps1"
 REM <<< LAN script
