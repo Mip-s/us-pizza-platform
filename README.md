@@ -34,6 +34,9 @@ Everything runs in **one** Cloudflare Worker, `us-pizza-operations`, defined at 
 - `wrangler.jsonc` has every binding (D1, R2, AI, queue), cron and variable. Secrets are listed at its top.
 - `npm run build` (scripts/build-all.mjs) builds all six apps into `dist/`: hub at `/`, each app under `/<app>/`.
 
+Timed jobs: ONE every-minute cron (free plan allows 5 per account); `worker.js` SCHEDULE decides which app is due.
+The old forwarder Workers declare `"crons": []` so they hold no cron slots.
+
 Workers Builds for `us-pizza-operations`: root directory = repo root, build command `npm run build`,
 deploy command `npx wrangler deploy`.
 
