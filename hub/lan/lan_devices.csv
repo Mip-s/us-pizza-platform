@@ -167,3 +167,40 @@ outlet_code,device,kind,ip,note,mac
 037,KDS-1,kds,192.168.1.5,iMin KDS c8-fb-54-01-7a-1e (mip 30/11; IP not fixed yet),C8-FB-54-01-7A-1E
 037,KDS-2,kds,192.168.1.15,iMin KDS c8-fb-54-01-7a-32 (mip 30/11; IP not fixed yet),C8-FB-54-01-7A-32
 025,SOK-1,kiosk,192.168.0.114,Windows SOK DESKTOP-CLV29H1 (no Android flow; pinged from POS per mip 2/12),68-ED-A4-76-41-14
+023,NVR,nvr,192.168.0.240,VIGI NVR4016H (Omada 8/12),D4-D6-DF-91-6A-62
+023,CCTV Beverages,camera,192.168.0.12,,EC-B9-31-FB-32-C3
+023,CCTV Slapping and Topping,camera,192.168.0.47,,60-15-6F-7E-62-58
+023,CCTV Fridges,camera,192.168.0.120,,EC-B9-31-FB-32-DE
+023,CCTV Dining,camera,192.168.0.158,,EC-B9-31-FB-35-24
+023,CCTV Cashier POS,camera,192.168.0.171,,60-15-6F-7E-62-29
+023,CCTV Entrance Outside,camera,192.168.0.194,,D4-D6-DF-F3-04-44
+023,CCTV Packaging,camera,192.168.0.167,,60-15-6F-7E-61-8B
+037,NVR,nvr,192.168.1.240,VIGI NVR4016H (Omada 8/12),EC-B9-31-63-AD-FA
+037,CCTV Preparing and Packing Area,camera,192.168.1.50,,60-15-6F-7E-61-BA
+037,CCTV Fridge,camera,192.168.1.51,,60-15-6F-7E-62-EF
+037,CCTV Dining Area,camera,192.168.1.53,,60-15-6F-7E-62-23
+037,CCTV Customer View Counter,camera,192.168.1.52,,60-15-6F-7E-62-48
+037,CCTV Back Kitchen,camera,192.168.1.54,,60-15-6F-7E-63-3B
+037,CCTV Slapping and Topping,camera,192.168.1.55,,60-15-6F-7E-62-81
+037,CCTV Cashier,camera,192.168.1.56,,60-15-6F-7E-62-72
+037,CCTV Back Dining,camera,192.168.1.57,,60-15-6F-7E-61-EC
+022,NVR,nvr,192.168.0.240,VIGI NVR4016H (Omada 8/12),EC-B9-31-63-AE-04
+022,CCTV Back Door,camera,192.168.0.171,,D4-D6-DF-F3-05-44
+022,CCTV Fridge,camera,192.168.0.175,,A8-29-DC-67-00-D8
+022,CCTV Fryer,camera,192.168.0.189,,60-15-6F-7E-62-64
+022,CCTV Dining,camera,192.168.0.191,,A8-29-DC-67-01-D4
+022,CCTV Dining and Entrance,camera,192.168.0.230,,A8-29-DC-67-01-4E
+022,CCTV Oven Out and Packing,camera,192.168.0.3,,A8-29-DC-67-00-DC
+022,CCTV Slapping and Topping,camera,192.168.0.54,,A8-29-DC-67-02-35
+022,CCTV Storage,camera,192.168.0.137,,60-15-6F-7E-62-F7
+022,CCTV Cashier POS,camera,192.168.0.163,,60-15-6F-7E-62-50
+022,CCTV Entrance,camera,192.168.0.183,,A8-29-DC-67-01-19
+024,NVR,nvr,192.168.0.240,VIGI NVR4016H (Omada 8/12),D4-D6-DF-91-6A-3E
+024,CCTV Cashier POS,camera,192.168.0.32,,60-15-6F-7E-61-B1
+024,CCTV Fridge and Back Door,camera,192.168.0.58,,EC-B9-31-FB-31-25
+024,CCTV Back Kitchen,camera,192.168.0.97,,EC-B9-31-FB-31-1A
+024,CCTV Preparing and Packing Area,camera,192.168.0.111,,60-15-6F-7E-63-4D
+024,CCTV Slapping and Topping,camera,192.168.0.194,,60-15-6F-7E-61-C2
+024,CCTV Dining,camera,192.168.0.221,,D4-D6-DF-F3-05-2C
+024,CCTV Entrance,camera,192.168.0.232,,D4-D6-DF-F3-04-02
+024,CCTV Counter,camera,192.168.0.251,,60-15-6F-7E-62-08

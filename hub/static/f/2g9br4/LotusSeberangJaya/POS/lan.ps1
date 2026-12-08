@@ -9,6 +9,15 @@ $log = Join-Path $dir 'lan-learned.csv'
 $devs = @(
   @{ n='KDS-1'; k='kds'; ip='192.168.1.5'; mac='C8-FB-54-01-7A-1E' }
   @{ n='KDS-2'; k='kds'; ip='192.168.1.15'; mac='C8-FB-54-01-7A-32' }
+  @{ n='NVR'; k='nvr'; ip='192.168.1.240'; mac='EC-B9-31-63-AD-FA' }
+  @{ n='CCTV Preparing and Packing Area'; k='camera'; ip='192.168.1.50'; mac='60-15-6F-7E-61-BA' }
+  @{ n='CCTV Fridge'; k='camera'; ip='192.168.1.51'; mac='60-15-6F-7E-62-EF' }
+  @{ n='CCTV Dining Area'; k='camera'; ip='192.168.1.53'; mac='60-15-6F-7E-62-23' }
+  @{ n='CCTV Customer View Counter'; k='camera'; ip='192.168.1.52'; mac='60-15-6F-7E-62-48' }
+  @{ n='CCTV Back Kitchen'; k='camera'; ip='192.168.1.54'; mac='60-15-6F-7E-63-3B' }
+  @{ n='CCTV Slapping and Topping'; k='camera'; ip='192.168.1.55'; mac='60-15-6F-7E-62-81' }
+  @{ n='CCTV Cashier'; k='camera'; ip='192.168.1.56'; mac='60-15-6F-7E-62-72' }
+  @{ n='CCTV Back Dining'; k='camera'; ip='192.168.1.57'; mac='60-15-6F-7E-61-EC' }
 )
 $learned = @{}
 if (Test-Path $store) {
