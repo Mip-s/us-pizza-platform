@@ -70,8 +70,11 @@ export async function handleStatus(request, env) {
     db.prepare(`SELECT outlet_id, overall_status, alert_message, updated_at FROM outlet_state WHERE outlet_id IN (${ph})`).bind(...ids),
     db
       .prepare(
+        // one index seek per outlet (idx_alerts_outlet_id, migrations/0004) instead of scanning every alert:
+        // the old GROUP BY version read the whole table on each refresh and used up D1's 5M reads/day (7/12)
         `SELECT a.outlet_id, a.message, a.created_at FROM alerts a
-          JOIN (SELECT outlet_id, MAX(id) AS id FROM alerts WHERE outlet_id IN (${ph}) GROUP BY outlet_id) m ON m.id = a.id`
+          WHERE a.id IN (SELECT (SELECT MAX(x.id) FROM alerts x WHERE x.outlet_id = o.outlet_id)
+                           FROM outlets o WHERE o.outlet_id IN (${ph}))`
       )
       .bind(...ids),
     db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM alerts'),

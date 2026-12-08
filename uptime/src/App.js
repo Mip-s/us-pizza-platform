@@ -492,10 +492,11 @@ function Dashboard({ session, profile, onLogout }) {
     };
   }, []);
 
-  // Poll every 15 seconds (and immediately when the tab becomes visible again)
+  // Poll every 30 seconds while the tab is visible (and immediately when it becomes visible again). Hidden tabs
+  // don't poll: every poll reads ~1k D1 rows and D1's free plan allows 5M reads/day (hit on 7/12).
   useEffect(() => {
     fetchStatus();
-    const timer = setInterval(fetchStatus, 15000);
+    const timer = setInterval(() => document.visibilityState === 'visible' && fetchStatus(), 30000);
     const onVisible = () => document.visibilityState === 'visible' && fetchStatus();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
