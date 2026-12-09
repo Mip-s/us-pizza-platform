@@ -544,5 +544,28 @@ const my = {
   "← Back": "← နောက်သို့",
 };
 
+// 9/12: legends ("What do these mean?") and alert links
+Object.assign(ms, {
+  "Oven, fridge or freezer. It has a fix-by time, the technician gets reminders until it is fixed, and Central Kitchen is told.": "Ketuhar, peti sejuk atau peti beku. Ada masa siap baiki, juruteknik menerima peringatan sehingga dibaiki, dan Dapur Pusat dimaklumkan.",
+  "Past its fix-by time and not fixed yet.": "Melepasi masa siap baiki dan belum dibaiki.",
+  "No technician was free to take it yet.": "Belum ada juruteknik yang lapang untuk mengambilnya.",
+  "The technician says it is fixed. The outlet confirms it, or it closes by itself after 3 days.": "Juruteknik kata sudah dibaiki. Cawangan mengesahkannya, atau ia ditutup sendiri selepas 3 hari.",
+  "What do these mean?": "Apa maksudnya?"
+});
+Object.assign(zh, {
+  "Oven, fridge or freezer. It has a fix-by time, the technician gets reminders until it is fixed, and Central Kitchen is told.": "烤箱、冰箱或冰柜。有修复期限，技术员会一直收到提醒直到修好，并通知中央厨房。",
+  "Past its fix-by time and not fixed yet.": "已过修复期限，尚未修好。",
+  "No technician was free to take it yet.": "暂时没有空闲的技术员接单。",
+  "The technician says it is fixed. The outlet confirms it, or it closes by itself after 3 days.": "技术员表示已修好。由分店确认，否则 3 天后自动关闭。",
+  "What do these mean?": "这些是什么意思？"
+});
+Object.assign(my, {
+  "Oven, fridge or freezer. It has a fix-by time, the technician gets reminders until it is fixed, and Central Kitchen is told.": "မီးဖို၊ ရေခဲသေတ္တာ သို့မဟုတ် အေးခဲသေတ္တာ။ ပြင်ဆင်ရမည့်အချိန် ရှိပြီး ပြင်ပြီးသည်အထိ နည်းပညာရှင်ထံ သတိပေးချက်ပို့ကာ Central Kitchen ကို အသိပေးသည်။",
+  "Past its fix-by time and not fixed yet.": "ပြင်ဆင်ရမည့်အချိန် ကျော်လွန်ပြီး မပြင်ရသေးပါ။",
+  "No technician was free to take it yet.": "လက်ခံရန် အားလပ်သော နည်းပညာရှင် မရှိသေးပါ။",
+  "The technician says it is fixed. The outlet confirms it, or it closes by itself after 3 days.": "နည်းပညာရှင်က ပြင်ပြီးဟု ဆိုသည်။ ဆိုင်ခွဲက အတည်ပြုရမည်၊ သို့မဟုတ် 3 ရက်အကြာတွင် အလိုအလျောက် ပိတ်မည်။",
+  "What do these mean?": "ဒါတွေက ဘာကိုဆိုလိုတာလဲ?"
+});
+
 const STRINGS = { ms, zh, my };
 export default STRINGS;

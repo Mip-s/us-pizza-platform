@@ -237,5 +237,34 @@ const my = {
   "← Back": "← နောက်သို့",
 };
 
+// 9/12: legends ("What do these mean?") and alert links
+Object.assign(ms, {
+  "Possible food-safety problem. The outlet, customer service and HOD are alerted.": "Kemungkinan masalah keselamatan makanan. Cawangan, khidmat pelanggan dan HOD dimaklumkan.",
+  "1 or 2 stars with a comment. The outlet and customer service are alerted.": "1 atau 2 bintang dengan komen. Cawangan dan khidmat pelanggan dimaklumkan.",
+  "Negative comment about food quality or cleanliness. The outlet is alerted.": "Komen negatif tentang kualiti makanan atau kebersihan. Cawangan dimaklumkan.",
+  "You have seen it and are handling it.": "Anda sudah melihatnya dan sedang menguruskannya.",
+  "It is dealt with. Food-safety alerts can only be resolved by customer service or operations.": "Sudah diuruskan. Makluman keselamatan makanan hanya boleh diselesaikan oleh khidmat pelanggan atau operasi.",
+  "1 or 2 stars without a comment never raise an alert.": "1 atau 2 bintang tanpa komen tidak akan mencetuskan makluman.",
+  "What do these mean?": "Apa maksudnya?"
+});
+Object.assign(zh, {
+  "Possible food-safety problem. The outlet, customer service and HOD are alerted.": "可能的食品安全问题。会通知分店、客服和 HOD。",
+  "1 or 2 stars with a comment. The outlet and customer service are alerted.": "1 或 2 星并附有评论。会通知分店和客服。",
+  "Negative comment about food quality or cleanliness. The outlet is alerted.": "关于食物质量或清洁的负面评论。会通知分店。",
+  "You have seen it and are handling it.": "您已看到并正在处理。",
+  "It is dealt with. Food-safety alerts can only be resolved by customer service or operations.": "已处理完毕。食品安全警报只能由客服或运营团队解决。",
+  "1 or 2 stars without a comment never raise an alert.": "没有评论的 1 或 2 星评价不会触发警报。",
+  "What do these mean?": "这些是什么意思？"
+});
+Object.assign(my, {
+  "Possible food-safety problem. The outlet, customer service and HOD are alerted.": "အစားအသောက်ဘေးကင်းရေး ပြဿနာ ဖြစ်နိုင်သည်။ ဆိုင်ခွဲ၊ ဖောက်သည်ဝန်ဆောင်မှုနှင့် HOD ကို အသိပေးသည်။",
+  "1 or 2 stars with a comment. The outlet and customer service are alerted.": "မှတ်ချက်ပါသော ကြယ် 1 သို့မဟုတ် 2 ပွင့်။ ဆိုင်ခွဲနှင့် ဖောက်သည်ဝန်ဆောင်မှုကို အသိပေးသည်။",
+  "Negative comment about food quality or cleanliness. The outlet is alerted.": "အစားအသောက် အရည်အသွေး သို့မဟုတ် သန့်ရှင်းမှုအကြောင်း အဆိုးမြင်မှတ်ချက်။ ဆိုင်ခွဲကို အသိပေးသည်။",
+  "You have seen it and are handling it.": "သင်မြင်ပြီး ကိုင်တွယ်နေသည်။",
+  "It is dealt with. Food-safety alerts can only be resolved by customer service or operations.": "ကိုင်တွယ်ပြီးပါပြီ။ အစားအသောက်ဘေးကင်းရေး သတိပေးချက်များကို ဖောက်သည်ဝန်ဆောင်မှု သို့မဟုတ် operations သာ ဖြေရှင်းနိုင်သည်။",
+  "1 or 2 stars without a comment never raise an alert.": "မှတ်ချက်မပါသော ကြယ် 1 သို့မဟုတ် 2 ပွင့်သည် သတိပေးချက် မဖြစ်စေပါ။",
+  "What do these mean?": "ဒါတွေက ဘာကိုဆိုလိုတာလဲ?"
+});
+
 const STRINGS = { ms, zh, my };
 export default STRINGS;

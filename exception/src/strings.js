@@ -561,5 +561,40 @@ const my = {
   "Next →": "နောက်သို့ →",
   "← Back": "← နောက်သို့",
 };
+// 9/12: legends ("What do these mean?") and alert links
+Object.assign(ms, {
+  "Showing {n} outlets from the alert": "Menunjukkan {n} cawangan daripada makluman",
+  "Show all outlets": "Tunjuk semua cawangan",
+  "Red": "Merah",
+  "No sales in the report, sales below 30% of expected, or a discount or void jump with RM500 or more at stake.": "Tiada jualan dalam laporan, jualan bawah 30% daripada jangkaan, atau lonjakan diskaun atau void dengan RM500 atau lebih terjejas.",
+  "Amber": "Jingga",
+  "Sales below half of expected, or a discount or void jump under RM500.": "Jualan bawah separuh daripada jangkaan, atau lonjakan diskaun atau void bawah RM500.",
+  "Someone is checking it. Resolve it with a note once you know what happened.": "Seseorang sedang menyemaknya. Selesaikan dengan nota setelah anda tahu apa yang berlaku.",
+  "Expected sales come from an AI model that learns each outlet's usual pattern. Discounts and voids are compared with the outlet's usual level.": "Jualan jangkaan datang daripada model AI yang mempelajari corak biasa setiap cawangan. Diskaun dan void dibandingkan dengan paras biasa cawangan.",
+  "What do these mean?": "Apa maksudnya?"
+});
+Object.assign(zh, {
+  "Showing {n} outlets from the alert": "显示警报中的 {n} 家分店",
+  "Show all outlets": "显示所有分店",
+  "Red": "红色",
+  "No sales in the report, sales below 30% of expected, or a discount or void jump with RM500 or more at stake.": "报表中无销售、销售低于预期 30%，或折扣或作废激增且涉及 RM500 以上。",
+  "Amber": "橙色",
+  "Sales below half of expected, or a discount or void jump under RM500.": "销售低于预期的一半，或折扣或作废激增但低于 RM500。",
+  "Someone is checking it. Resolve it with a note once you know what happened.": "有人正在查看。了解情况后请附上备注并解决。",
+  "Expected sales come from an AI model that learns each outlet's usual pattern. Discounts and voids are compared with the outlet's usual level.": "预期销售来自学习每家分店日常规律的 AI 模型。折扣和作废会与分店的平常水平比较。",
+  "What do these mean?": "这些是什么意思？"
+});
+Object.assign(my, {
+  "Showing {n} outlets from the alert": "သတိပေးချက်မှ ဆိုင်ခွဲ {n} ခုကို ပြနေသည်",
+  "Show all outlets": "ဆိုင်ခွဲအားလုံး ပြရန်",
+  "Red": "အနီ",
+  "No sales in the report, sales below 30% of expected, or a discount or void jump with RM500 or more at stake.": "အစီရင်ခံစာတွင် ရောင်းအားမရှိခြင်း၊ မျှော်မှန်းချက်၏ 30% အောက် ရောင်းအား၊ သို့မဟုတ် RM500 နှင့်အထက် ထိခိုက်သော လျှော့စျေး သို့မဟုတ် void မြင့်တက်မှု။",
+  "Amber": "လိမ္မော်",
+  "Sales below half of expected, or a discount or void jump under RM500.": "မျှော်မှန်းချက်၏ တစ်ဝက်အောက် ရောင်းအား၊ သို့မဟုတ် RM500 အောက် လျှော့စျေး သို့မဟုတ် void မြင့်တက်မှု။",
+  "Someone is checking it. Resolve it with a note once you know what happened.": "တစ်စုံတစ်ယောက် စစ်ဆေးနေသည်။ ဘာဖြစ်ခဲ့သည်ကို သိပြီးနောက် မှတ်ချက်ဖြင့် ဖြေရှင်းပါ။",
+  "Expected sales come from an AI model that learns each outlet's usual pattern. Discounts and voids are compared with the outlet's usual level.": "မျှော်မှန်း ရောင်းအားသည် ဆိုင်ခွဲတစ်ခုစီ၏ ပုံမှန်ပုံစံကို လေ့လာသော AI မော်ဒယ်မှ ဖြစ်သည်။ လျှော့စျေးနှင့် void ကို ဆိုင်ခွဲ၏ ပုံမှန်အဆင့်နှင့် နှိုင်းယှဉ်သည်။",
+  "What do these mean?": "ဒါတွေက ဘာကိုဆိုလိုတာလဲ?"
+});
+
 const STRINGS = { ms, zh, my };
 export default STRINGS;

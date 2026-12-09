@@ -267,5 +267,37 @@ const my = {
   'Try again': 'ထပ်ကြိုးစားရန်',
 };
 
+// 9/12: legends ("What do these mean?") and alert links
+Object.assign(ms, {
+  "What do these mean?": "Apa maksudnya?",
+  "Every device at the outlet is reporting.": "Semua peranti di cawangan sedang melapor.",
+  "One or more devices are down, but the POS still works.": "Satu atau lebih peranti rosak, tetapi POS masih berfungsi.",
+  "The POS is down, or two or more device types are fully down. The outlet may not be able to take orders.": "POS rosak, atau dua atau lebih jenis peranti rosak sepenuhnya. Cawangan mungkin tidak boleh menerima pesanan.",
+  "Devices went quiet in the last 30 minutes before closing time. No alert is sent.": "Peranti senyap dalam 30 minit terakhir sebelum waktu tutup. Tiada makluman dihantar.",
+  "The device is on but the app is closed. Ask the outlet staff to open it.": "Peranti hidup tetapi aplikasi ditutup. Minta staf cawangan membukanya.",
+  "No report from this outlet yet.": "Belum ada laporan dari cawangan ini.",
+  "A device counts as down after about 12 minutes without a report. No new alerts are sent while the outlet is closed.": "Peranti dikira rosak selepas kira-kira 12 minit tanpa laporan. Tiada makluman baharu dihantar semasa cawangan tutup."
+});
+Object.assign(zh, {
+  "What do these mean?": "这些是什么意思？",
+  "Every device at the outlet is reporting.": "分店的所有设备都在正常回报。",
+  "One or more devices are down, but the POS still works.": "一台或多台设备故障，但 POS 仍可使用。",
+  "The POS is down, or two or more device types are fully down. The outlet may not be able to take orders.": "POS 故障，或两种以上设备完全故障。分店可能无法接单。",
+  "Devices went quiet in the last 30 minutes before closing time. No alert is sent.": "设备在打烊前 30 分钟内停止回报。不会发送警报。",
+  "The device is on but the app is closed. Ask the outlet staff to open it.": "设备已开机但应用已关闭。请让分店员工打开它。",
+  "No report from this outlet yet.": "尚未收到此分店的回报。",
+  "A device counts as down after about 12 minutes without a report. No new alerts are sent while the outlet is closed.": "设备约 12 分钟没有回报即视为故障。分店打烊期间不会发送新警报。"
+});
+Object.assign(my, {
+  "What do these mean?": "ဒါတွေက ဘာကိုဆိုလိုတာလဲ?",
+  "Every device at the outlet is reporting.": "ဆိုင်ခွဲရှိ စက်အားလုံး သတင်းပို့နေသည်။",
+  "One or more devices are down, but the POS still works.": "စက်တစ်ခု သို့မဟုတ် အများ ပျက်နေသော်လည်း POS ဆက်အလုပ်လုပ်နေသည်။",
+  "The POS is down, or two or more device types are fully down. The outlet may not be able to take orders.": "POS ပျက်နေသည်၊ သို့မဟုတ် စက်အမျိုးအစား နှစ်ခုနှင့်အထက် လုံးဝပျက်နေသည်။ ဆိုင်ခွဲသည် အော်ဒါ လက်ခံနိုင်မည် မဟုတ်ပါ။",
+  "Devices went quiet in the last 30 minutes before closing time. No alert is sent.": "ဆိုင်ပိတ်ချိန်မတိုင်မီ နောက်ဆုံး မိနစ် 30 အတွင်း စက်များ ငြိမ်သွားသည်။ သတိပေးချက် မပို့ပါ။",
+  "The device is on but the app is closed. Ask the outlet staff to open it.": "စက်ဖွင့်ထားသော်လည်း app ပိတ်ထားသည်။ ဆိုင်ခွဲဝန်ထမ်းကို ဖွင့်ခိုင်းပါ။",
+  "No report from this outlet yet.": "ဤဆိုင်ခွဲမှ သတင်းပို့ချက် မရသေးပါ။",
+  "A device counts as down after about 12 minutes without a report. No new alerts are sent while the outlet is closed.": "သတင်းပို့ချက်မရှိဘဲ မိနစ် 12 ခန့်ကြာလျှင် စက်ကို ပျက်သည်ဟု သတ်မှတ်သည်။ ဆိုင်ပိတ်ထားစဉ် သတိပေးချက်အသစ် မပို့ပါ။"
+});
+
 const STRINGS = { ms, zh, my };
 export default STRINGS;

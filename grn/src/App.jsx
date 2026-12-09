@@ -6,6 +6,8 @@ import { loadAll, saveRule, localDate, ROLES, outletContacts } from './data.js';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
+import HelpLegend from './Legend.jsx';
+import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
 
 const REFRESH_MS = 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -50,7 +52,9 @@ export default function App() {
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [flash, setFlash] = useState('');
-  const [f, setF] = useState(() => ({ region: '', q: new URLSearchParams(window.location.search).get('q') || '', offendersOnly: false })); // ?q= from the hub
+  // Region + "repeat offenders only" remembered on this device (9/12); a link's ?q= (hub, push) starts from the plain view
+  const [f, setF] = useSticky('grn', { region: '', offendersOnly: false }, { q: new URLSearchParams(window.location.search).get('q') || '', outlets: new URLSearchParams(window.location.search).get('outlets') || '' });
+  const CACHE_KEY = 'grn';
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   useLang(); // re-render when the language changes (hub picker)
@@ -61,12 +65,26 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Last data from this device first (9/12), then the live answer
+  const userId = session?.user?.id;
+  const [cachedAt, setCachedAt] = useState(0);
+  useEffect(() => {
+    if (!userId) return;
+    const c = readCache(CACHE_KEY, userId);
+    if (c) {
+      setData((cur) => cur || c.data);
+      setCachedAt((cur) => cur || c.at);
+    }
+  }, [userId, CACHE_KEY]);
+
   const load = useCallback(async () => {
     if (!session) return;
     try {
       const d = await loadAll(session.user.id);
       syncLangFromProfile(d.profile?.preferred_language);
       setData(d);
+      setCachedAt(0);
+      writeCache(CACHE_KEY, session.user.id, d);
       setError('');
     } catch (e) {
       setError(/JWT|jwt|expired/.test(e.message) ? 'signed_out' : e.message);
@@ -110,10 +128,13 @@ export default function App() {
   const isOps = role === 'operations_team';
   const outletBy = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o])), [data]);
   const regions = useMemo(() => [...new Set((data?.outlets || []).map((o) => o.region).filter(Boolean))].sort(), [data]);
+  useValidPicks(f, setF, { region: regions });
+  const linkOutlets = f.outlets ? new Set(f.outlets.split(',').map((c) => c.trim()).filter(Boolean)) : null;
   const inScope = (outletId) => {
     const o = outletBy[outletId];
     if (!o) return false;
     if (f.region && o.region !== f.region) return false;
+    if (linkOutlets && !linkOutlets.has(o.code)) return false; // ?outlets= from an alert about several outlets (9/12)
     const q = f.q.trim().toLowerCase();
     return !q || `${o.code} ${o.name}`.toLowerCase().includes(q);
   };
@@ -275,6 +296,7 @@ export default function App() {
       {data && (
         <p className="updated muted small">
           {t('Updated {time} · refreshes every minute', { time: hm(new Date(data.loadedAt).toISOString()) })}
+          {cachedAt ? ` · ${t('Refreshing…')}` : ''}
           {' · '}{t('Each PO needs a GRN once its delivery date has passed')}
         </p>
       )}
@@ -334,9 +356,23 @@ export default function App() {
                 </select>
               )}
               <input type="search" placeholder={t('Search outlet name or code')} value={f.q} onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))} aria-label={t('Search outlets')} />
+              {linkOutlets && (
+                <button type="button" className="link-chip" onClick={() => setF((p) => ({ ...p, outlets: '' }))} title={[...linkOutlets].join(', ')}>
+                  {t('Showing {n} outlets from the alert', { n: linkOutlets.size })} · {t('Show all outlets')} ✕
+                </button>
+              )}
               <label className="check small"><input type="checkbox" checked={f.offendersOnly} onChange={(e) => setF((p) => ({ ...p, offendersOnly: e.target.checked }))} /> {t('Repeat offenders only')}</label>
             </div>
           )}
+
+          <HelpLegend
+            items={[
+              { color: 'red', label: t('Missing'), text: t('No GRN keyed {n} days after the PO delivery date. The outlet manager gets reminders.', { n: lateDays }) },
+              { color: 'red', label: t('repeat offender'), text: rule ? t('{n}+ misses or {pct}% missed · {days} days', { n: rule.repeat_threshold, pct: rule.repeat_pct || 50, days: rule.repeat_window_days }) : t('Misses GRNs again and again.') },
+              { color: 'grey', label: t('Excused'), text: t('Operations marked a valid reason, so it does not count as missed.') },
+              { label: t('Reached'), text: t('The reminder arrived on at least one phone with alerts turned on.') },
+            ]}
+          />
 
           {!single && regionRows.length > 1 && (
             <section className="card">

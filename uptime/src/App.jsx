@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import './App.css';
 import { t, useLang, syncLangFromProfile } from './i18n';
 import { supabase, hubHome } from './lib/env';
+import { clearCache } from './sticky';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import RedirectToHub from './components/RedirectToHub';
@@ -97,6 +98,7 @@ export default function App() {
     } catch (err) {
       console.warn('alerts cleanup on sign-out failed:', err.message);
     }
+    clearCache(); // this device's saved page data (9/12)
     await supabase.auth.signOut({ scope: 'local' }); // this device only
   };
 

@@ -8,6 +8,8 @@ import LangSelect from './LangSelect.jsx';
 import DataTools from './DataTools.jsx';
 import Trends from './Trends.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
+import Legend from './Legend.jsx';
+import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
 
 const REFRESH_MS = 2 * 60 * 1000;
 const IN_HUB = window.location.pathname.startsWith('/exception');
@@ -34,7 +36,9 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [flash, setFlash] = useState('');
   const [trendOutlet, setTrendOutlet] = useState('');
-  const [f, setF] = useState(() => ({ region: '', q: new URLSearchParams(window.location.search).get('q') || '' }));
+  // Region remembered on this device, shared with the other apps (9/12); a link's ?q= (hub, push) starts from the plain view
+  const [f, setF] = useSticky('exception', { region: '' }, { q: new URLSearchParams(window.location.search).get('q') || '', outlets: new URLSearchParams(window.location.search).get('outlets') || '' });
+  const CACHE_KEY = 'exception';
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   useLang();
@@ -45,12 +49,26 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Last data from this device first (9/12), then the live answer
+  const userId = session?.user?.id;
+  const [cachedAt, setCachedAt] = useState(0);
+  useEffect(() => {
+    if (!userId) return;
+    const c = readCache(CACHE_KEY, userId);
+    if (c) {
+      setData((cur) => cur || c.data);
+      setCachedAt((cur) => cur || c.at);
+    }
+  }, [userId, CACHE_KEY]);
+
   const load = useCallback(async () => {
     if (!session) return;
     try {
       const d = await loadAll(35);
       syncLangFromProfile(d.profile?.preferred_language);
       setData(d);
+      setCachedAt(0);
+      writeCache(CACHE_KEY, session.user.id, d);
       setError('');
     } catch (e) {
       setError(e.status === 401 ? 'signed_out' : e.status === 403 ? 'no_access' : e.message);
@@ -77,6 +95,7 @@ export default function App() {
 
   const outletBy = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o])), [data]);
   const regions = useMemo(() => [...new Set((data?.outlets || []).map((o) => o.region).filter(Boolean))].sort(), [data]);
+  useValidPicks(f, setF, { region: regions });
   const salesBy = useMemo(() => {
     const m = {};
     for (const s of data?.sales || []) (m[s.outlet_id] ||= []).push(s);
@@ -87,10 +106,12 @@ export default function App() {
     for (const v of data?.voids || []) m[`${v.outlet_id}|${v.business_date}`] = Number(v.net) || 0;
     return m;
   }, [data]);
+  const linkOutlets = f.outlets ? new Set(f.outlets.split(',').map((c) => c.trim()).filter(Boolean)) : null;
   const inScope = (outletId) => {
     const o = outletBy[outletId];
     if (!o) return false;
     if (f.region && o.region !== f.region) return false;
+    if (linkOutlets && !linkOutlets.has(o.code)) return false; // ?outlets= from an alert about several outlets (9/12)
     const q = f.q.trim().toLowerCase();
     return !q || `${o.code} ${o.name}`.toLowerCase().includes(q);
   };
@@ -182,7 +203,7 @@ export default function App() {
           <button type="button" onClick={() => window.location.reload()}>{t('Update now')}</button>
         </div>
       )}
-      {data && <p className="updated muted small">{t('Updated {time}', { time: hm(data.generated_at) })}{lastUpload ? ` · ${t('Sales data up to {day} (uploaded {at})', { day: lastUpload.date_to ? dayName(lastUpload.date_to) : '–', at: dmhm(lastUpload.imported_at) })}` : ''}</p>}
+      {data && <p className="updated muted small">{t('Updated {time}', { time: hm(data.generated_at) })}{cachedAt ? ` · ${t('Refreshing…')}` : ''}{lastUpload ? ` · ${t('Sales data up to {day} (uploaded {at})', { day: lastUpload.date_to ? dayName(lastUpload.date_to) : '–', at: dmhm(lastUpload.imported_at) })}` : ''}</p>}
       {error && !['signed_out', 'no_access'].includes(error) && <div className="error">{t("Couldn't load: {error}", { error })}</div>}
       {flash && <div className="flash" role="status"><span>{flash}</span><button type="button" className="link-btn" onClick={() => setFlash('')}>{t('Dismiss')}</button></div>}
 
@@ -220,8 +241,22 @@ export default function App() {
                 </select>
               )}
               <input type="search" placeholder={t('Search outlet name or code')} value={f.q} onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))} aria-label={t('Search outlets')} />
+              {linkOutlets && (
+                <button type="button" className="link-chip" onClick={() => setF((p) => ({ ...p, outlets: '' }))} title={[...linkOutlets].join(', ')}>
+                  {t('Showing {n} outlets from the alert', { n: linkOutlets.size })} · {t('Show all outlets')} ✕
+                </button>
+              )}
             </div>
           )}
+
+          <Legend
+            items={[
+              { color: 'red', label: t('Red'), text: t('No sales in the report, sales below 30% of expected, or a discount or void jump with RM500 or more at stake.') },
+              { color: 'amber', label: t('Amber'), text: t('Sales below half of expected, or a discount or void jump under RM500.') },
+              { label: t('Looking into it'), text: t('Someone is checking it. Resolve it with a note once you know what happened.') },
+            ]}
+            note={t('Expected sales come from an AI model that learns each outlet\'s usual pattern. Discounts and voids are compared with the outlet\'s usual level.')}
+          />
 
           <PagedSection id="exc-open" anchor="needs-attention" title={t('Needs attention')} items={open}
             empty={<p className="muted">{t('Nothing flagged on the days uploaded.')}</p>}>

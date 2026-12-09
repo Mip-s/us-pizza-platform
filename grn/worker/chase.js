@@ -174,8 +174,10 @@ export async function runChaser(env, now = Date.now(), { send = pushSender(), ca
     let devices = 0;
     let error = null;
     try {
-      // tap -> the board searched to that outlet when the push is about one outlet, else the whole board
-      const url = codes.length === 1 ? `/grn?q=${encodeURIComponent(codes[0])}` : '/grn';
+      // tap -> the board searched to that outlet when the push is about one outlet, else the board narrowed to the
+      // outlets in the push (9/12; ?outlets=, up to 30 codes; more = the whole board)
+      const url = codes.length === 1 ? `/grn?q=${encodeURIComponent(codes[0])}`
+        : codes.length > 1 && codes.length <= 30 ? `/grn?outlets=${encodeURIComponent(codes.join(','))}` : '/grn';
       devices = await send(env, first.uid, { ...msg, url, tag: `grn-${first.level}-${localDate(now)}`, urgency: first.level === 'escalation' ? 'high' : 'normal' });
     } catch (err) {
       error = err.message;
@@ -313,7 +315,8 @@ export async function remindUploads(env, now = Date.now(), { send = pushSender()
     let devices = 0;
     let error = null;
     try {
-      devices = await send(env, p.user_id, { ...msg, tag: `grn-upload-${localDate(now)}`, urgency: 'normal' });
+      // tap -> the hub home page, where the uploads are done (9/12; it used to open the GRN board)
+      devices = await send(env, p.user_id, { ...msg, tag: `grn-upload-${localDate(now)}`, urgency: 'normal', url: '/' });
     } catch (err) {
       error = err.message;
     }

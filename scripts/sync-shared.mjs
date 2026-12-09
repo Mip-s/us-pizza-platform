@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // file in shared/ -> where it goes in each app (relative to the app folder)
-const SPA = { 'i18n.js': 'src/i18n.js', 'AccountMenu.jsx': 'src/AccountMenu.jsx', 'sw.js': 'static/sw.js', 'i18n-check.mjs': 'scripts/i18n-check.mjs' };
+const SPA = { 'i18n.js': 'src/i18n.js', 'AccountMenu.jsx': 'src/AccountMenu.jsx', 'sw.js': 'static/sw.js', 'i18n-check.mjs': 'scripts/i18n-check.mjs', 'sticky.js': 'src/sticky.js', 'Legend.jsx': 'src/Legend.jsx' };
 const APPS = {
-  hub: { 'i18n.js': 'src/i18n.js', 'sw.js': 'static/sw.js', 'i18n-check.mjs': 'scripts/i18n-check.mjs' },
+  hub: { 'i18n.js': 'src/i18n.js', 'sw.js': 'static/sw.js', 'i18n-check.mjs': 'scripts/i18n-check.mjs', 'sticky.js': 'src/sticky.js', 'Legend.jsx': 'src/Legend.jsx' },
   uptime: { ...SPA, 'sw.js': 'public/sw.js' },
   review: SPA,
   grn: SPA,

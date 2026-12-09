@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { clearCache } from './sticky.js';
 
 // Public values only (same as the uptime dashboard). Safe to ship in the browser:
 // Row Level Security protects the data. NEVER put the Supabase secret / service-role
@@ -13,6 +14,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 // subscription itself stays, so whoever signs in next on this device is linked to it by the hub without a tap.
 // Best effort: never holds up signing out for more than ~3 s. (Same helper in the hub and every module.)
 export async function signOutHere() {
+  clearCache(); // this device's saved page data (9/12)
   try {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
     const sub = reg?.pushManager ? await reg.pushManager.getSubscription() : null;

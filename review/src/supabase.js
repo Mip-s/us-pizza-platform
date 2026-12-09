@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { clearCache } from './sticky.js';
 
 // Public values only (same project + key as the hub, so the hub login is shared on the same site).
 export const supabase = createClient(
@@ -39,6 +40,7 @@ export const api = {
 // subscription itself stays, so whoever signs in next on this device is linked to it by the hub without a tap.
 // Best effort: never holds up signing out for more than ~3 s. (Same helper in the hub and every module.)
 export async function signOutHere() {
+  clearCache(); // this device's saved page data (9/12)
   try {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
     const sub = reg?.pushManager ? await reg.pushManager.getSubscription() : null;
