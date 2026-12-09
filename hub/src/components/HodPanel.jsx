@@ -67,7 +67,8 @@ const ORDER = ['red', 'amber', 'green', 'grey'];
 
 // Where each signal is handled: clicking it opens that dashboard already filtered to the outlet.
 const SIGNAL_LINK = {
-  devices: (o) => `/uptime?q=${encodeURIComponent(o.code)}`,
+  // by outlet_id: uptime shows Zeoniq display codes, so the hub's code (e.g. 035) names a different outlet there (9/12)
+  devices: (o) => `/uptime?outlet=${encodeURIComponent(o.outlet_id)}`,
   faults: (o) => `/maintenance?q=${encodeURIComponent(o.code)}`,
   stock: (o) => `/grn?q=${encodeURIComponent(o.code)}`,
   sales: (o) => `/exception?q=${encodeURIComponent(o.code)}`,
