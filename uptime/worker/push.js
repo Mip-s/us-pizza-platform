@@ -78,7 +78,7 @@ export async function sendAlertPush(env, { outlet, overall, message, title, text
       body: txt.body || message,
       tag: tag || `outlet-${outlet.outlet_id}`,
       // 12/10: opens the uptime page searched to this outlet (hub: /uptime; old URL: /uptime is stripped to /)
-      url: `/uptime?q=${encodeURIComponent(displayCode(outlet.code) || '')}`,
+      url: `/uptime?outlet=${encodeURIComponent(outlet.outlet_id || '')}`, // exact outlet (9/12), not a code search
     });
   };
 

@@ -29,13 +29,22 @@ export default function Dashboard({ session, profile, onLogout }) {
   // Sort + Region -> Outlet -> Device filters (6/11). Region, outlet and sort are remembered on this device (9/12);
   // the status and device filters ("show what's down") are not. A link's ?q= (hub, push alert) starts from the plain
   // view so a remembered filter can't hide the outlet it points at.
+  // ?outlet=<outlet_id> (hub, push alerts since 9/12) picks that exact outlet; ?q= (older links) searches.
+  const linkOverrides = () => {
+    const p = new URLSearchParams(window.location.search);
+    // Only link values here: status/device ("show what's down") aren't remembered and default below. Passing them
+    // here made every visit count as a link, so remembered region/outlet/sort never came back (fixed 9/12).
+    const o = { q: p.get('q') || '' };
+    if (p.get('outlet')) o.outlet = p.get('outlet');
+    return o;
+  };
   const [uf, setUf] = useSticky(
     'uptime',
     { sortKey: 'status', sortDir: 'asc', region: '', outlet: '' },
-    { status: 'ALL', device: '', q: new URLSearchParams(window.location.search).get('q') || '' }
+    linkOverrides()
   );
   const setter = (k) => (v) => setUf((p) => ({ ...p, [k]: typeof v === 'function' ? v(p[k]) : v }));
-  const { status: filterStatus, sortKey, sortDir, region: fRegion, outlet: fOutlet, device: fDevice, q: searchQuery } = uf;
+  const { status: filterStatus = 'ALL', sortKey, sortDir, region: fRegion, outlet: fOutlet, device: fDevice = '', q: searchQuery = '' } = uf;
   const setFilterStatus = setter('status');
   const setSortKey = setter('sortKey');
   const setSortDir = setter('sortDir');
