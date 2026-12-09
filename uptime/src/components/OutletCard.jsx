@@ -3,7 +3,7 @@
 import React from 'react';
 import { t, locale } from '../i18n';
 import { LAN_KIND_LABEL, LAN_KIND_ORDER, statusLabel, alertText } from '../lib/labels';
-import { getChannelSummaries, getEffectiveStatus } from '../lib/outletStatus';
+import { getChannelSummaries, getEffectiveStatus, isOutletClosed } from '../lib/outletStatus';
 
 const getStatusColor = (status) => {
   switch (status) {
@@ -68,10 +68,10 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
   const earlyStations = channelSummaries.flatMap((c) => c.stations.filter((s) => s.status === 'closed_early'));
   const closedEarly = allOperational && earlyStations.length > 0;
   const earlyAt = closedEarly ? Math.max(...earlyStations.map((s) => s.last_ok_at || s.last_seen_at || 0)) : 0;
-  // Outlet closed now (opening hours in Supabase): the whole card goes grey with when it opens. Anything still down
-  // keeps its red chip / dot and the "n down" badge, so real problems aren't hidden. Display only: alerts, status
-  // filters and counts are unchanged.
-  const isClosed = outlet.is_open === false;
+  // Outlet closed now (opening hours in Supabase): the card shows as closed (grey, "Closed · opens 10:30 AM", no
+  // "n down" badge or down banner), even if a device was left down; the device dots keep their real colours
+  // (mip 9/12). Display only: alerts are unchanged; closed outlets sort to the end of the list (Dashboard).
+  const isClosed = isOutletClosed(outlet);
   const closedText = outlet.opens_at ? t('Closed · opens {time}', { time: opensLabel(outlet.opens_at) }) : t('Closed');
   const cardClass = isClosed ? 'outlet-card outlet-closed' : closedEarly ? 'outlet-card outlet-early' : getStatusColor(effectiveStatus);
 
@@ -90,7 +90,7 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
           <span className="status-pulse" /> {isClosed ? closedText : closedEarly ? t('CLOSED EARLY') : statusLabel(effectiveStatus)}
         </div>
       </div>
-      {(outlet.active_downtime_count || 0) > 0 && (
+      {!isClosed && (outlet.active_downtime_count || 0) > 0 && (
         <div className="downtime-badge">
           {t('{n} down', { n: outlet.active_downtime_count })}
         </div>
@@ -223,7 +223,7 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
     </div>
 
     {/* Alert Message: green "all operational" banner takes priority once every channel is healthy */}
-    {isClosed && allOperational ? (
+    {isClosed ? (
       <div className="alert-message alert-closed">
         <p>💤 {closedText}</p>
       </div>
