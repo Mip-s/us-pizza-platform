@@ -225,7 +225,7 @@ html, body { overscroll-behavior-y: contain; }
   border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 44px #14203f2e; padding: 8px; display: grid; gap: 2px; }
 .menu-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); min-width: 0; }
 .menu-head .user-text { flex: 1 1 auto; }
-.menu-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; }
+.menu-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; padding: 8px 10px; border-radius: 10px; } /* 9/12: wrap instead of running off a narrow menu */
 .menu-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
 .menu-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .menu-dot.is-on { background: #2caf82; }
@@ -233,7 +233,7 @@ html, body { overscroll-behavior-y: contain; }
 .menu-action.is-primary { color: #fff; background: var(--accent); border-color: var(--accent); }
 .menu-action.is-primary:hover:not(:disabled) { background: #9c0d24; }
 .menu-action:disabled { opacity: .6; cursor: default; }
-.menu-row .lang-select { margin-left: 0; max-width: 150px; }
+.menu-row .lang-select { margin-left: 0; max-width: 150px; min-width: 0; }
 .menu-item { display: block; width: 100%; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); text-align: left; text-decoration: none;
   background: none; border: 0; border-radius: 10px; padding: 10px; cursor: pointer; }
 .menu-item:hover, .menu-item:focus-visible { background: #f1f4fa; outline: none; }
