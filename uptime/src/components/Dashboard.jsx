@@ -90,6 +90,9 @@ export default function Dashboard({ session, profile, onLogout }) {
     return { key, total: rows.length, down: new Set(rows.filter((r) => r.status === 'confirmed').map((r) => r.outlet_id)).size };
   }).filter((d) => d.total > 0);
   const deviceDown = (o, key) => channelRows.some((r) => r.outlet_id === o.outlet_id && r.channel === key && r.status === 'confirmed');
+  // What the card shows: a closed outlet counts as 'CLOSED', not as down/degraded/healthy, so the summary cards and
+  // status filters match the grey cards (mip 9/12).
+  const shownStatus = (o) => (isOutletClosed(o) ? 'CLOSED' : getEffectiveStatus(o));
   const sortVal = {
     status: (o) => STATUS_ORDER[getEffectiveStatus(o)] ?? 9,
     code: (o) => o.code,
@@ -101,7 +104,7 @@ export default function Dashboard({ session, profile, onLogout }) {
   const dir = sortDir === 'asc' ? 1 : -1;
   const filteredOutlets = outlets
     .filter((o) => {
-      if (filterStatus === 'CLOSED' ? !isOutletClosed(o) : filterStatus !== 'ALL' && getEffectiveStatus(o) !== filterStatus) return false;
+      if (filterStatus !== 'ALL' && shownStatus(o) !== filterStatus) return false;
       if (fRegion && o.region !== fRegion) return false;
       if (fOutlet && o.outlet_id !== fOutlet) return false;
       if (fDevice && !deviceDown(o, fDevice)) return false;
@@ -121,10 +124,10 @@ export default function Dashboard({ session, profile, onLogout }) {
 
   const closedNow = outlets.filter(isOutletClosed).length;
   const statusStats = {
-    CRITICAL_DOWN: outlets.filter((o) => getEffectiveStatus(o) === 'CRITICAL_DOWN').length,
-    DEGRADED: outlets.filter((o) => getEffectiveStatus(o) === 'DEGRADED').length,
-    HEALTHY: outlets.filter((o) => getEffectiveStatus(o) === 'HEALTHY').length,
-    UNMONITORED: outlets.filter((o) => getEffectiveStatus(o) === 'UNMONITORED').length,
+    CRITICAL_DOWN: outlets.filter((o) => shownStatus(o) === 'CRITICAL_DOWN').length,
+    DEGRADED: outlets.filter((o) => shownStatus(o) === 'DEGRADED').length,
+    HEALTHY: outlets.filter((o) => shownStatus(o) === 'HEALTHY').length,
+    UNMONITORED: outlets.filter((o) => getEffectiveStatus(o) === 'UNMONITORED').length, // "n of N monitored": closed or not
   };
 
   const pullVisible = pullDistance > 0 || refreshing;
