@@ -1,4 +1,4 @@
-import { render, screen, act, cleanup } from '@testing-library/react';
+import { render, screen, act, cleanup, waitFor } from '@testing-library/react';
 import App from './App';
 
 // Fake supabase-js: one signed-in user, a profiles lookup we control, and a handle on the auth mockListener.
@@ -32,7 +32,8 @@ test('signed in with no profile row -> redirected to the hub, not a dead end', a
   window.location = { ...loc, pathname: '/uptime', replace };
   render(<App />);
   expect(await screen.findByText('Go to Operations Hub')).toBeInTheDocument();
-  expect(replace).toHaveBeenCalledWith(expect.stringMatching(/^(\/|https:\/\/us-pizza-operations)/));
+  // The redirect runs in an effect, which can land just after the text appears (failed on CI 9/12): wait for it
+  await waitFor(() => expect(replace).toHaveBeenCalledWith(expect.stringMatching(/^(\/|https:\/\/us-pizza-operations)/)));
   window.location = loc;
 });
 
