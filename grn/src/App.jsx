@@ -6,7 +6,7 @@ import { loadAll, saveRule, localDate, ROLES, outletContacts } from './data.js';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
-import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
+import { useSticky, useStickyValue, useValidPicks, readCache, writeCache } from './sticky.js';
 
 const REFRESH_MS = 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -52,6 +52,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [flash, setFlash] = useState('');
   // Region + "repeat offenders only" remembered on this device (9/12); a link's ?q= (hub, push) starts from the plain view
+  const [regionsOpen, setRegionsOpen] = useStickyValue('grn', 'regionsOpen', true); // "Compliance by region" open/closed, per browser (9/12)
   const [f, setF] = useSticky('grn', { region: '', offendersOnly: false }, { q: new URLSearchParams(window.location.search).get('q') || '', outlets: new URLSearchParams(window.location.search).get('outlets') || '' });
   const CACHE_KEY = 'grn';
   const push = usePush(session);
@@ -366,13 +367,19 @@ export default function App() {
 
           {!single && regionRows.length > 1 && (
             <section className="card">
-              <div className="card-head">
-                <h2>{t('Compliance by region')}</h2>
+              <div className={`card-head ${regionsOpen ? '' : 'is-collapsed'}`}>
+                <h2 className="fold-head">
+                  <button type="button" className="fold-toggle" aria-expanded={regionsOpen} aria-controls="grn-regions" onClick={() => setRegionsOpen((o) => !o)}>
+                    <span className="fold-chevron" aria-hidden="true">{regionsOpen ? '▾' : '▸'}</span>
+                    {t('Compliance by region')}
+                  </button>
+                </h2>
                 <span className="muted small">
-                  {t('GRNs keyed on time · last 30 days · lowest first · tap a region to filter')}
+                  {regionsOpen ? t('GRNs keyed on time · last 30 days · lowest first · tap a region to filter') : t('Show')}
                 </span>
               </div>
-              <ul className="bars" aria-label={t('On-time rate by region, last 30 days')}>
+              {regionsOpen && (
+              <ul id="grn-regions" className="bars" aria-label={t('On-time rate by region, last 30 days')}>
                 {regionRows.map((r) => (
                   <li key={r.region}>
                     <button type="button" className={`bar-row ${f.region === r.region ? 'is-active' : ''}`}
@@ -386,6 +393,7 @@ export default function App() {
                   </li>
                 ))}
               </ul>
+              )}
             </section>
           )}
 
