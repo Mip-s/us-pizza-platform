@@ -37,3 +37,18 @@ test('still silent in the next session = not closed early', () => {
 test('outlet open round the clock never closes early', () => {
   assert.equal(isClosedEarly(allday, st('2026-12-01T23:45:00'), myt('2026-12-01T23:57:00')), false);
 });
+
+test('nextOpen gives when a closed outlet opens next (grey dashboard card)', async () => {
+  const { nextOpen } = await import('../core.js');
+  assert.equal(nextOpen(late, myt('2026-12-02T05:00:00')), myt('2026-12-02T10:30:00'));
+  assert.equal(nextOpen(mid, myt('2026-12-02T00:10:00')), myt('2026-12-02T10:30:00'));
+  assert.equal(nextOpen({}, myt('2026-12-02T05:00:00')), null); // no hours set
+  // Supabase returns operating_hours as an object, not a JSON string
+  const obj = { operating_hours: JSON.parse(late.operating_hours) };
+  assert.equal(isOutletOpen(obj, myt('2026-12-02T05:00:00')), false);
+  assert.equal(isOutletOpen(obj, myt('2026-12-02T11:00:00')), true);
+  // only opening_time / closing_time (e.g. '10:30:00' from Postgres time)
+  const t = { opening_time: '10:30:00', closing_time: '00:00:00' };
+  assert.equal(isOutletOpen(t, myt('2026-12-02T09:00:00')), false);
+  assert.equal(nextOpen(t, myt('2026-12-02T09:00:00')), myt('2026-12-02T10:30:00'));
+});

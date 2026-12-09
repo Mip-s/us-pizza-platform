@@ -36,18 +36,27 @@ const toMinutes = (hhmm) => {
 // Closing time (ms timestamp) of the opening session the outlet is in at `now`:
 //   null     = closed at `now`
 //   Infinity = no hours set (treated as always open)
-export function sessionClose(outlet, now = Date.now()) {
+// Per-day hours { mon: [['10:30', '02:00']], ... } or null (no hours set). D1 keeps operating_hours as a JSON
+// string; Supabase (read by /api/status) returns it as an object: accept both.
+function outletHours(outlet) {
   let hours = null;
   try {
-    hours = outlet.operating_hours ? JSON.parse(outlet.operating_hours) : null;
+    const raw = outlet.operating_hours;
+    hours = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
   } catch {
     hours = null;
   }
   if (!hours) {
-    if (!outlet.opening_time || !outlet.closing_time) return Infinity;
-    const range = [[outlet.opening_time.slice(0, 5), outlet.closing_time.slice(0, 5)]];
+    if (!outlet.opening_time || !outlet.closing_time) return null;
+    const range = [[String(outlet.opening_time).slice(0, 5), String(outlet.closing_time).slice(0, 5)]];
     hours = Object.fromEntries(DAYS.map((d) => [d, range]));
   }
+  return hours;
+}
+
+export function sessionClose(outlet, now = Date.now()) {
+  const hours = outletHours(outlet);
+  if (!hours) return Infinity;
 
   const off = CONFIG.TZ_OFFSET_MIN * MIN;
   const local = new Date(now + off);
@@ -76,6 +85,24 @@ export function sessionClose(outlet, now = Date.now()) {
 
 export function isOutletOpen(outlet, now = Date.now()) {
   return sessionClose(outlet, now) !== null;
+}
+
+// When a closed outlet opens next (ms timestamp), or null if it has no hours / never opens in the coming week.
+// Used by the dashboard's grey "Closed · opens 10:30 AM" card.
+export function nextOpen(outlet, now = Date.now()) {
+  const hours = outletHours(outlet);
+  if (!hours) return null;
+  const off = CONFIG.TZ_OFFSET_MIN * MIN;
+  const local = new Date(now + off);
+  const dayStart = Math.floor((now + off) / (1440 * MIN)) * 1440 * MIN - off;
+  let best = null;
+  for (let d = 0; d <= 7; d++) {
+    for (const [o] of hours[DAYS[(local.getUTCDay() + d) % 7]] || []) {
+      const at = dayStart + (d * 1440 + toMinutes(o)) * MIN;
+      if (at > now && (best === null || at < best)) best = at;
+    }
+  }
+  return best;
 }
 
 // 'Closed early': the station's last good report was within CLOSED_EARLY_MIN before the closing time of the

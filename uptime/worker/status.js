@@ -7,7 +7,7 @@
 //
 // Query: ?since=<alert id>  -> also return alerts newer than that id (for toasts)
 
-import { evaluateOverall, composeAlert, stationCause, CONFIG, isOutletOpen, isHiddenOutlet } from './core.js';
+import { evaluateOverall, composeAlert, stationCause, CONFIG, isOutletOpen, nextOpen, isHiddenOutlet } from './core.js';
 import { displayCode } from './displayCodes.js';
 
 // D1 can return rare transient errors (and the local simulator does on Windows): retry once.
@@ -82,7 +82,7 @@ export async function handleStatus(request, env) {
   if (!auth.startsWith('Bearer ')) return json({ error: 'not signed in' }, 401);
 
   // Which outlets can this user see? (Supabase RLS decides; an invalid token -> 401)
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/outlets?select=outlet_id,code,name,region&monitored=is.true&order=code`, {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/outlets?select=outlet_id,code,name,region,operating_hours,opening_time,closing_time&monitored=is.true&order=code`, {
     headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: auth },
   });
   if (res.status === 401 || res.status === 403) return json({ error: 'session expired' }, 401);
@@ -138,6 +138,10 @@ export async function handleStatus(request, env) {
       code: displayCode(o.code), // Zeoniq display code; o.code stays the internal key
       outlet_name: o.name,
       region: o.region,
+      // Opening hours from Supabase (no D1 read): false while the outlet is closed -> grey card with when it opens.
+      // Display only: alerting is unchanged (core.js monitor pass: no new alerts while closed, recoveries allowed).
+      is_open: isOutletOpen(o, now),
+      opens_at: isOutletOpen(o, now) ? null : nextOpen(o, now),
       overall_status: overall,
       // Worded from the CURRENT station states with the current code, so a deploy that changes the wording
       // (or a station that changed cause) shows at once, instead of the old text stored at the last alert.
