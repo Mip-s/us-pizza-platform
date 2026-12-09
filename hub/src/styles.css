@@ -465,6 +465,10 @@ section + section { margin-top: 48px; }
 .upload-card:hover { transform: none; border-color: var(--line); box-shadow: inherit; }
 .upload-card p { flex: none; margin: 6px 0 12px; }
 .upload-card .small { font-size: 13px; }
+.upload-head-row { margin: 0; }
+.reg-head { flex: 1; margin: 0; }
+.att-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 6px; }
+#upload-body { margin-top: 10px; }
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 22px 14px; border: 2px dashed #aebbe6; border-radius: 14px; background: #f7f9fc; color: var(--ink); cursor: pointer; transition: .15s ease; }
 .dropzone:hover, .dropzone.is-dragging { border-color: var(--blue); background: var(--blue-light); }
 .dropzone.is-busy { opacity: .6; cursor: progress; }
