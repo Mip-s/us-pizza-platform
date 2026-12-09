@@ -1,7 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiGet } from '../api.js';
 import { readCache, writeCache } from '../sticky.js';
-import Legend from '../Legend.jsx';
 import { useAuth } from '../auth.jsx';
 import { t } from '../i18n.js';
 
@@ -292,16 +291,6 @@ export default function HodPanel({ scoped = false }) {
           </button>
         ))}
       </div>
-
-      <Legend
-        items={[
-          { color: 'red', label: t(HEALTH.red.label), text: t('POS down or two or more device types down, an urgent fault (oven, fridge, freezer) open, a food-safety or low-rating review open, a GRN repeat offender, or no sales / sales under 30% of expected / RM500+ at stake.') },
-          { color: 'amber', label: t(HEALTH.amber.label), text: t('Some devices down, a normal fault waiting 3+ days, a complaint open or a spike of negative reviews, or a smaller sales, discount or void flag.') },
-          { color: 'green', label: t(HEALTH.green.label), text: t('No issues') },
-          { color: 'grey', label: t(HEALTH.grey.label), text: t('Not monitored yet') },
-        ]}
-        note={t('An outlet takes the colour of its worst signal. Tap a signal to open it in its dashboard.')}
-      />
 
       {/* Red outlets: what needs acting on now */}
       <div className="panel">

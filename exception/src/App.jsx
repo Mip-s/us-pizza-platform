@@ -8,7 +8,6 @@ import LangSelect from './LangSelect.jsx';
 import DataTools from './DataTools.jsx';
 import Trends from './Trends.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
-import Legend from './Legend.jsx';
 import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
 
 const REFRESH_MS = 2 * 60 * 1000;
@@ -248,15 +247,6 @@ export default function App() {
               )}
             </div>
           )}
-
-          <Legend
-            items={[
-              { color: 'red', label: t('Red'), text: t('No sales in the report, sales below 30% of expected, or a discount or void jump with RM500 or more at stake.') },
-              { color: 'amber', label: t('Amber'), text: t('Sales below half of expected, or a discount or void jump under RM500.') },
-              { label: t('Looking into it'), text: t('Someone is checking it. Resolve it with a note once you know what happened.') },
-            ]}
-            note={t('Expected sales come from an AI model that learns each outlet\'s usual pattern. Discounts and voids are compared with the outlet\'s usual level.')}
-          />
 
           <PagedSection id="exc-open" anchor="needs-attention" title={t('Needs attention')} items={open}
             empty={<p className="muted">{t('Nothing flagged on the days uploaded.')}</p>}>

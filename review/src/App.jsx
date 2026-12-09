@@ -4,7 +4,6 @@ import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hoo
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
 import { PagedSection } from './Paged.jsx';
-import Legend from './Legend.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
 import { useSticky, useStickyValue, useValidPicks, readCache, writeCache, hasLink } from './sticky.js';
 
@@ -502,17 +501,6 @@ export default function App() {
         <div className="tile"><span className="tile-label">{t('Negative')}</span><span className="tile-value">{negPct == null ? '–' : `${negPct}%`}</span><span className="muted small">{t('of reviews')}</span></div>
         <div className={`tile ${openAlerts.length ? 'tile-alert' : ''}`}><span className="tile-label">{t('Open alerts')}</span><span className="tile-value">{data ? openAlerts.length : '–'}</span><span className="muted small">{t('need follow-up')}</span></div>
       </div>
-
-      <Legend
-        items={[
-          { color: 'red', label: t('Food safety'), text: t('Possible food-safety problem. The outlet, customer service and HOD are alerted.') },
-          { color: 'amber', label: t('Low rating'), text: t('1 or 2 stars with a comment. The outlet and customer service are alerted.') },
-          { color: 'amber', label: t('Complaint'), text: t('Negative comment about food quality or cleanliness. The outlet is alerted.') },
-          { label: t('Acknowledge'), text: t('You have seen it and are handling it.') },
-          { label: t('Resolve'), text: t('It is dealt with. Food-safety alerts can only be resolved by customer service or operations.') },
-        ]}
-        note={t('1 or 2 stars without a comment never raise an alert.')}
-      />
 
       <PagedSection id="rw-needs-action" anchor="needs-action" title={t('Needs action')} items={alerts} loading={!data}
         actions={(

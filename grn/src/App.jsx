@@ -6,7 +6,6 @@ import { loadAll, saveRule, localDate, ROLES, outletContacts } from './data.js';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
-import HelpLegend from './Legend.jsx';
 import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
 
 const REFRESH_MS = 60 * 1000;
@@ -364,15 +363,6 @@ export default function App() {
               <label className="check small"><input type="checkbox" checked={f.offendersOnly} onChange={(e) => setF((p) => ({ ...p, offendersOnly: e.target.checked }))} /> {t('Repeat offenders only')}</label>
             </div>
           )}
-
-          <HelpLegend
-            items={[
-              { color: 'red', label: t('Missing'), text: t('No GRN keyed {n} days after the PO delivery date. The outlet manager gets reminders.', { n: lateDays }) },
-              { color: 'red', label: t('repeat offender'), text: rule ? t('{n}+ misses or {pct}% missed · {days} days', { n: rule.repeat_threshold, pct: rule.repeat_pct || 50, days: rule.repeat_window_days }) : t('Misses GRNs again and again.') },
-              { color: 'grey', label: t('Excused'), text: t('Operations marked a valid reason, so it does not count as missed.') },
-              { label: t('Reached'), text: t('The reminder arrived on at least one phone with alerts turned on.') },
-            ]}
-          />
 
           {!single && regionRows.length > 1 && (
             <section className="card">

@@ -14,7 +14,6 @@ import usePullToRefresh, { PULL_THRESHOLD } from '../hooks/usePullToRefresh';
 import LangSelect, { saveLanguage } from './LangSelect';
 import Toast from './Toast';
 import OutletCard from './OutletCard';
-import Legend from '../Legend';
 
 export default function Dashboard({ session, profile, onLogout }) {
   const { outlets, channelRows, toasts, dismissToast, loading, statusError, fetchStatus, savedAt } = useStatus(session?.user?.id);
@@ -247,18 +246,6 @@ export default function Dashboard({ session, profile, onLogout }) {
           ))}
           </div>
         </div>
-        <Legend
-          items={[
-            { color: 'green', label: statusLabel('HEALTHY'), text: t('Every device at the outlet is reporting.') },
-            { color: 'amber', label: statusLabel('DEGRADED'), text: t('One or more devices are down, but the POS still works.') },
-            { color: 'red', label: statusLabel('CRITICAL_DOWN'), text: t('The POS is down, or two or more device types are fully down. The outlet may not be able to take orders.') },
-            { color: 'blue', label: t('CLOSED EARLY'), text: t('Devices went quiet in the last 30 minutes before closing time. No alert is sent.') },
-            { color: 'amber', label: t('app closed · contact staff'), text: t('The device is on but the app is closed. Ask the outlet staff to open it.') },
-            { color: 'grey', label: statusLabel('UNMONITORED'), text: t('No report from this outlet yet.') },
-          ]}
-          note={t('A device counts as down after about 12 minutes without a report. No new alerts are sent while the outlet is closed.')}
-        />
-
         {/* Cascading filters (Region -> Outlet -> Device) + sort */}
         <div className="scope-row" role="group" aria-label={t('Filters and sorting')}>
           <label className="scope-field">
