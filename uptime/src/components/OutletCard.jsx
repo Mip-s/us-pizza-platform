@@ -31,6 +31,16 @@ const getStatusIcon = (status) => {
   }
 };
 
+// Opening time of a closed outlet, in Malaysia time (outlets are UTC+8): "10:30 AM", or "Mon 10:30 AM" when it
+// isn't today.
+const TZ = 'Asia/Kuala_Lumpur';
+const opensLabel = (at) => {
+  const d = new Date(at);
+  const day = (x) => x.toLocaleDateString('en-CA', { timeZone: TZ });
+  const time = d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit', timeZone: TZ });
+  return day(d) === day(new Date()) ? time : `${d.toLocaleDateString(locale(), { weekday: 'short', timeZone: TZ })} ${time}`;
+};
+
 export default function OutletCard({ outlet, channelsByOutlet, expandedChannels, toggleChannel, openDevices, toggleDevice }) {
   // "seen" = the last time the device itself answered (last_ok_at), not the last time the POS checked it.
   const seenLabel = (okAt) => {
@@ -58,20 +68,26 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
   const earlyStations = channelSummaries.flatMap((c) => c.stations.filter((s) => s.status === 'closed_early'));
   const closedEarly = allOperational && earlyStations.length > 0;
   const earlyAt = closedEarly ? Math.max(...earlyStations.map((s) => s.last_ok_at || s.last_seen_at || 0)) : 0;
+  // Outlet closed now (opening hours in Supabase): the whole card goes grey with when it opens. Anything still down
+  // keeps its red chip / dot and the "n down" badge, so real problems aren't hidden. Display only: alerts, status
+  // filters and counts are unchanged.
+  const isClosed = outlet.is_open === false;
+  const closedText = outlet.opens_at ? t('Closed · opens {time}', { time: opensLabel(outlet.opens_at) }) : t('Closed');
+  const cardClass = isClosed ? 'outlet-card outlet-closed' : closedEarly ? 'outlet-card outlet-early' : getStatusColor(effectiveStatus);
 
   return (
   <div
-    className={closedEarly ? 'outlet-card outlet-early' : getStatusColor(effectiveStatus)}
+    className={cardClass}
   >
     {/* Header */}
     <div className="outlet-header">
       <div>
         <div className="outlet-title">
-          <span className="outlet-icon">{closedEarly ? '🌙' : getStatusIcon(effectiveStatus)}</span>
+          <span className="outlet-icon">{isClosed ? '💤' : closedEarly ? '🌙' : getStatusIcon(effectiveStatus)}</span>
           <h3>{outlet.outlet_name || t('Unknown Outlet')}</h3>
         </div>
         <div className="outlet-status">
-          <span className="status-pulse" /> {closedEarly ? t('CLOSED EARLY') : statusLabel(effectiveStatus)}
+          <span className="status-pulse" /> {isClosed ? closedText : closedEarly ? t('CLOSED EARLY') : statusLabel(effectiveStatus)}
         </div>
       </div>
       {(outlet.active_downtime_count || 0) > 0 && (
@@ -207,7 +223,11 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
     </div>
 
     {/* Alert Message: green "all operational" banner takes priority once every channel is healthy */}
-    {closedEarly ? (
+    {isClosed && allOperational ? (
+      <div className="alert-message alert-closed">
+        <p>💤 {closedText}</p>
+      </div>
+    ) : closedEarly ? (
       <div className="alert-message alert-early">
         <p>
           🌙{' '}
