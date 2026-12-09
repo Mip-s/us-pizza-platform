@@ -143,6 +143,7 @@ html, body { overscroll-behavior-y: contain; }
 .alert-success { color: #1c7d5b; background: #eafbf3; border-color: #bfe9d5; font-weight: 600; }
 .alert-closed { color: #6b778a; background: #eef1f5; border-color: #e1e6ed; font-weight: 600; }
 .alert-early { color: #2f5bb7; background: #edf3ff; border-color: #c9d9fb; font-weight: 600; }
+.alert-closed + .alert-early { margin-top: 8px; }
 .alert-message p { margin: 0; }
 .last-update { display: flex; gap: 6px; color: #9aa6b7; font-size: 11px; margin-top: 18px; }
 .last-update span { font-weight: 700; }

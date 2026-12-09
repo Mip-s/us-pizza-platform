@@ -34,6 +34,20 @@ test('closed outlet with a device still down shows as closed (no down badge), do
   expect(screen.getAllByText('Closed').length).toBeGreaterThan(0);
 });
 
+test('closed outlet that closed early keeps the blue closed-early banner', () => {
+  const { container } = render(
+    <OutletCard
+      {...props({ is_open: false, opens_at: null }, [
+        { outlet_id: 'o1', channel: 'pos', station: 'POS-1', status: 'closed_early', last_ok_at: Date.now() - 3600000 },
+      ])}
+    />
+  );
+  expect(container.firstChild).toHaveClass('outlet-closed');
+  expect(container.querySelector('.alert-early')).not.toBeNull();
+  expect(screen.getByText(/Closed early: POS-1 switched off/)).toBeInTheDocument();
+  expect(container.querySelector('.channel-early')).not.toBeNull();
+});
+
 test('open outlet -> normal colours', () => {
   const { container } = render(<OutletCard {...props({ is_open: true })} />);
   expect(container.firstChild).toHaveClass('outlet-healthy');
