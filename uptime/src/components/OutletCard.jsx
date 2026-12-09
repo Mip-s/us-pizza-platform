@@ -67,13 +67,25 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
   // "HEALTHY" card with one small blue dot. Status filters and counts are unchanged (it still counts as healthy).
   const earlyStations = channelSummaries.flatMap((c) => c.stations.filter((s) => s.status === 'closed_early'));
   const closedEarly = allOperational && earlyStations.length > 0;
-  const earlyAt = closedEarly ? Math.max(...earlyStations.map((s) => s.last_ok_at || s.last_seen_at || 0)) : 0;
+  const earlyAt = earlyStations.length ? Math.max(...earlyStations.map((s) => s.last_ok_at || s.last_seen_at || 0)) : 0;
   // Outlet closed now (opening hours in Supabase): the card shows as closed (grey, "Closed · opens 10:30 AM", no
   // "n down" badge or down banner), even if a device was left down; the device dots keep their real colours
   // (mip 9/12). Display only: alerts are unchanged; closed outlets sort to the end of the list (Dashboard).
   const isClosed = isOutletClosed(outlet);
   const closedText = outlet.opens_at ? t('Closed · opens {time}', { time: opensLabel(outlet.opens_at) }) : t('Closed');
   const cardClass = isClosed ? 'outlet-card outlet-closed' : closedEarly ? 'outlet-card outlet-early' : getStatusColor(effectiveStatus);
+
+  const earlyBanner = (
+    <div className="alert-message alert-early">
+      <p>
+        🌙{' '}
+        {t('Closed early: {systems} switched off at {time}, shortly before closing time.', {
+          systems: earlyStations.map((s) => s.station).join(', '),
+          time: earlyAt ? new Date(earlyAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '—',
+        })}
+      </p>
+    </div>
+  );
 
   return (
   <div
@@ -224,19 +236,15 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
 
     {/* Alert Message: green "all operational" banner takes priority once every channel is healthy */}
     {isClosed ? (
-      <div className="alert-message alert-closed">
-        <p>💤 {closedText}</p>
-      </div>
+      <>
+        <div className="alert-message alert-closed">
+          <p>💤 {closedText}</p>
+        </div>
+        {/* closed early stays visible after closing time (mip 9/12) */}
+        {earlyStations.length > 0 && earlyBanner}
+      </>
     ) : closedEarly ? (
-      <div className="alert-message alert-early">
-        <p>
-          🌙{' '}
-          {t('Closed early: {systems} switched off at {time}, shortly before closing time.', {
-            systems: earlyStations.map((s) => s.station).join(', '),
-            time: earlyAt ? new Date(earlyAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '—',
-          })}
-        </p>
-      </div>
+      earlyBanner
     ) : allOperational ? (
       <div className="alert-message alert-success">
         <p>✅ {outlet.outlet_name ? t('All systems at {name} are operational', { name: outlet.outlet_name }) : t('All systems at this outlet are operational')}</p>
