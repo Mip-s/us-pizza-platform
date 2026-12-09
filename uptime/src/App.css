@@ -94,7 +94,7 @@ html, body { overscroll-behavior-y: contain; }
 .outlet-early:before { background: #5b8def; }
 .outlet-early .status-pulse { background: #5b8def; }
 .outlet-early .outlet-status { color: #3f6fd1; }
-/* Outlet closed now (opening hours): grey card; green dots go grey so only red (still down) and blue stand out */
+/* Outlet closed now (opening hours): grey card; device dots keep their real colours (mip 9/12) */
 .outlet-closed { background: #f3f5f8; border-color: #e3e8ef; box-shadow: none; }
 .outlet-closed:before { background: #b4bdca; }
 .outlet-closed .status-pulse { background: #94a1b5; }
@@ -102,7 +102,6 @@ html, body { overscroll-behavior-y: contain; }
 .outlet-closed .outlet-title h3 { color: #5f6b7d; }
 .outlet-closed .outlet-icon { background: #e6eaf0; }
 .outlet-closed .channel-chip { background: #eef1f5; }
-.outlet-closed .channel-ok .channel-dot, .outlet-closed .station-ok { background: #b4bdca; }
 .outlet-header { display: flex; justify-content: space-between; gap: 12px; }
 .outlet-title { display: flex; align-items: center; gap: 10px; }
 .outlet-title h3 { font-size: 17px; margin: 0; }

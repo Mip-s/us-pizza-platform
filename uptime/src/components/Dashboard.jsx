@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import AccountMenu, { BackLink } from '../AccountMenu';
 import { IN_HUB, hubHome } from '../lib/env';
 import { CHANNEL_META, CHANNEL_ORDER, ROLE_LABELS, statusLabel } from '../lib/labels';
-import { groupByOutlet, getEffectiveStatus } from '../lib/outletStatus';
+import { groupByOutlet, getEffectiveStatus, isOutletClosed } from '../lib/outletStatus';
 import useStatus from '../hooks/useStatus';
 import { useSticky, useValidPicks } from '../sticky';
 import usePush from '../hooks/usePush';
@@ -101,7 +101,7 @@ export default function Dashboard({ session, profile, onLogout }) {
   const dir = sortDir === 'asc' ? 1 : -1;
   const filteredOutlets = outlets
     .filter((o) => {
-      if (filterStatus !== 'ALL' && getEffectiveStatus(o) !== filterStatus) return false;
+      if (filterStatus === 'CLOSED' ? !isOutletClosed(o) : filterStatus !== 'ALL' && getEffectiveStatus(o) !== filterStatus) return false;
       if (fRegion && o.region !== fRegion) return false;
       if (fOutlet && o.outlet_id !== fOutlet) return false;
       if (fDevice && !deviceDown(o, fDevice)) return false;
@@ -109,6 +109,9 @@ export default function Dashboard({ session, profile, onLogout }) {
       return [o.outlet_name, o.code, o.region].some((v) => String(v || '').toLowerCase().includes(query));
     })
     .sort((a, b) => {
+      // closed outlets (grey cards) always go to the end, whatever the sort (mip 9/12)
+      const closed = isOutletClosed(a) - isOutletClosed(b);
+      if (closed) return closed;
       const x = sortVal(a);
       const y = sortVal(b);
       const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
@@ -116,6 +119,7 @@ export default function Dashboard({ session, profile, onLogout }) {
     });
   const anyScope = fRegion || fOutlet || fDevice;
 
+  const closedNow = outlets.filter(isOutletClosed).length;
   const statusStats = {
     CRITICAL_DOWN: outlets.filter((o) => getEffectiveStatus(o) === 'CRITICAL_DOWN').length,
     DEGRADED: outlets.filter((o) => getEffectiveStatus(o) === 'DEGRADED').length,
@@ -244,6 +248,14 @@ export default function Dashboard({ session, profile, onLogout }) {
               {status === 'ALL' ? t('All outlets') : statusLabel(status)}
             </button>
           ))}
+          {closedNow > 0 && (
+            <button
+              onClick={() => setFilterStatus((f) => (f === 'CLOSED' ? 'ALL' : 'CLOSED'))}
+              className={`filter-button filter-closed ${filterStatus === 'CLOSED' ? 'filter-active' : ''}`}
+            >
+              💤 {t('Closed now · {n}', { n: closedNow })}
+            </button>
+          )}
           </div>
         </div>
         {/* Cascading filters (Region -> Outlet -> Device) + sort */}

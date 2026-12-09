@@ -78,3 +78,7 @@ export const getEffectiveStatus = (outlet) => {
   if (base === 'HEALTHY' && (outlet.lan || []).some((d) => d.state === 'down')) return 'DEGRADED';
   return base;
 };
+
+// Outlet outside its opening hours right now (/api/status is_open, from Supabase hours). Shown as a grey "Closed" card
+// and sorted to the end of the list.
+export const isOutletClosed = (outlet) => outlet.is_open === false;

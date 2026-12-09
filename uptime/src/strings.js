@@ -1,6 +1,7 @@
 // POS Uptime Monitor translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are. Alert texts from worker/core.js are matched in alertText() (App.js).
 const ms = {
+  'Closed now · {n}': 'Ditutup sekarang · {n}',
   'Closed · opens {time}': 'Ditutup · buka {time}', 'Closed': 'Ditutup',
   "Card readers": "Pembaca kad",
   "Speakers": "Pembesar suara",
@@ -91,6 +92,7 @@ const ms = {
 };
 
 const zh = {
+  'Closed now · {n}': '现已打烊 · {n}',
   'Closed · opens {time}': '已打烊 · {time} 开门', 'Closed': '已打烊',
   "Card readers": "刷卡机",
   "Speakers": "扬声器",
@@ -181,6 +183,7 @@ const zh = {
 };
 
 const my = {
+  'Closed now · {n}': 'ယခု ပိတ်ထား · {n}',
   'Closed · opens {time}': 'ပိတ်ထား · {time} ဖွင့်မည်', 'Closed': 'ပိတ်ထား',
   "Card readers": "ကတ်ဖတ်စက်များ",
   "Speakers": "စပီကာများ",

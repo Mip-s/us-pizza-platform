@@ -19,18 +19,19 @@ test('closed outlet -> grey card with when it opens', () => {
   expect(screen.queryByText(/operational/)).toBeNull();
 });
 
-test('closed outlet with a device still down keeps the red chip and down badge', () => {
+test('closed outlet with a device still down shows as closed (no down badge), dot stays red', () => {
   const { container } = render(
     <OutletCard
-      {...props({ is_open: false, opens_at: null, overall_status: 'CRITICAL_DOWN', active_downtime_count: 1 }, [
+      {...props({ is_open: false, opens_at: null, overall_status: 'CRITICAL_DOWN', active_downtime_count: 1, alert_message: 'POS DOWN' }, [
         { outlet_id: 'o1', channel: 'pos', station: 'POS-1', status: 'confirmed', cause: 'down' },
       ])}
     />
   );
   expect(container.firstChild).toHaveClass('outlet-closed');
-  expect(container.querySelector('.channel-down')).not.toBeNull();
-  expect(screen.getByText('1 down')).toBeInTheDocument();
-  expect(screen.getByText('Closed')).toBeInTheDocument();
+  expect(container.querySelector('.channel-down')).not.toBeNull(); // device dot keeps its real colour
+  expect(screen.queryByText('1 down')).toBeNull();
+  expect(screen.queryByText('POS DOWN')).toBeNull();
+  expect(screen.getAllByText('Closed').length).toBeGreaterThan(0);
 });
 
 test('open outlet -> normal colours', () => {
