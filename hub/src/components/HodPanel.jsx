@@ -55,6 +55,7 @@ const REFRESH_MS = 60 * 1000;
 const ATT_SIZES = [10, 25, 50, 100, 0]; // "Needs attention": outlets per page, picked by the viewer (0 = all)
 const ATT_SIZE_KEY = 'hod.needsAttention.perPage';
 const ATT_KEY = 'hod.needsAttentionOpen'; // remembered per browser
+const REG_KEY = 'hod.regionsOpen'; // "Outlets by region" open/closed, remembered per browser (9/12)
 
 export const HEALTH = {
   red: { label: 'Needs attention', short: 'Critical', icon: '✕' },
@@ -145,6 +146,9 @@ export default function HodPanel({ scoped = false }) {
     try { return localStorage.getItem(ATT_KEY) !== '0'; } catch { return true; }
   });
   const [attPage, setAttPage] = useState(0);
+  const [regOpen, setRegOpen] = useState(() => {
+    try { return localStorage.getItem(REG_KEY) !== '0'; } catch { return true; }
+  });
   const [attSize, setAttSize] = useState(() => {
     try {
       const v = localStorage.getItem(ATT_SIZE_KEY);
@@ -213,6 +217,13 @@ export default function HodPanel({ scoped = false }) {
   const attPages = Math.max(1, Math.ceil(needsYou.length / ATT_PAGE));
   const attPg = Math.min(attPage, attPages - 1); // list can shrink on refresh
   const attShown = needsYou.slice(attPg * ATT_PAGE, (attPg + 1) * ATT_PAGE);
+  const toggleReg = () => {
+    const v = !regOpen;
+    setRegOpen(v);
+    try { localStorage.setItem(REG_KEY, v ? '1' : '0'); } catch { /* private mode: just don't remember */ }
+  };
+  // picking a health filter above opens the region list for this visit, so the filtered outlets are visible
+  useEffect(() => { if (filter) setRegOpen(true); }, [filter]);
   const toggleAtt = () => {
     const v = !attOpen;
     setAttOpen(v);
@@ -368,13 +379,21 @@ export default function HodPanel({ scoped = false }) {
       {/* Outlets by region (search + roll-up) */}
       <div className="panel">
         <div className="panel-head">
-          <h3>{t('Outlets by region')}</h3>
-          {filter && (
+          <h3 className="att-head reg-head">
+            <button type="button" className="att-toggle" aria-expanded={regOpen} aria-controls="hod-regions" onClick={toggleReg}>
+              <span className="att-chevron" aria-hidden="true">{regOpen ? '▾' : '▸'}</span>
+              {t('Outlets by region')}
+              <span className="att-hint">{regOpen ? t('Hide') : t('Show')}</span>
+            </button>
+          </h3>
+          {regOpen && filter && (
             <button type="button" className="link-button" onClick={() => setFilter(null)}>
               {t('Showing {label} only · clear', { label: t(HEALTH[filter].label) })}
             </button>
           )}
         </div>
+        {regOpen && (
+        <div id="hod-regions">
         <div className="search">
           <span className="search-icon" aria-hidden="true">⌕</span>
           <input
@@ -475,6 +494,8 @@ export default function HodPanel({ scoped = false }) {
             );
           })}
         </div>
+        </div>
+        )}
       </div>
     </section>
   );

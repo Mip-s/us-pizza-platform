@@ -3,6 +3,7 @@ import { detectFile } from '../uploads/detect.js';
 import { missingRanges, totalMissing, formatRanges } from '../uploads/gaps.js';
 import { importReport, lastUploadDate, lastSalesDate, runNow, runSummaries, importSales, detectAll, notify, localDate } from '../uploads/api.js';
 import ClearData from './ClearData.jsx';
+import { useStickyValue } from '../sticky.js';
 import { t } from '../i18n.js';
 
 // Daily uploads in one place (6/11, operations only): drop the Codemax / FeedMe exports, each is recognised by its
@@ -17,6 +18,9 @@ const GOES_TO = { purchases: 'GRN Chaser', sales: 'Exception Agent', voids: 'Exc
 const span = (r) => (r.from ? (r.from === r.to ? r.from : `${r.from} – ${r.to}`) : '');
 
 export default function UploadDropzone() {
+  // Collapsed to its title by default (9/12); open/closed is remembered per browser. The body is only hidden, not
+  // unmounted, so closing it mid-upload keeps the files and progress.
+  const [open, setOpen] = useStickyValue('hub', 'uploadsOpen', false);
   const [files, setFiles] = useState([]); // { name, type, key, result, error, done }
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(0);
@@ -177,12 +181,15 @@ export default function UploadDropzone() {
 
   return (
     <section className="card upload-card" aria-labelledby="upload-title">
-      <div className="section-head">
-        <div>
-          <div className="eyebrow">{t('Operations only')}</div>
-          <h2 id="upload-title">{t('Daily uploads')}</h2>
-        </div>
-      </div>
+      <div className="eyebrow">{t('Operations only')}</div>
+      <h2 id="upload-title" className="att-head upload-head-row">
+        <button type="button" className="att-toggle" aria-expanded={open} aria-controls="upload-body" onClick={() => setOpen((o) => !o)}>
+          <span className="att-chevron" aria-hidden="true">{open ? '▾' : '▸'}</span>
+          {t('Daily uploads')}
+          <span className="att-hint">{open ? t('Hide') : t('Show')}</span>
+        </button>
+      </h2>
+      <div id="upload-body" hidden={!open}>
       <p className="muted small">{t('Drop the daily exports here in one go: Purchases Analysis General (GRN Chaser), and Sales Summary Listing for Active and for Voided + Cancelled (Exception Agent). Each file is recognised by itself; re-uploading the same days is safe.')}</p>
 
       <label
@@ -272,6 +279,7 @@ export default function UploadDropzone() {
       )}
 
       <ClearData />
+      </div>
     </section>
   );
 }
