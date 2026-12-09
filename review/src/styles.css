@@ -222,3 +222,6 @@ html, body { overscroll-behavior-y: contain; }
 .back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; color: var(--blue); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px #203a640d; }
 .back-btn:hover { border-color: #aebbe6; }
 .back-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+/* "Clear filters" (9/12): small, only shown while a filter is on */
+.filters .clear-filters { font: inherit; font-size: 13px; color: var(--muted, #667); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; align-self: center; }
+.filters .clear-filters:hover { color: var(--ink); border-color: var(--ink); }

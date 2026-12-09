@@ -6,7 +6,7 @@ import { loadAll, saveRule, localDate, ROLES, outletContacts } from './data.js';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
 import { t, useLang, locale, syncLangFromProfile, LANGUAGE_NAMES } from './i18n.js';
-import { useSticky, useStickyValue, useValidPicks, readCache, writeCache } from './sticky.js';
+import { useSticky, useStickyValue, useValidPicks, readCache, writeCache, anyFilter, clearLinkParams } from './sticky.js';
 
 const REFRESH_MS = 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -362,6 +362,11 @@ export default function App() {
                 </button>
               )}
               <label className="check small"><input type="checkbox" checked={f.offendersOnly} onChange={(e) => setF((p) => ({ ...p, offendersOnly: e.target.checked }))} /> {t('Repeat offenders only')}</label>
+              {anyFilter({ region: f.region, q: f.q, outlets: f.outlets, offendersOnly: f.offendersOnly }) && (
+                <button type="button" className="clear-filters" onClick={() => { setF((p) => ({ ...p, region: '', q: '', outlets: '', offendersOnly: false })); clearLinkParams(); }}>
+                  ✕ {t('Clear filters')}
+                </button>
+              )}
             </div>
           )}
 

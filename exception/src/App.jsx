@@ -8,7 +8,7 @@ import LangSelect from './LangSelect.jsx';
 import DataTools from './DataTools.jsx';
 import Trends from './Trends.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
-import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
+import { useSticky, useValidPicks, readCache, writeCache, anyFilter, clearLinkParams } from './sticky.js';
 
 const REFRESH_MS = 2 * 60 * 1000;
 const IN_HUB = window.location.pathname.startsWith('/exception');
@@ -243,6 +243,11 @@ export default function App() {
               {linkOutlets && (
                 <button type="button" className="link-chip" onClick={() => setF((p) => ({ ...p, outlets: '' }))} title={[...linkOutlets].join(', ')}>
                   {t('Showing {n} outlets from the alert', { n: linkOutlets.size })} · {t('Show all outlets')} ✕
+                </button>
+              )}
+              {anyFilter({ region: f.region, q: f.q, outlets: f.outlets }) && (
+                <button type="button" className="clear-filters" onClick={() => { setF((p) => ({ ...p, region: '', q: '', outlets: '' })); clearLinkParams(); }}>
+                  ✕ {t('Clear filters')}
                 </button>
               )}
             </div>

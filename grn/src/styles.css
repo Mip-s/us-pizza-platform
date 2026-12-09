@@ -327,3 +327,6 @@ html, body { overscroll-behavior-y: contain; }
 /* 9/12: "Showing n outlets from the alert · Show all" (opened from a push about several outlets) */
 .link-chip { border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; padding: 4px 12px; font: inherit; font-size: 0.85em; cursor: pointer; opacity: 0.85; }
 .link-chip:hover { opacity: 1; }
+/* "Clear filters" (9/12): small, only shown while a filter is on */
+.filters .clear-filters { font: inherit; font-size: 13px; color: var(--muted, #667); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; align-self: center; }
+.filters .clear-filters:hover { color: var(--ink); border-color: var(--ink); }

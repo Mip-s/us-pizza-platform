@@ -1,6 +1,8 @@
 // Hub translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are.
 const ms = {
+  'Clear filters': 'Kosongkan penapis',
+  'Showing {label} only': 'Menunjukkan {label} sahaja',
   // Daily uploads drop zone (6/11)
   "This export mixes bill statuses, so sales and voids can't be told apart. Export it again with Status ticked: Active only (sales), or Voided + Cancelled only (voids).": "Eksport ini mencampurkan status bil, jadi jualan dan pembatalan tidak dapat dibezakan. Eksport semula dengan Status ditanda: Active sahaja (jualan), atau Voided + Cancelled sahaja (pembatalan).",
   "Couldn't read this file: {error}": "Gagal membaca fail ini: {error}",
@@ -380,6 +382,8 @@ const ms = {
 };
 
 const zh = {
+  'Clear filters': '清除筛选',
+  'Showing {label} only': '仅显示「{label}」',
   // Daily uploads drop zone (6/11)
   "This export mixes bill statuses, so sales and voids can't be told apart. Export it again with Status ticked: Active only (sales), or Voided + Cancelled only (voids).": "此导出混合了多种单据状态，无法区分销售和作废。请重新导出，Status 只勾选：Active（销售），或只勾选 Voided + Cancelled（作废）。",
   "Couldn't read this file: {error}": "无法读取此文件：{error}",
@@ -754,6 +758,8 @@ const zh = {
 };
 
 const my = {
+  'Clear filters': 'စစ်ထုတ်မှုများ ရှင်းရန်',
+  'Showing {label} only': '{label} ကိုသာ ပြသနေသည်',
   // Daily uploads drop zone (6/11)
   "This export mixes bill statuses, so sales and voids can't be told apart. Export it again with Status ticked: Active only (sales), or Voided + Cancelled only (voids).": "ဤဖိုင်တွင် ဘောက်ချာ အခြေအနေများ ရောနေသဖြင့် ရောင်းအားနှင့် ပယ်ဖျက်မှုကို ခွဲ၍ မရပါ။ Status ကို Active သာ (ရောင်းအား) သို့မဟုတ် Voided + Cancelled သာ (ပယ်ဖျက်မှု) ရွေးပြီး ပြန်ထုတ်ပါ။",
   "Couldn't read this file: {error}": "ဤဖိုင်ကို ဖတ်၍မရပါ- {error}",

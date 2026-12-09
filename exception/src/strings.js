@@ -1,6 +1,7 @@
 // Exception Agent screen translations. Key = the English text in the code (t('...')); missing entries fall back to
 // English. Placeholders like {n} must stay as they are. (Push wording: worker/messages.js.)
 const ms = {
+  'Clear filters': 'Kosongkan penapis',
   // 6/11: missing-days warning for sales uploads
   "Upload anyway": "Muat naik juga",
   "⚠ Missing days since the last sales upload": "⚠ Hari tiada sejak muat naik jualan terakhir",
@@ -188,6 +189,7 @@ const ms = {
   "← Back": "← Kembali",
 };
 const zh = {
+  'Clear filters': '清除筛选',
   // 6/11: missing-days warning for sales uploads
   "Upload anyway": "仍然上传",
   "⚠ Missing days since the last sales upload": "⚠ 自上次销售上传以来缺少的日期",
@@ -375,6 +377,7 @@ const zh = {
   "← Back": "← 返回",
 };
 const my = {
+  'Clear filters': 'စစ်ထုတ်မှုများ ရှင်းရန်',
   // 6/11: missing-days warning for sales uploads
   "Upload anyway": "ဆက်တင်မည်",
   "⚠ Missing days since the last sales upload": "⚠ နောက်ဆုံး ရောင်းအားတင်ပြီးကတည်းက ပျက်ကွက်သော ရက်များ",

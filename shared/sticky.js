@@ -134,3 +134,21 @@ export function useValidPicks(value, setValue, lists) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, value.region, value.outlet]);
 }
+
+// "Clear filters" button (9/12): shown only while a filter is on. `filters` = the filter values to check.
+export function anyFilter(filters) {
+  return Object.values(filters).some((v) => v !== undefined && v !== null && v !== '' && v !== false && v !== 'ALL');
+}
+// After clearing, drop the link's ?q= / ?outlet= / ?outlets= / ?alert= so a reload doesn't bring them back.
+export function clearLinkParams() {
+  try {
+    const u = new URL(window.location.href);
+    let changed = false;
+    for (const k of ['q', 'outlet', 'outlets', 'alert']) {
+      if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true; }
+    }
+    if (changed) window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
+  } catch {
+    /* ignore */
+  }
+}
