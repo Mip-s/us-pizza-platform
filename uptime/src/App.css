@@ -234,7 +234,7 @@ html, body { overscroll-behavior-y: contain; }
   .account-menu { width: calc(100vw - 32px); max-width: none; }
 }
 /* Uptime: same header size and spacing as the other modules (was a bigger "US Pizza Operations" hero) */
-.dashboard-header { display: grid; gap: 10px; margin-bottom: 28px; }
+.dashboard-header { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 10px; margin-bottom: 28px; } /* 9/12: one full-width column, so the refresh / bell / profile buttons sit at the right edge (the older space-between rule shrank the column to the title width) */
 .dashboard-header .eyebrow { margin-bottom: 6px; }
 .dashboard-header h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -.04em; line-height: 1.1; margin: 0 0 6px; }
 .dashboard-header p { font-size: 14px; }

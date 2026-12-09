@@ -5,7 +5,6 @@ import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hoo
 import { loadAll, saveTechnician, startLive, ROLES, REPORTER_ROLES } from './data.js';
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
-import Legend from './Legend.jsx';
 import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
 import ReportFault from './ReportFault.jsx';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
@@ -382,15 +381,6 @@ export default function App() {
             </select>
             <input type="search" placeholder={t('Search faults, equipment, #number')} value={f.q} onChange={set('q')} aria-label={t('Search faults')} />
           </div>
-
-          <Legend
-            items={[
-              { color: 'red', label: t('Urgent'), text: t('Oven, fridge or freezer. It has a fix-by time, the technician gets reminders until it is fixed, and Central Kitchen is told.') },
-              { color: 'amber', label: t('Overdue'), text: t('Past its fix-by time and not fixed yet.') },
-              { label: t('Waiting for a technician'), text: t('No technician was free to take it yet.') },
-              { label: t('Fixed · waiting for outlet to confirm'), text: t('The technician says it is fixed. The outlet confirms it, or it closes by itself after 3 days.') },
-            ]}
-          />
 
           <PagedSection id="mt-open" title={isTech ? t('My jobs') : t('Open faults')} items={openList}
             note={t('{n} shown · what needs you first, then urgent, then soonest due', { n: openList.length })}

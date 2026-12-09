@@ -576,33 +576,18 @@ const my = {
   "← Back": "← နောက်သို့",
 };
 
-// 9/12: legends ("What do these mean?") and alert links
+// 9/12: alert links about several outlets
 Object.assign(ms, {
   "Showing {n} outlets from the alert": "Menunjukkan {n} cawangan daripada makluman",
-  "Show all outlets": "Tunjuk semua cawangan",
-  "No GRN keyed {n} days after the PO delivery date. The outlet manager gets reminders.": "Tiada GRN dimasukkan {n} hari selepas tarikh penghantaran PO. Pengurus cawangan menerima peringatan.",
-  "Misses GRNs again and again.": "Kerap tertinggal GRN.",
-  "Operations marked a valid reason, so it does not count as missed.": "Operasi menandakan sebab yang sah, jadi ia tidak dikira tertinggal.",
-  "The reminder arrived on at least one phone with alerts turned on.": "Peringatan sampai ke sekurang-kurangnya satu telefon yang menghidupkan makluman.",
-  "What do these mean?": "Apa maksudnya?"
+  "Show all outlets": "Tunjuk semua cawangan"
 });
 Object.assign(zh, {
   "Showing {n} outlets from the alert": "显示警报中的 {n} 家分店",
-  "Show all outlets": "显示所有分店",
-  "No GRN keyed {n} days after the PO delivery date. The outlet manager gets reminders.": "PO 送货日期后 {n} 天仍未录入 GRN。分店经理会收到提醒。",
-  "Misses GRNs again and again.": "屡次漏录 GRN。",
-  "Operations marked a valid reason, so it does not count as missed.": "运营团队已标记合理原因，因此不算漏录。",
-  "The reminder arrived on at least one phone with alerts turned on.": "提醒已送达至少一部开启了警报的手机。",
-  "What do these mean?": "这些是什么意思？"
+  "Show all outlets": "显示所有分店"
 });
 Object.assign(my, {
   "Showing {n} outlets from the alert": "သတိပေးချက်မှ ဆိုင်ခွဲ {n} ခုကို ပြနေသည်",
-  "Show all outlets": "ဆိုင်ခွဲအားလုံး ပြရန်",
-  "No GRN keyed {n} days after the PO delivery date. The outlet manager gets reminders.": "PO ပို့ဆောင်သည့်ရက်ပြီး {n} ရက်အထိ GRN မထည့်ရသေးပါ။ ဆိုင်ခွဲမန်နေဂျာထံ သတိပေးချက်များ ပို့သည်။",
-  "Misses GRNs again and again.": "GRN ကို ထပ်ခါထပ်ခါ ပျက်ကွက်သည်။",
-  "Operations marked a valid reason, so it does not count as missed.": "Operations က မှန်ကန်သော အကြောင်းပြချက် မှတ်ထားသဖြင့် ပျက်ကွက်သည်ဟု မရေတွက်ပါ။",
-  "The reminder arrived on at least one phone with alerts turned on.": "သတိပေးချက်ဖွင့်ထားသော ဖုန်းအနည်းဆုံး တစ်လုံးသို့ သတိပေးချက် ရောက်ခဲ့သည်။",
-  "What do these mean?": "ဒါတွေက ဘာကိုဆိုလိုတာလဲ?"
+  "Show all outlets": "ဆိုင်ခွဲအားလုံး ပြရန်"
 });
 
 const STRINGS = { ms, zh, my };
