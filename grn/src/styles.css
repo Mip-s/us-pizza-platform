@@ -41,6 +41,11 @@ h2 { font-size: 18px; letter-spacing: -.02em; margin: 0; }
 .tile-alert { border-top: 3px solid var(--st-crit); }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 8px 24px #203a6410; margin-bottom: 16px; }
+.card-head.is-collapsed { margin-bottom: 0; }
+.fold-head { margin: 0; }
+.fold-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; background: none; border: none; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.fold-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 6px; }
+.fold-chevron { width: 14px; color: var(--muted); font-size: 13px; }
 .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; }
 .check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
 .dot { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; font-weight: 900; color: #fff; }
