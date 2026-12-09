@@ -4,7 +4,9 @@ import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hoo
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
 import { PagedSection } from './Paged.jsx';
+import Legend from './Legend.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
+import { useSticky, useStickyValue, useValidPicks, readCache, writeCache, hasLink } from './sticky.js';
 
 const REFRESH_MS = 60 * 1000;
 // Monday (yyyy-mm-dd, MYT) of the last complete Mon–Sun week — the week the Monday 1am job builds
@@ -218,13 +220,24 @@ function AlertCard({ alert, outletName, role, onUpdate, focused = false }) {
 export default function App() {
   const [session, setSession] = useState(undefined); // undefined = checking
   const [data, setData] = useState(null);
+  const [cachedAt, setCachedAt] = useState(0); // showing the last saved data (from this device) until the refresh lands
   const [error, setError] = useState('');
-  const [days, setDays] = useState(30);
+  // Opened from a link (hub, push alert): start from the plain view so the remembered filters can't hide the item
+  const [link] = useState(() => {
+    const p = new URLSearchParams(window.location.search);
+    return { outlet: p.get('outlet') || '', q: p.get('q') || '', alert: p.get('alert') || '' };
+  });
+  const [days, setDays] = useStickyValue('review.days', 'days', 30, hasLink(link));
   const [refreshing, setRefreshing] = useState(false);
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   useLang(); // re-render when the language changes (hub picker)
-  const [f, setF] = useState({ outlet: new URLSearchParams(window.location.search).get('outlet') || '', platform: '', sentiment: '', category: '', q: '', showResolved: false });
+  // Filters are remembered on this device (9/12); search and "show resolved" are not. A link starts from the plain view.
+  const [f, setF] = useSticky(
+    'review',
+    { outlet: '', platform: '', sentiment: '', category: '' },
+    { ...(link.outlet && { outlet: link.outlet }), q: '', showResolved: false, _link: link.q || link.alert }
+  );
   // weekly-trends search + category. From the HOD panel: ?q=<outlet code> (and #trends to jump there)
   const [tf, setTf] = useState(() => ({ q: new URLSearchParams(window.location.search).get('q') || '', category: '' }));
   const [rebuild, setRebuild] = useState({ busy: false, msg: '' });
@@ -236,16 +249,29 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Last data from this device first (9/12), then the live answer
+  const userId = session?.user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const c = readCache(`review.${days}`, userId);
+    if (c) {
+      setData((cur) => cur || c.data);
+      setCachedAt((cur) => cur || c.at);
+    }
+  }, [userId, days]);
+
   const load = useCallback(async () => {
     try {
       const d = await api.data(days);
       if (d.language !== undefined) syncLangFromProfile(d.language);
       setData(d);
+      setCachedAt(0);
+      writeCache(`review.${days}`, userId, d);
       setError('');
     } catch (e) {
       setError(e.status === 401 ? 'signed_out' : e.status === 403 ? 'no_access' : e.message);
     }
-  }, [days]);
+  }, [days, userId]);
 
   useEffect(() => {
     if (!session) return undefined;
@@ -271,7 +297,7 @@ export default function App() {
   const signOut = () => signOutHere(); // this device only; also takes it off their alerts (12/10)
 
   // Opened from a push alert (12/10): ?outlet=<id>&alert=<id>#needs-action -> that outlet's alerts, this one marked
-  const [focusAlert] = useState(() => new URLSearchParams(window.location.search).get('alert') || '');
+  const focusAlert = link.alert;
   // Opened from the HOD panel with #trends: scroll to Weekly trends once the data is there
   const hasData = Boolean(data);
   useEffect(() => {
@@ -286,6 +312,7 @@ export default function App() {
     if (hasData && window.location.hash === '#trends') document.getElementById('trends')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [hasData]);
 
+  useValidPicks(f, setF, { outlet: (data?.outlets || []).map((o) => o.outlet_id) });
   const outletName = useMemo(() => Object.fromEntries((data?.outlets || []).map((o) => [o.outlet_id, o.name])), [data]);
 
   const matches = (outletId, platform, text, cls) => {
@@ -432,7 +459,7 @@ export default function App() {
           <button type="button" onClick={() => window.location.reload()}>{t('Update now')}</button>
         </div>
       )}
-      {data && <p className="updated muted small">{t('Updated {time} · refreshes every minute', { time: clock(data.generated_at) })}</p>}
+      {data && <p className="updated muted small">{t('Updated {time} · refreshes every minute', { time: clock(data.generated_at) })}{cachedAt ? ` · ${t('Refreshing…')}` : ''}</p>}
 
       {data?.truncated && <div className="error">{t('Too many reviews to show them all: counts for this period are incomplete. Choose a shorter period.')}</div>}
       {error && error !== 'signed_out' && <div className="error">{t("Couldn't load reviews: {error}", { error })}</div>}
@@ -475,6 +502,17 @@ export default function App() {
         <div className="tile"><span className="tile-label">{t('Negative')}</span><span className="tile-value">{negPct == null ? '–' : `${negPct}%`}</span><span className="muted small">{t('of reviews')}</span></div>
         <div className={`tile ${openAlerts.length ? 'tile-alert' : ''}`}><span className="tile-label">{t('Open alerts')}</span><span className="tile-value">{data ? openAlerts.length : '–'}</span><span className="muted small">{t('need follow-up')}</span></div>
       </div>
+
+      <Legend
+        items={[
+          { color: 'red', label: t('Food safety'), text: t('Possible food-safety problem. The outlet, customer service and HOD are alerted.') },
+          { color: 'amber', label: t('Low rating'), text: t('1 or 2 stars with a comment. The outlet and customer service are alerted.') },
+          { color: 'amber', label: t('Complaint'), text: t('Negative comment about food quality or cleanliness. The outlet is alerted.') },
+          { label: t('Acknowledge'), text: t('You have seen it and are handling it.') },
+          { label: t('Resolve'), text: t('It is dealt with. Food-safety alerts can only be resolved by customer service or operations.') },
+        ]}
+        note={t('1 or 2 stars without a comment never raise an alert.')}
+      />
 
       <PagedSection id="rw-needs-action" anchor="needs-action" title={t('Needs action')} items={alerts} loading={!data}
         actions={(

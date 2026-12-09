@@ -7,15 +7,17 @@ import { IN_HUB, hubHome } from '../lib/env';
 import { CHANNEL_META, CHANNEL_ORDER, ROLE_LABELS, statusLabel } from '../lib/labels';
 import { groupByOutlet, getEffectiveStatus } from '../lib/outletStatus';
 import useStatus from '../hooks/useStatus';
+import { useSticky, useValidPicks } from '../sticky';
 import usePush from '../hooks/usePush';
 import useUpdateCheck from '../hooks/useUpdateCheck';
 import usePullToRefresh, { PULL_THRESHOLD } from '../hooks/usePullToRefresh';
 import LangSelect, { saveLanguage } from './LangSelect';
 import Toast from './Toast';
 import OutletCard from './OutletCard';
+import Legend from '../Legend';
 
 export default function Dashboard({ session, profile, onLogout }) {
-  const { outlets, channelRows, toasts, dismissToast, loading, statusError, fetchStatus } = useStatus();
+  const { outlets, channelRows, toasts, dismissToast, loading, statusError, fetchStatus, savedAt } = useStatus(session?.user?.id);
   const [expandedChannels, setExpandedChannels] = useState(() => new Set());
   const [openDevices, setOpenDevices] = useState(() => new Set()); // LAN device rows showing their IP / MAC
   const toggleDevice = (key) =>
@@ -25,14 +27,23 @@ export default function Dashboard({ session, profile, onLogout }) {
       else next.add(key);
       return next;
     });
-  const [filterStatus, setFilterStatus] = useState('ALL');
-  // sort + cascading filters (Region -> Outlet -> Device), 6/11
-  const [sortKey, setSortKey] = useState('status');
-  const [sortDir, setSortDir] = useState('asc');
-  const [fRegion, setFRegion] = useState('');
-  const [fOutlet, setFOutlet] = useState('');
-  const [fDevice, setFDevice] = useState('');
-  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || ''); // ?q= from the hub
+  // Sort + Region -> Outlet -> Device filters (6/11). Region, outlet and sort are remembered on this device (9/12);
+  // the status and device filters ("show what's down") are not. A link's ?q= (hub, push alert) starts from the plain
+  // view so a remembered filter can't hide the outlet it points at.
+  const [uf, setUf] = useSticky(
+    'uptime',
+    { sortKey: 'status', sortDir: 'asc', region: '', outlet: '' },
+    { status: 'ALL', device: '', q: new URLSearchParams(window.location.search).get('q') || '' }
+  );
+  const setter = (k) => (v) => setUf((p) => ({ ...p, [k]: typeof v === 'function' ? v(p[k]) : v }));
+  const { status: filterStatus, sortKey, sortDir, region: fRegion, outlet: fOutlet, device: fDevice, q: searchQuery } = uf;
+  const setFilterStatus = setter('status');
+  const setSortKey = setter('sortKey');
+  const setSortDir = setter('sortDir');
+  const setFRegion = setter('region');
+  const setFOutlet = setter('outlet');
+  const setFDevice = setter('device');
+  const setSearchQuery = setter('q');
   const [refreshing, setRefreshing] = useState(false);
   const push = usePush(session);
   const { updateReady, checkForUpdate } = useUpdateCheck();
@@ -71,6 +82,7 @@ export default function Dashboard({ session, profile, onLogout }) {
   const STATUS_ORDER = { CRITICAL_DOWN: 0, DEGRADED: 1, HEALTHY: 2, UNMONITORED: 3 };
   // Cascading filters (6/11): Region -> Outlet (only that region's) -> Device (only types those outlets have; counts the ones down)
   const regions = [...new Set(outlets.map((o) => o.region).filter(Boolean))].sort();
+  useValidPicks(uf, setUf, { region: regions, outlet: outlets.map((o) => o.outlet_id) });
   const regionOutlets = outlets.filter((o) => !fRegion || o.region === fRegion);
   const scopeOutlets = regionOutlets.filter((o) => !fOutlet || o.outlet_id === fOutlet);
   const scopeIds = new Set(scopeOutlets.map((o) => o.outlet_id));
@@ -145,7 +157,8 @@ export default function Dashboard({ session, profile, onLogout }) {
                 title={t('Refresh outlet and channel status now')}
                 aria-label={t('Refresh')}
               >
-                <span className={`refresh-icon ${refreshing ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
+                {/* also spins while the page shows this device's saved data and the live answer is on its way (9/12) */}
+                <span className={`refresh-icon ${refreshing || savedAt ? 'spinning' : ''}`} aria-hidden="true">⟳</span>
               </button>
               <span className="ops-bell-slot" />
               <AccountMenu
@@ -234,6 +247,17 @@ export default function Dashboard({ session, profile, onLogout }) {
           ))}
           </div>
         </div>
+        <Legend
+          items={[
+            { color: 'green', label: statusLabel('HEALTHY'), text: t('Every device at the outlet is reporting.') },
+            { color: 'amber', label: statusLabel('DEGRADED'), text: t('One or more devices are down, but the POS still works.') },
+            { color: 'red', label: statusLabel('CRITICAL_DOWN'), text: t('The POS is down, or two or more device types are fully down. The outlet may not be able to take orders.') },
+            { color: 'blue', label: t('CLOSED EARLY'), text: t('Devices went quiet in the last 30 minutes before closing time. No alert is sent.') },
+            { color: 'amber', label: t('app closed · contact staff'), text: t('The device is on but the app is closed. Ask the outlet staff to open it.') },
+            { color: 'grey', label: statusLabel('UNMONITORED'), text: t('No report from this outlet yet.') },
+          ]}
+          note={t('A device counts as down after about 12 minutes without a report. No new alerts are sent while the outlet is closed.')}
+        />
 
         {/* Cascading filters (Region -> Outlet -> Device) + sort */}
         <div className="scope-row" role="group" aria-label={t('Filters and sorting')}>

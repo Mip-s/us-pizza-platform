@@ -385,3 +385,7 @@ html, body { overscroll-behavior-y: contain; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
 .modal { background: var(--card, #fff); color: inherit; border-radius: 12px; padding: 20px; max-width: 440px; width: 100%; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
 .modal h3 { margin: 0 0 8px; }
+
+/* 9/12: "Showing n outlets from the alert · Show all" (opened from a push about several outlets) */
+.link-chip { border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; padding: 4px 12px; font: inherit; font-size: 0.85em; cursor: pointer; opacity: 0.85; }
+.link-chip:hover { opacity: 1; }

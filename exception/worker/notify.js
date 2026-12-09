@@ -13,6 +13,15 @@ import { summary } from './messages.js';
 
 const BUDGET = 40; // requests this run may spend on pushes (cap is 50; the rest is reads / writes)
 
+// Where tapping the push goes: one outlet -> searched to it; several -> narrowed to those outlets (9/12; ?outlets=,
+// up to 30 codes); more -> the whole list.
+export function exceptionUrl(items) {
+  const codes = [...new Set(items.map((e) => e.code).filter((c) => c && c !== '?'))];
+  if (codes.length === 1) return `/exception?q=${encodeURIComponent(codes[0])}`;
+  if (codes.length > 1 && codes.length <= 30) return `/exception?outlets=${encodeURIComponent(codes.join(','))}`;
+  return '/exception';
+}
+
 export async function runNotify(env) {
   const db = sb(env);
   const pub = sbPublic(env);
@@ -54,15 +63,15 @@ export async function runNotify(env) {
   let skipped = 0;
   for (const [uid, p] of people) {
     const cost = send.devices(uid);
-    if (spent + cost > BUDGET) {
-      skipped += 1; // over this run's request cap: listed in the notification centre, not pushed (never twice)
-      const msg = summary(p.items, p.lang);
-      notes.push({ user_id: uid, module: 'exception', category: 'daily', title: msg.title, body: msg.body, url: '/exception', outlet_id: null, delivered: false });
-      continue;
-    }
     const msg = summary(p.items, p.lang);
     const one = new Set(p.items.map((e) => e.code)).size === 1;
-    const url = one ? `/exception?q=${encodeURIComponent(p.items[0].code)}` : '/exception';
+    const url = exceptionUrl(p.items);
+    if (spent + cost > BUDGET) {
+      skipped += 1; // over this run's request cap: listed in the notification centre, not pushed (never twice)
+      notes.push({ user_id: uid, module: 'exception', category: 'daily', title: msg.title, body: msg.body, url,
+        outlet_id: one ? p.items[0].outlet_id : null, delivered: false });
+      continue;
+    }
     const n = await send(env, uid, { ...msg, tag: 'exception-daily', urgency: 'high', url });
     spent += cost;
     delivered += n ? 1 : 0;

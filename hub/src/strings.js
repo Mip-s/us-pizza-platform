@@ -1131,5 +1131,25 @@ const my = {
   "Deleted {sales} outlet-days of sales, {voids} of voids and {exceptions} open exceptions ({from} – {to}, {outlet}).": "ရောင်းအား ဆိုင်ခွဲ-ရက် {sales}၊ ပယ်ဖျက်မှု {voids} နှင့် ဖွင့်ထားသော ချွင်းချက် {exceptions} ခု ဖျက်ပြီး ({from} – {to}၊ {outlet})။",
 };
 
+// 9/12: legends ("What do these mean?") and alert links
+Object.assign(ms, {
+  "What do these mean?": "Apa maksudnya?",
+  "POS down or two or more device types down, an urgent fault (oven, fridge, freezer) open, a food-safety or low-rating review open, a GRN repeat offender, or no sales / sales under 30% of expected / RM500+ at stake.": "POS rosak atau dua atau lebih jenis peranti rosak, kerosakan segera (ketuhar, peti sejuk, peti beku) belum selesai, ulasan keselamatan makanan atau rating rendah belum selesai, pesalah berulang GRN, atau tiada jualan / jualan bawah 30% daripada jangkaan / RM500+ terjejas.",
+  "Some devices down, a normal fault waiting 3+ days, a complaint open or a spike of negative reviews, or a smaller sales, discount or void flag.": "Sebahagian peranti rosak, kerosakan biasa menunggu 3+ hari, aduan belum selesai atau lonjakan ulasan negatif, atau tanda jualan, diskaun atau void yang lebih kecil.",
+  "An outlet takes the colour of its worst signal. Tap a signal to open it in its dashboard.": "Warna cawangan mengikut isyarat paling teruk. Ketik isyarat untuk membukanya dalam papan pemukanya."
+});
+Object.assign(zh, {
+  "What do these mean?": "这些是什么意思？",
+  "POS down or two or more device types down, an urgent fault (oven, fridge, freezer) open, a food-safety or low-rating review open, a GRN repeat offender, or no sales / sales under 30% of expected / RM500+ at stake.": "POS 故障或两种以上设备故障、有未修复的紧急故障（烤箱、冰箱、冰柜）、有未处理的食品安全或低评分评价、GRN 屡犯，或无销售／销售低于预期 30%／涉及 RM500 以上。",
+  "Some devices down, a normal fault waiting 3+ days, a complaint open or a spike of negative reviews, or a smaller sales, discount or void flag.": "部分设备故障、普通故障等待 3 天以上、有未处理的投诉或差评激增，或较小的销售、折扣或作废异常。",
+  "An outlet takes the colour of its worst signal. Tap a signal to open it in its dashboard.": "分店颜色取其最严重的信号。点击信号可在相应面板中打开。"
+});
+Object.assign(my, {
+  "What do these mean?": "ဒါတွေက ဘာကိုဆိုလိုတာလဲ?",
+  "POS down or two or more device types down, an urgent fault (oven, fridge, freezer) open, a food-safety or low-rating review open, a GRN repeat offender, or no sales / sales under 30% of expected / RM500+ at stake.": "POS ပျက်နေခြင်း သို့မဟုတ် စက်အမျိုးအစား နှစ်ခုနှင့်အထက် ပျက်နေခြင်း၊ အရေးပေါ်ချို့ယွင်းချက် (မီးဖို၊ ရေခဲသေတ္တာ၊ အေးခဲသေတ္တာ) ဖွင့်ထားခြင်း၊ အစားအသောက်ဘေးကင်းရေး သို့မဟုတ် အဆင့်နိမ့် သုံးသပ်ချက် ဖွင့်ထားခြင်း၊ GRN ထပ်ခါထပ်ခါ ပျက်ကွက်သူ၊ သို့မဟုတ် ရောင်းအား မရှိခြင်း / မျှော်မှန်းချက်၏ 30% အောက် / RM500+ ထိခိုက်ခြင်း။",
+  "Some devices down, a normal fault waiting 3+ days, a complaint open or a spike of negative reviews, or a smaller sales, discount or void flag.": "စက်အချို့ ပျက်နေခြင်း၊ ပုံမှန်ချို့ယွင်းချက် 3 ရက်ကျော် စောင့်နေခြင်း၊ တိုင်ကြားချက် ဖွင့်ထားခြင်း သို့မဟုတ် အဆိုးမြင်သုံးသပ်ချက် များလာခြင်း၊ သို့မဟုတ် သေးငယ်သော ရောင်းအား၊ လျှော့စျေး သို့မဟုတ် void အချက်ပြမှု။",
+  "An outlet takes the colour of its worst signal. Tap a signal to open it in its dashboard.": "ဆိုင်ခွဲ၏ အရောင်သည် အဆိုးဆုံး အချက်ပြမှုအတိုင်း ဖြစ်သည်။ အချက်ပြမှုကို နှိပ်၍ ၎င်း၏ dashboard တွင် ဖွင့်ပါ။"
+});
+
 const STRINGS = { ms, zh, my };
 export default STRINGS;

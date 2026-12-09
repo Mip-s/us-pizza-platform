@@ -10,23 +10,32 @@ import HealthStrip from '../components/HealthStrip.jsx';
 import UploadDropzone from '../components/UploadDropzone.jsx';
 import { t } from '../i18n.js';
 import { isDesktop, isAlertsSkipped } from '../push.js';
+import { readCache, writeCache } from '../sticky.js';
 
 // Home: HOD Operations (outlet health) first, then one card per dashboard —
 // both filtered by the signed-in user's role. Each card shows a live line (/api/stats, refreshed every minute).
 // Someone with only one dashboard (technician, Central Kitchen, Customer Service) is taken straight into it —
 // once per browser session, after alerts are on, so "← Operations Hub" still brings them back here.
 export default function Hub() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const role = profile?.role;
   const modules = MODULES.filter((m) => !m.hidden && canSeeModule(m, role));
   const showHod = HOD_ROLES.includes(role);
   const { push } = useOutletContext() || {};
-  const [stats, setStats] = useState(null);
+  // Last card numbers saved on this device first (9/12), then the live ones
+  const [stats, setStats] = useState(() => readCache('stats', user?.id)?.data || null);
 
-  const loadStats = useCallback(() => apiGet('/api/stats').then(setStats, () => {}), []);
+  const loadStats = useCallback(
+    () =>
+      apiGet('/api/stats').then((d) => {
+        setStats(d);
+        writeCache('stats', user?.id, d);
+      }, () => {}),
+    [user?.id]
+  );
   useEffect(() => {
     loadStats();
-    const timer = setInterval(loadStats, 60 * 1000);
+    const timer = setInterval(() => document.visibilityState === 'visible' && loadStats(), 60 * 1000); // on screen only (9/12)
     // A phone freezes the timer while the app is in the background (iOS), so the card kept the old numbers —
     // refresh as soon as the app comes back to the front.
     const onShow = () => {

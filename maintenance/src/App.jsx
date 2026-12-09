@@ -5,6 +5,8 @@ import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hoo
 import { loadAll, saveTechnician, startLive, ROLES, REPORTER_ROLES } from './data.js';
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
+import Legend from './Legend.jsx';
+import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
 import ReportFault from './ReportFault.jsx';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
@@ -57,7 +59,9 @@ export default function App() {
     try { localStorage.setItem('mt.closedDays', String(d)); } catch { /* private mode */ }
   };
   // ?q= (from a push or the HOD panel) pre-fills the search, e.g. #12
-  const [f, setF] = useState(() => ({ region: '', outlet: '', urgency: '', status: '', q: new URLSearchParams(window.location.search).get('q') || '' }));
+  // Filters remembered on this device (9/12); a link's ?q= (hub, push alert) starts from the plain view
+  const [f, setF] = useSticky('maintenance', { region: '', outlet: '', urgency: '', status: '' }, { q: new URLSearchParams(window.location.search).get('q') || '' });
+  const CACHE_KEY = `maintenance.${closedDays}`;
   const push = usePush(session);
   const { updateReady, check: checkForUpdate } = useUpdateCheck();
   useLang(); // re-render when the language changes (hub picker)
@@ -69,17 +73,31 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Last data from this device first (9/12), then the live answer
+  const userId = session?.user?.id;
+  const [cachedAt, setCachedAt] = useState(0);
+  useEffect(() => {
+    if (!userId) return;
+    const c = readCache(CACHE_KEY, userId);
+    if (c) {
+      setData((cur) => cur || c.data);
+      setCachedAt((cur) => cur || c.at);
+    }
+  }, [userId, CACHE_KEY]);
+
   const load = useCallback(async () => {
     if (!session) return;
     try {
       const d = await loadAll(session.user.id, { closedDays });
       syncLangFromProfile(d.profile?.preferred_language);
       setData(d);
+      setCachedAt(0);
+      writeCache(CACHE_KEY, session.user.id, d);
       setError('');
     } catch (e) {
       setError(/JWT|jwt|expired/.test(e.message) ? 'signed_out' : e.message);
     }
-  }, [session, closedDays]);
+  }, [session, closedDays, CACHE_KEY]);
 
   useEffect(() => {
     if (!session) return undefined;
@@ -132,6 +150,7 @@ export default function App() {
   const outletById = useMemo(() => Object.fromEntries((data?.directory || []).map((o) => [o.outlet_id, o])), [data]);
   const typeById = useMemo(() => Object.fromEntries((data?.types || []).map((ty) => [ty.asset_type, ty])), [data]);
   const regions = useMemo(() => [...new Set((data?.outlets || []).map((o) => o.region).filter(Boolean))].sort(), [data]);
+  useValidPicks(f, setF, { region: regions, outlet: (data?.outlets || []).map((o) => o.outlet_id) });
 
   const role = data?.profile?.role;
   const viewer = { role, techId: data?.myTechId || null };
@@ -272,6 +291,7 @@ export default function App() {
             <span className="live-dot is-off" title={t('Reconnecting — refreshing every minute meanwhile')}><span aria-hidden="true" />{t('Reconnecting…')}</span>
           )}
           {' '}· {t('updated {time}', { time: clock(data.loadedAt) })}
+          {cachedAt ? ` · ${t('Refreshing…')}` : ''}
         </p>
       )}
       {error && error !== 'signed_out' && <div className="error">{t("Couldn't load faults: {error}", { error })}</div>}
@@ -362,6 +382,15 @@ export default function App() {
             </select>
             <input type="search" placeholder={t('Search faults, equipment, #number')} value={f.q} onChange={set('q')} aria-label={t('Search faults')} />
           </div>
+
+          <Legend
+            items={[
+              { color: 'red', label: t('Urgent'), text: t('Oven, fridge or freezer. It has a fix-by time, the technician gets reminders until it is fixed, and Central Kitchen is told.') },
+              { color: 'amber', label: t('Overdue'), text: t('Past its fix-by time and not fixed yet.') },
+              { label: t('Waiting for a technician'), text: t('No technician was free to take it yet.') },
+              { label: t('Fixed · waiting for outlet to confirm'), text: t('The technician says it is fixed. The outlet confirms it, or it closes by itself after 3 days.') },
+            ]}
+          />
 
           <PagedSection id="mt-open" title={isTech ? t('My jobs') : t('Open faults')} items={openList}
             note={t('{n} shown · what needs you first, then urgent, then soonest due', { n: openList.length })}

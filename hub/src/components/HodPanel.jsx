@@ -1,5 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiGet } from '../api.js';
+import { readCache, writeCache } from '../sticky.js';
+import Legend from '../Legend.jsx';
+import { useAuth } from '../auth.jsx';
 import { t } from '../i18n.js';
 
 // Signal texts come from worker/hod.js in English; translate them here (parts joined by '; ').
@@ -130,7 +133,9 @@ function RegionBar({ counts, total }) {
 }
 
 export default function HodPanel({ scoped = false }) {
-  const [data, setData] = useState(null);
+  const { user } = useAuth();
+  // Last answer saved on this device first (9/12), then the live one
+  const [data, setData] = useState(() => readCache('hod', user?.id)?.data || null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState(null); // null = all, or a health key
@@ -158,19 +163,27 @@ export default function HodPanel({ scoped = false }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setData(await apiGet('/api/hod'));
+      const d = await apiGet('/api/hod');
+      setData(d);
+      writeCache('hod', user?.id, d);
       setError('');
     } catch (e) {
       if (e.message !== 'signed_out') setError(e.message); // signed out: the sign-in page takes over
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.id]);
 
+  // Polls only while the page is on screen (9/12): each refresh reads the uptime D1 (5M reads/day free)
   useEffect(() => {
     load();
-    const timer = setInterval(load, REFRESH_MS);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => document.visibilityState === 'visible' && load(), REFRESH_MS);
+    const onShow = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShow);
+    };
   }, [load]);
 
   const outlets = data?.outlets || [];
@@ -279,6 +292,16 @@ export default function HodPanel({ scoped = false }) {
           </button>
         ))}
       </div>
+
+      <Legend
+        items={[
+          { color: 'red', label: t(HEALTH.red.label), text: t('POS down or two or more device types down, an urgent fault (oven, fridge, freezer) open, a food-safety or low-rating review open, a GRN repeat offender, or no sales / sales under 30% of expected / RM500+ at stake.') },
+          { color: 'amber', label: t(HEALTH.amber.label), text: t('Some devices down, a normal fault waiting 3+ days, a complaint open or a spike of negative reviews, or a smaller sales, discount or void flag.') },
+          { color: 'green', label: t(HEALTH.green.label), text: t('No issues') },
+          { color: 'grey', label: t(HEALTH.grey.label), text: t('Not monitored yet') },
+        ]}
+        note={t('An outlet takes the colour of its worst signal. Tap a signal to open it in its dashboard.')}
+      />
 
       {/* Red outlets: what needs acting on now */}
       <div className="panel">
