@@ -404,7 +404,7 @@ section + section { margin-top: 48px; }
 }
 
 /* ---------- Notification centre (15/10) ---------- */
-.header-tools { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-tools { display: flex; align-items: center; gap: 10px; min-width: 0; margin-left: auto; } /* 9/12: stays at the right edge even when the header wraps */
 .header-bell { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px #203a6410; text-decoration: none; }
 .header-bell svg { width: 20px; height: 20px; }
 .header-bell:hover, .header-bell.is-active { border-color: #aebbe6; color: var(--blue); }

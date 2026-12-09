@@ -273,7 +273,7 @@ html, body { overscroll-behavior-y: contain; }
 .range-pick select { font: inherit; font-weight: 700; padding: 4px 6px; border-radius: 8px; border: 1px solid #e3e7f0; background: #fff; color: inherit; }
 
 /* 23/10: header = back link + refresh + account button on one row, then the title (AccountMenu.jsx, same as the hub) */
-.top { display: grid; gap: 10px; margin-bottom: 20px; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 10px; margin-bottom: 20px; } /* 9/12: one full-width column so refresh / bell / profile sit at the right edge (the older .top space-between rule shrank the grid column to the title width) */
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top-row .back { margin-bottom: 0; }
 .top-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
