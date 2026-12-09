@@ -1,6 +1,7 @@
 // Maintenance Tracker translations. Key = the English text in the code (t('...') / tr('...')); missing entries fall back
 // to English. Placeholders like {n} must stay as they are. Status labels keep " · " (the history shows the part before it).
 const ms = {
+  'Clear filters': 'Kosongkan penapis',
   // 15/10: chaser follow-ups (timeline)
   "Closed automatically: not confirmed in 3 days": "Ditutup secara automatik: tidak disahkan dalam 3 hari",
   "Technician reminded — not arrived, past the fix-by time": "Juruteknik diingatkan — belum tiba, lewat masa siap",
@@ -183,6 +184,7 @@ const ms = {
 };
 
 const zh = {
+  'Clear filters': '清除筛选',
   // 15/10: chaser follow-ups (timeline)
   "Closed automatically: not confirmed in 3 days": "已自动关闭：3 天内未确认",
   "Technician reminded — not arrived, past the fix-by time": "已提醒技术员 — 未到达，已过截止时间",
@@ -363,6 +365,7 @@ const zh = {
 };
 
 const my = {
+  'Clear filters': 'စစ်ထုတ်မှုများ ရှင်းရန်',
   // 15/10: chaser follow-ups (timeline)
   "Closed automatically: not confirmed in 3 days": "အလိုအလျောက် ပိတ်ပြီး- ၃ ရက်အတွင်း အတည်မပြု",
   "Technician reminded — not arrived, past the fix-by time": "နည်းပညာရှင်ကို သတိပေးပြီး — မရောက်သေး၊ ပြီးရမည့်အချိန် ကျော်ပြီ",

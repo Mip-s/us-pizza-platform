@@ -5,7 +5,7 @@ import { usePush, useUpdateCheck, usePullToRefresh, PULL_THRESHOLD } from './hoo
 import { loadAll, saveTechnician, startLive, ROLES, REPORTER_ROLES } from './data.js';
 import { ROLE, STATUS, duration, hoursUntil, when, money, shortName } from './format.js';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
-import { useSticky, useValidPicks, readCache, writeCache } from './sticky.js';
+import { useSticky, useValidPicks, readCache, writeCache, anyFilter, clearLinkParams } from './sticky.js';
 import ReportFault from './ReportFault.jsx';
 import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
@@ -380,6 +380,11 @@ export default function App() {
               ))}
             </select>
             <input type="search" placeholder={t('Search faults, equipment, #number')} value={f.q} onChange={set('q')} aria-label={t('Search faults')} />
+            {anyFilter({ region: f.region, outlet: f.outlet, urgency: f.urgency, status: f.status, q: f.q }) && (
+              <button type="button" className="clear-filters" onClick={() => { setF((p) => ({ ...p, region: '', outlet: '', urgency: '', status: '', q: '' })); clearLinkParams(); }}>
+                ✕ {t('Clear filters')}
+              </button>
+            )}
           </div>
 
           <PagedSection id="mt-open" title={isTech ? t('My jobs') : t('Open faults')} items={openList}

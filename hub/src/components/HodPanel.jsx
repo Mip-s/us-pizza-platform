@@ -387,9 +387,9 @@ export default function HodPanel({ scoped = false }) {
               <span className="att-hint">{regOpen ? t('Hide') : t('Show')}</span>
             </button>
           </h3>
-          {regOpen && filter && (
-            <button type="button" className="link-button" onClick={() => setFilter(null)}>
-              {t('Showing {label} only · clear', { label: t(HEALTH[filter].label) })}
+          {regOpen && (filter || query) && (
+            <button type="button" className="link-button" onClick={() => { setFilter(null); setQuery(''); }}>
+              {filter ? `${t('Showing {label} only', { label: t(HEALTH[filter].label) })} · ` : ''}✕ {t('Clear filters')}
             </button>
           )}
         </div>

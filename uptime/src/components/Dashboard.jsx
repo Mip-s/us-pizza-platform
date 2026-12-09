@@ -7,7 +7,7 @@ import { IN_HUB, hubHome } from '../lib/env';
 import { CHANNEL_META, CHANNEL_ORDER, ROLE_LABELS, statusLabel } from '../lib/labels';
 import { groupByOutlet, getEffectiveStatus, isOutletClosed } from '../lib/outletStatus';
 import useStatus from '../hooks/useStatus';
-import { useSticky, useValidPicks } from '../sticky';
+import { useSticky, useValidPicks, anyFilter, clearLinkParams } from '../sticky';
 import usePush from '../hooks/usePush';
 import useUpdateCheck from '../hooks/useUpdateCheck';
 import usePullToRefresh, { PULL_THRESHOLD } from '../hooks/usePullToRefresh';
@@ -129,7 +129,6 @@ export default function Dashboard({ session, profile, onLogout }) {
       const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
       return dir * c || STATUS_ORDER[getEffectiveStatus(a)] - STATUS_ORDER[getEffectiveStatus(b)] || a.code.localeCompare(b.code);
     });
-  const anyScope = fRegion || fOutlet || fDevice;
 
   const closedNow = outlets.filter(isOutletClosed).length;
   const statusStats = {
@@ -313,8 +312,14 @@ export default function Dashboard({ session, profile, onLogout }) {
           >
             {sortDir === 'asc' ? '↑' : '↓'} {sortDir === 'asc' ? t('Ascending') : t('Descending')}
           </button>
-          {anyScope && (
-            <button type="button" className="filter-button" onClick={() => { setFRegion(''); setFOutlet(''); setFDevice(''); }}>{t('Clear filters')}</button>
+          {anyFilter({ filterStatus, fRegion, fOutlet, fDevice, searchQuery }) && (
+            <button
+              type="button"
+              className="filter-button clear-filters"
+              onClick={() => { setUf((p) => ({ ...p, status: 'ALL', region: '', outlet: '', device: '', q: '' })); clearLinkParams(); }}
+            >
+              ✕ {t('Clear filters')}
+            </button>
           )}
         </div>
 

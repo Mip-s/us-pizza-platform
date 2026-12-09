@@ -5,7 +5,7 @@ import AccountMenu, { BackLink } from './AccountMenu.jsx';
 import LangSelect from './LangSelect.jsx';
 import { PagedSection } from './Paged.jsx';
 import { t, useLang, locale, syncLangFromProfile } from './i18n.js';
-import { useSticky, useStickyValue, useValidPicks, readCache, writeCache, hasLink } from './sticky.js';
+import { useSticky, useStickyValue, useValidPicks, readCache, writeCache, hasLink, anyFilter, clearLinkParams } from './sticky.js';
 
 const REFRESH_MS = 60 * 1000;
 // Monday (yyyy-mm-dd, MYT) of the last complete Mon–Sun week — the week the Monday 1am job builds
@@ -493,6 +493,11 @@ export default function App() {
           {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select>
         <input type="search" placeholder={t('Search reviews')} value={f.q} onChange={set('q')} aria-label={t('Search reviews')} />
+        {(anyFilter({ outlet: f.outlet, platform: f.platform, sentiment: f.sentiment, category: f.category, q: f.q }) || days !== 30) && (
+          <button type="button" className="clear-filters" onClick={() => { setF((p) => ({ ...p, outlet: '', platform: '', sentiment: '', category: '', q: '' })); setDays(30); clearLinkParams(); }}>
+            ✕ {t('Clear filters')}
+          </button>
+        )}
       </div>
 
       <div className="tiles">
@@ -545,6 +550,11 @@ export default function App() {
               {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{t('{category} complaints', { category: t(v) })}</option>)}
               <option value="NONE">{t('No complaints')}</option>
             </select>
+            {anyFilter({ q: tf.q, category: tf.category }) && (
+              <button type="button" className="clear-filters" onClick={() => { setTf((p) => ({ ...p, q: '', category: '' })); clearLinkParams(); }}>
+                ✕ {t('Clear filters')}
+              </button>
+            )}
           </div>
         )}
         </>}
