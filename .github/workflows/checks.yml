@@ -45,3 +45,13 @@ jobs:
         run: node scripts/check-platform-config.mjs
       - run: npm run build
       - run: npx wrangler deploy --dry-run --outdir /tmp/bundle
+
+  modal:
+    # Python sources of the Modal apps (not part of the Worker): syntax check only, nothing is deployed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q modal

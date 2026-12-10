@@ -17,7 +17,7 @@ Check the settings at any time: `npm run check:config` (also runs in CI) and `np
 | Old per-app Workers (forwarders) | `uptime-us-pizza-dashboard`, `review-watcher`, `grn-chaser`, `maintenance-tracker`, `us-pizza-exception` (code in the old repos) | Old repos. **`uptime-us-pizza-dashboard.fazdagroll.workers.dev` still receives the heartbeats of almost every outlet** |
 | Supabase project | ref `yqigynppqmhmsohwrdof` in mip's org | browser: `shared/platform.js`; Worker: `wrangler.jsonc` vars; `hub/static/nav.js` (plain script, checked by CI) |
 | Supabase → Worker call | function `review_watcher.notify_classify_worker` posts to `https://us-pizza-operations.fazdagroll.workers.dev/review/api/classify` | Supabase SQL (not in this repo) |
-| Modal endpoints | workspace `mip-s` (SetFit, LLM, Chronos-2) | `wrangler.jsonc` vars `SETFIT_API_URL`, `MODAL_LLM_URL`, `MODAL_URL` |
+| Modal endpoints | workspace `mip-s` (SetFit, LLM, Chronos-2); source in [`modal/`](modal/README.md) | `wrangler.jsonc` vars `SETFIT_API_URL`, `MODAL_LLM_URL`, `MODAL_URL` |
 | Outlet agent files | 59 outlets post to the old uptime forwarder; KD + Taman Connaught use `uptime.mipelysium.pp.ua` | `hub/static/f/2g9br4/<Outlet>/<Device>/` (telegraf.conf, install.cmd, *.flo) |
 | GitHub | `Mip-s/us-pizza-platform` (+ old repos holding the forwarders) | GitHub; Workers Builds connection in Cloudflare |
 
@@ -33,7 +33,8 @@ Set on the Worker (Cloudflare → Worker → Settings → Variables and Secrets,
 | `SUPABASE_SERVICE_ROLE_KEY` | all apps | Supabase → Project settings → API keys (secret key) |
 | `VAPID_PRIVATE_KEY` | push in uptime, review, maintenance, grn, exception | the existing key pair. **Keep the same pair**, or every phone must turn alerts on again |
 | `CLASSIFY_WEBHOOK_SECRET` | review (`/review/api/classify`) | must equal Supabase Vault secret `review_watcher_webhook_secret` |
-| `SETFIT_API_KEY`, `MODAL_LLM_KEY` | review | Modal (workspace secrets / proxy token) |
+| `SETFIT_API_KEY` | review | Modal secret `setfit-api-key` (env `SETFIT_API_KEY`) |
+| `MODAL_LLM_KEY` | review | Modal secret `review-llm-api-key` (env `LLM_API_KEY`) |
 | `EXCEPTION_API_KEY` | exception | Modal secret `exception-api-key` |
 
 Supabase Vault also holds `service_role_key` (used by database functions). Re-set it if the key changes.
@@ -71,7 +72,14 @@ Then: connect Workers Builds to the repo (root directory = repo root, build `npm
 the cron does not run twice. The free plan's limits are per account: 5 crons, D1 5M rows read and 100k rows written
 per day.
 
-## 5. Changing addresses
+## 5. Modal apps (SetFit, LLM, Chronos-2)
+
+Source, deploy commands and secret names are in [`modal/`](modal/README.md). Deploy each to the company Modal
+workspace, then update the three URLs in `wrangler.jsonc` and the matching Worker secrets. **Before the old
+workspace closes, copy the trained SetFit models out of the Modal Volume `review-watcher-models`** (they exist
+nowhere else; steps in `modal/review-setfit/README.md`).
+
+## 6. Changing addresses
 
 1. Browser side: edit `shared/platform.js` (`HUB_URL`, and the Supabase values if the project changes), then
    `wrangler.jsonc` vars and `hub/static/nav.js` to match. `npm run check:config` lists anything that disagrees.

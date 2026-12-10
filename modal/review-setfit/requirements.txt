@@ -1,0 +1,9 @@
+# Local tooling only. The Modal images pin their own versions inside modal_app.py / train_modal_v5.py.
+modal
+setfit==1.2.0
+sentence-transformers==6.1.0
+transformers==5.19.0
+torch==2.9.0
+scikit-learn==1.9.1
+datasets==5.1.0
+pandas>=2.0.0
