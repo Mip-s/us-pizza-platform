@@ -34,15 +34,17 @@ const UPTIME_ROLES = ['operations_team', 'area_manager', 'outlet_manager'];
 // memory for SNAPSHOT_MS; a station change shows up at most that much later. Alerts for toasts are still read per
 // request (cheap: newer than the client's last id).
 const SNAPSHOT_MS = 20 * 1000;
-let snapshot = null; // { at, promise }
+// Cloudflare Workers can't share a pending promise between requests ("This promise was created by a request that
+// has since ended, so it can never settle", 10/12), so only finished results are kept; each request that finds
+// no fresh result does its own read.
+let snapshot = null; // { at, data }
 
-function loadSnapshot(db) {
-  const now = Date.now();
-  if (snapshot && now - snapshot.at < SNAPSHOT_MS) return snapshot.promise;
-  const promise = readSnapshot(db);
-  snapshot = { at: now, promise };
-  promise.catch(() => { if (snapshot?.promise === promise) snapshot = null; }); // don't keep a failed read
-  return promise;
+async function loadSnapshot(db) {
+  if (snapshot && Date.now() - snapshot.at < SNAPSHOT_MS) return snapshot.data;
+  const at = Date.now();
+  const data = await readSnapshot(db);
+  snapshot = { at, data };
+  return data;
 }
 
 async function readSnapshot(db) {
@@ -82,20 +84,17 @@ export function _resetStatusSnapshot() {
 // every 30 s and every poll used to fetch the outlet list + profile from Supabase again (egress on the free plan).
 // A change of role or outlets shows up within ACCESS_MS; a token Supabase refuses is never cached.
 const ACCESS_MS = 2 * 60 * 1000;
-const access = new Map(); // auth header -> { at, promise }
+const access = new Map(); // auth header -> { at, data } (finished answers only, see loadSnapshot)
 
-function userAccess(env, auth) {
+async function userAccess(env, auth) {
   const now = Date.now();
   const hit = access.get(auth);
-  if (hit && now - hit.at < ACCESS_MS) return hit.promise;
+  if (hit && now - hit.at < ACCESS_MS) return hit.data;
   if (access.size > 200) for (const [k, v] of access) if (now - v.at >= ACCESS_MS) access.delete(k);
-  const promise = loadAccess(env, auth);
-  access.set(auth, { at: now, promise });
-  promise.then(
-    (r) => { if (r.error && access.get(auth)?.promise === promise) access.delete(auth); },
-    () => { if (access.get(auth)?.promise === promise) access.delete(auth); }
-  );
-  return promise;
+  const data = await loadAccess(env, auth);
+  if (data.error) access.delete(auth);
+  else access.set(auth, { at: now, data });
+  return data;
 }
 
 async function loadAccess(env, auth) {
