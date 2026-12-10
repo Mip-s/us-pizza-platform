@@ -6,8 +6,8 @@
 import { runMonitor } from './core.js';
 import { sendAlertPush } from './push.js';
 
-export async function monitorAndPush(env, now = Date.now()) {
-  const alerts = await runMonitor(env.DB, now);
+export async function monitorAndPush(env, now = Date.now(), outlets = null) {
+  const alerts = await runMonitor(env.DB, now, outlets);
   for (const a of alerts) {
     try {
       const sent = await sendAlertPush(env, a);

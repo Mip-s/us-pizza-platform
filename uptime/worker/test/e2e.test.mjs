@@ -269,10 +269,11 @@ test('status API: returns outlets, stations and new alerts since cursor', async 
   const t0 = Date.now(); await runMonitor(db, t0); await runMonitor(db, t0 + 1.1*MIN); // -> CRITICAL alert
   const realFetch = globalThis.fetch;
   let role = 'outlet_manager';
-  globalThis.fetch = async (url) =>
+  let supabaseCalls = 0;
+  globalThis.fetch = async (url) => (supabaseCalls++,
     String(url).includes('/profiles')
       ? new Response(JSON.stringify([{ role }]), { status: 200 })
-      : new Response(JSON.stringify([{ outlet_id: 'o-004', code: '004', name: 'US Pizza SS15', region: 'Klang Valley' }]), { status: 200 });
+      : new Response(JSON.stringify([{ outlet_id: 'o-004', code: '004', name: 'US Pizza SS15', region: 'Klang Valley' }]), { status: 200 }));
   try {
     const env2 = { ...env, SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'anon' };
     const call = async (q = '') => (await handleStatus(new Request('https://x/api/status' + q, { headers: { Authorization: 'Bearer user-jwt' } }), env2)).json();
@@ -285,6 +286,7 @@ test('status API: returns outlets, stations and new alerts since cursor', async 
     assert.match(second.alerts[0].message, /🚨/);
     const third = await call(`?since=${first.last_alert_id}`);
     assert.equal(third.alerts.length, 0);
+    assert.equal(supabaseCalls, 2, 'outlets + profile asked once, then cached for this token (2 min)');
     // viewers share one snapshot for 20 s: a change in D1 shows after the snapshot expires, not on every poll
     await db.prepare("UPDATE station_state SET status='normal', reported_ok=1 WHERE channel='pos'").run();
     assert.equal((await call()).outlets[0].stations.find((x) => x.channel === 'pos').status, 'confirmed');
@@ -292,6 +294,7 @@ test('status API: returns outlets, stations and new alerts since cursor', async 
     assert.equal((await call()).outlets[0].stations.find((x) => x.channel === 'pos').status, 'normal');
     // customer service / technicians: no uptime access even by URL
     for (role of ['customer_service', 'technician']) {
+      _resetStatusSnapshot(); // a role change applies once the cached answer expires
       const res = await handleStatus(new Request('https://x/api/status', { headers: { Authorization: 'Bearer user-jwt' } }), env2);
       assert.equal(res.status, 403);
     }

@@ -31,7 +31,7 @@ export function lanTexts(kind, outletName, names, lang) {
   };
 }
 
-export async function runLanMonitor(db, now = Date.now()) {
+export async function runLanMonitor(db, now = Date.now(), outletRows = null) {
   let rows;
   try {
     rows = (await db.prepare('SELECT * FROM lan_state').all()).results;
@@ -40,7 +40,7 @@ export async function runLanMonitor(db, now = Date.now()) {
     return [];
   }
   if (!rows.length) return [];
-  const outlets = new Map((await db.prepare('SELECT * FROM outlets').all()).results.map((o) => [o.outlet_id, o]));
+  const outlets = new Map((outletRows || (await db.prepare('SELECT * FROM outlets').all()).results).map((o) => [o.outlet_id, o]));
   const byOutlet = new Map();
   for (const r of rows) (byOutlet.get(r.outlet_id) || byOutlet.set(r.outlet_id, []).get(r.outlet_id)).push(r);
 
