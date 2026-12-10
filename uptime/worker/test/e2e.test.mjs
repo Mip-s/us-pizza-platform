@@ -292,6 +292,18 @@ test('status API: returns outlets, stations and new alerts since cursor', async 
     assert.equal((await call()).outlets[0].stations.find((x) => x.channel === 'pos').status, 'confirmed');
     _resetStatusSnapshot();
     assert.equal((await call()).outlets[0].stations.find((x) => x.channel === 'pos').status, 'normal');
+    // POS offline -> its LAN devices show 'pos_offline' (no data), not their last 'down'; back to real state once the POS reports
+    await db.prepare('DELETE FROM lan_state').run();
+    await db.prepare("INSERT INTO lan_state (outlet_id, device, kind, ip, ok, last_seen_at, last_ok_at, changed_at) VALUES ('o-004', 'NVR', 'nvr', '192.168.0.50', 0, ?, 0, ?)").bind(Date.now(), Date.now()).run();
+    await db.prepare("UPDATE station_state SET status='confirmed', reported_ok=1, last_seen_at=? WHERE channel='pos'").bind(Date.now() - 20*MIN).run(); // POS silent
+    _resetStatusSnapshot();
+    assert.equal((await call()).outlets[0].lan[0].state, 'pos_offline');
+    await db.prepare("UPDATE station_state SET reported_ok=0, last_seen_at=? WHERE channel='pos'").bind(Date.now()).run(); // only the app closed: POS still pings
+    _resetStatusSnapshot();
+    assert.equal((await call()).outlets[0].lan[0].state, 'down');
+    await db.prepare("UPDATE station_state SET status='normal', reported_ok=1 WHERE channel='pos'").run();
+    _resetStatusSnapshot();
+    assert.equal((await call()).outlets[0].lan[0].state, 'down');
     // customer service / technicians: no uptime access even by URL
     for (role of ['customer_service', 'technician']) {
       _resetStatusSnapshot(); // a role change applies once the cached answer expires

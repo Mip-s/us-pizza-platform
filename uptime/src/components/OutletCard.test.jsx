@@ -52,3 +52,22 @@ test('open outlet -> normal colours', () => {
   const { container } = render(<OutletCard {...props({ is_open: true })} />);
   expect(container.firstChild).toHaveClass('outlet-healthy');
 });
+
+test('POS offline -> LAN devices grey "no data · POS offline", not down', () => {
+  const lan = [
+    { device: 'NVR-1', kind: 'nvr', state: 'pos_offline' },
+    { device: 'CCTV-1', kind: 'camera', state: 'pos_offline' },
+    { device: 'KDS-1', kind: 'kds', state: 'pos_offline' },
+  ];
+  const { container } = render(
+    <OutletCard
+      {...props({ is_open: true, overall_status: 'CRITICAL_DOWN', active_downtime_count: 1, lan }, [
+        { outlet_id: 'o1', channel: 'pos', station: 'POS-1', status: 'confirmed', cause: 'down' },
+      ])}
+    />
+  );
+  expect(screen.getAllByText('no data · POS offline').length).toBe(2); // NVR + CCTV chips
+  expect(screen.queryByText(/1\/1 down/)).not.toBeNull(); // only the POS itself
+  expect(screen.queryByText(/LAN device/)).toBeNull();
+  expect(container.querySelectorAll('.channel-down').length).toBe(1);
+});

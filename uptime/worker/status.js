@@ -164,6 +164,11 @@ export async function handleStatus(request, env) {
       s.last_seen_at && now - s.last_seen_at > staleAfter
         ? 'stale'
         : s.status;
+    // POS offline (down, switched off or closed early): the POS runs the LAN pings, so its LAN devices' last state is
+    // unknown, not "down" -> 'pos_offline' (grey, "no data · POS offline") until the POS reports again (mip 10/12).
+    // A POS with only its app closed is still on and still pinging. Display only: alerts are unchanged.
+    const pos = stations.filter((s) => s.channel === 'pos' && s.status !== 'unknown');
+    const posOffline = pos.length > 0 && !pos.some((s) => s.status === 'normal' || s.status === 'suspected' || (s.status === 'confirmed' && s.cause === 'app_closed'));
     return {
       outlet_id: o.outlet_id,
       code: displayCode(o.code), // Zeoniq display code; o.code stays the internal key
@@ -179,7 +184,7 @@ export async function handleStatus(request, env) {
       alert_message: overall === 'HEALTHY' || overall === 'UNMONITORED' ? null : composeAlert(o.name, overall, stations),
       last_alert_time: lastAlertBy[o.outlet_id]?.created_at || null,
       active_downtime_count: stations.filter((s) => s.status === 'confirmed' && s.cause !== 'app_closed').length,
-      // 'up' / 'down'; while the outlet is closed this is the last known state, and 'stale' only if the outlet is open but the POS has not reported
+      // 'up' / 'down'; 'pos_offline' while the POS is off/down; while the outlet is closed this is the last known state, and 'stale' only if the outlet is open but the POS has not reported
       lan: (lanBy[o.outlet_id] || [])
         .map((d) => ({
           device: d.device,
@@ -187,7 +192,7 @@ export async function handleStatus(request, env) {
           ip: d.ip,
           mac: d.mac || null, // present once migrations/0003_lan_mac.sql is applied
           // Outlet closed: the POS is switched off, so keep the last known state. Open + silent = POS offline -> 'stale'.
-          state: now - d.last_seen_at > staleAfter && isOutletOpen(o, now) ? 'stale' : d.ok ? 'up' : 'down',
+          state: posOffline ? 'pos_offline' : now - d.last_seen_at > staleAfter && isOutletOpen(o, now) ? 'stale' : d.ok ? 'up' : 'down',
           last_seen_at: d.last_seen_at,
           last_ok_at: d.last_ok_at,
           changed_at: d.changed_at,
