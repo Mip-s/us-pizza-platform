@@ -17,6 +17,7 @@
 //
 // Health: red = needs attention, amber = warning, green = fine, grey = no data.
 
+import { isHiddenOutlet } from '../../shared/platform.js';
 const TZ_OFFSET_MIN = 8 * 60; // MY & SG, no DST
 const MIN = 60 * 1000;
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -300,12 +301,14 @@ export async function handleHod(request, env) {
 
   const [profRes, outletsRes] = await Promise.all([
     supabase(env, auth, `/rest/v1/profiles?select=role&user_id=eq.${encodeURIComponent(user.id)}`),
-    supabase(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region&monitored=is.true&order=code'),
+    supabase(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region,country&monitored=is.true&order=code'),
   ]);
   if (!profRes.ok || !outletsRes.ok) return json({ error: 'could not load from Supabase' }, 502);
   const [profile] = await profRes.json();
   if (!HOD_ROLES.includes(profile?.role)) return json({ error: 'not allowed' }, 403);
-  const outlets = await outletsRes.json();
+  // Singapore hidden for now, one switch for every module (shared/platform.js HIDE_SINGAPORE, mip 10/12).
+  // Supabase monitored flags untouched; set HIDE_SINGAPORE to false to bring them back here and on uptime.
+  const outlets = (await outletsRes.json()).filter((o) => !isHiddenOutlet(o));
 
   const now = Date.now();
   const [{ stationsBy, hoursBy }, stock, complaints, faults, sales] = await Promise.all([

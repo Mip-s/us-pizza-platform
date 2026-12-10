@@ -6,6 +6,7 @@ import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { sbPublic } from './supabase.js';
 import { LANGS, pickLang, tr, reasonText } from './push-i18n.js';
 import { net, need, cached } from './net.js';
+import { isHiddenOutlet } from '../../shared/platform.js';
 
 const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood', google: 'Google' };
 
@@ -14,10 +15,13 @@ const PLATFORM = { grab: 'Grab', foodpanda: 'foodpanda', shopeefood: 'ShopeeFood
 //   cs     -> every customer_service user
 //   ops    -> every operations_team user (HOD)
 async function recipients(db, outletId, route) {
-  const [outletRow] = await db.get(`outlets?select=name,area_manager_id,monitored&outlet_id=eq.${outletId}`);
+  const [outletRow] = await db.get(`outlets?select=code,country,name,area_manager_id,monitored&outlet_id=eq.${outletId}`);
   const groups = {};
   // franchises / MFM kiosks (monitored = false, 6/10): nobody is alerted
   if (outletRow && outletRow.monitored === false) return { groups, outletName: outletRow.name || null };
+  // Singapore hidden for now (shared/platform.js HIDE_SINGAPORE): the alert is still saved (shows again when switched
+  // back on), but nobody is pushed
+  if (isHiddenOutlet(outletRow)) return { groups, outletName: outletRow.name || null };
   if (route.includes('outlet')) {
     const ids = (await db.get(`outlet_managers?select=user_id&outlet_id=eq.${outletId}`)).map((r) => r.user_id);
     if (outletRow?.area_manager_id) {

@@ -616,8 +616,5 @@ export function dropPausedLan(code, pings) {
   return paused ? pings.filter((p) => !paused.includes(p.device)) : pings;
 }
 
-// Outlets hidden from the uptime dashboard (config.js HIDE_SINGAPORE).
-export function isHiddenOutlet(o) {
-  if (!HIDE_SINGAPORE || !o) return false;
-  return /^SG/i.test(String(o.code || '')) || /^(SG|SGP|Singapore)$/i.test(String(o.country || '')) || /^Singapore$/i.test(String(o.region || ''));
-}
+// Outlets hidden everywhere for now (shared/platform.js HIDE_SINGAPORE).
+export { isHiddenOutlet } from '../../shared/platform.js';

@@ -1,6 +1,7 @@
 // Reads / writes for the compliance board. Supabase row-level security decides what each role sees:
 //   operations_team: every outlet · area_manager: their outlets · outlet_manager: own outlet(s)
 import { supabase, gc } from './supabase.js';
+import { isHiddenOutlet } from './platform.js'; // Singapore hidden for now (shared/platform.js HIDE_SINGAPORE)
 
 export const ROLES = ['operations_team', 'area_manager', 'outlet_manager'];
 const DAY = 24 * 60 * 60 * 1000;
@@ -51,8 +52,11 @@ export async function loadAll(userId) {
       .then(check),
   ]);
   const off = new Set(settings.filter((x) => x.is_active === false).map((x) => x.outlet_id));
-  const outlets = allOutlets.filter((o) => !off.has(o.outlet_id));
-  return { profile, outlets, rules, board, checks, chases, loadedAt: Date.now() };
+  const outlets = allOutlets.filter((o) => !off.has(o.outlet_id) && !isHiddenOutlet(o));
+  // rows of hidden outlets (Singapore for now) are left out too, so no count or list shows them
+  const shown = new Set(outlets.map((o) => o.outlet_id));
+  const keep = (r) => !r.outlet_id || shown.has(r.outlet_id);
+  return { profile, outlets, rules, board: board.filter(keep), checks: checks.filter(keep), chases: chases.filter(keep), loadedAt: Date.now() };
 }
 
 // Outlet + area manager names / phones / emails for these outlets (only outlets the viewer may see)

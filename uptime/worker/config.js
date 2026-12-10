@@ -25,7 +25,6 @@ export const PAUSED_LAN = { '004': ['AI-BOX'] };
 // - 081 Kota Damansara KDS-3 (expedite tablet .105): not on the network (mip 7/12: "just for now, ignore it")
 export const PAUSED_STATIONS = { '081': ['kds|KDS-3'] };
 
-// Outlets taken off the uptime dashboard for now (mip 7/12: "filter out singapore for now"). Left monitored in
-// Supabase for the other modules; here they are not mirrored to D1 (no alerts, heartbeats refused) and not shown.
-// To bring them back, set HIDE_SINGAPORE to false.
-export const HIDE_SINGAPORE = true;
+// Singapore outlets are hidden for now: the switch HIDE_SINGAPORE now lives in shared/platform.js (one switch for
+// uptime, the hub and every module). Uptime does not mirror them to D1 (no alerts, heartbeats refused) or show them.
+export { HIDE_SINGAPORE } from '../../shared/platform.js';

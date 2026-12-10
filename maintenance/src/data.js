@@ -7,6 +7,7 @@
 //   technician      : only faults assigned to them; ETA, arrived, on hold, fixed (notes + cost), notes, own availability
 //   central_kitchen : read-only — oven / fridge / freezer faults at every outlet (stock at risk); gets the CK notice
 import { supabase, mt } from './supabase.js';
+import { isHiddenOutlet } from './platform.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 export const ROLES = ['operations_team', 'area_manager', 'outlet_manager', 'technician', 'central_kitchen'];
@@ -40,7 +41,14 @@ export async function loadAll(userId, { closedDays = 14 } = {}) {
       .limit(1000)
       .then(check),
   ]);
-  return { profile, outlets, directory, types, assets, technicians, myTechId, open, closed, loadedAt: Date.now() };
+  // Singapore hidden for now (shared/platform.js HIDE_SINGAPORE): left out of the outlet list, report form, filters and
+  // every fault / asset list. Checked by outlet code from the directory, so technicians (no outlet access) match too.
+  const hidden = new Set(directory.filter(isHiddenOutlet).map((o) => o.outlet_id));
+  const keep = (r) => !hidden.has(r.outlet_id);
+  return {
+    profile, outlets: outlets.filter((o) => !isHiddenOutlet(o)), directory: directory.filter(keep), types, assets: assets.filter(keep),
+    technicians, myTechId, open: open.filter(keep), closed: closed.filter(keep), loadedAt: Date.now(),
+  };
 }
 
 export const loadEvents = (faultId) =>
