@@ -16,10 +16,11 @@ export const LAN_NAME_BY_IP = {
 const ALL_IPS = new Set(Object.values(LAN_NAME_BY_IP).flatMap((m) => Object.keys(m)));
 
 // pings: parseLanPings() output. Looks the outlet code up only when an override IP is present.
-export async function applyLanNames(db, outletId, pings) {
+// getCode: optional () => Promise<code> (heartbeat.js shares one lookup per request)
+export async function applyLanNames(db, outletId, pings, getCode = null) {
   if (!pings.some((p) => ALL_IPS.has(p.ip))) return pings;
-  const row = await db.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
-  const names = LAN_NAME_BY_IP[row?.code];
+  const code = getCode ? await getCode() : (await db.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first())?.code;
+  const names = LAN_NAME_BY_IP[code];
   if (!names) return pings;
   return pings.map((p) => (names[p.ip] ? { ...p, device: names[p.ip] } : p));
 }

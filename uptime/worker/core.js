@@ -458,8 +458,9 @@ function isPinged(s) {
   }
 }
 
-export async function runMonitor(db, now = Date.now()) {
-  const outlets = (await db.prepare('SELECT * FROM outlets').all()).results;
+// outlets: optional, the outlets rows already read this tick (index.js shares one read with the LAN monitor)
+export async function runMonitor(db, now = Date.now(), outlets = null) {
+  outlets ||= (await db.prepare('SELECT * FROM outlets').all()).results;
   const rows = (
     await db
       .prepare(
@@ -553,13 +554,22 @@ export async function runMonitor(db, now = Date.now()) {
   // Also re-check outlets that still have a confirmed station but did not change this pass: if the message
   // built from the CURRENT state differs from the stored one (new wording after a deploy, or a cause that
   // changed, e.g. app closed -> device silent), send a fresh alert. Unchanged text = no repeat.
-  const stored = new Map((await db.prepare('SELECT outlet_id, alert_message FROM outlet_state').all()).results.map((r) => [r.outlet_id, r.alert_message]));
   const stripBack = (m) => (m || '').replace(/^✅ .+? back online\. /, ''); // "back online" prefix belongs to one alert only
   const recheck = new Set();
   for (const { outlet, stations } of byOutlet.values()) {
     // Closed outlet: no fresh re-check alerts either (e.g. a night-time outage whose cause turns into 'app closed'
     // when the device is switched on before opening). The re-check runs once the outlet opens.
     if (!changedOutlets.has(outlet.outlet_id) && isOutletOpen(outlet, now) && stations.some((s) => s.status === 'confirmed')) recheck.add(outlet.outlet_id);
+  }
+  // Stored alert text, read only for the outlets looked at below (primary-key lookups, not the whole table each minute)
+  const need = [...changedOutlets, ...recheck];
+  const stored = new Map();
+  for (let i = 0; i < need.length; i += 50) {
+    const ids = need.slice(i, i + 50);
+    const rows = (
+      await db.prepare(`SELECT outlet_id, alert_message FROM outlet_state WHERE outlet_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()
+    ).results;
+    for (const r of rows) stored.set(r.outlet_id, r.alert_message);
   }
   const alerts = [];
   for (const outletId of [...changedOutlets, ...recheck]) {

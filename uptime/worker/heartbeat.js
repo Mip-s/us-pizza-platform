@@ -31,6 +31,10 @@ export async function handleHeartbeat(request, env, ctx) {
     .first();
   if (!tokenRow) return json({ error: 'invalid token' }, 401);
   const outletId = tokenRow.outlet_id;
+  // outlet code, read at most once per heartbeat (several steps below need it)
+  let codeP = null;
+  const outletCode = () =>
+    (codeP ||= env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first().then((r) => r?.code));
 
   let body;
   try {
@@ -40,7 +44,7 @@ export async function handleHeartbeat(request, env, ctx) {
   }
   // Android POS reporting many pings in one "lanbatch" metric (worker/lan-batch.js)
   if (hasLanBatch(body)) {
-    const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
+    const row = { code: await outletCode() };
     // Keep the last raw lanbatch body per outlet (meta table) so a misbehaving Automate flow can be checked
     // (only when the results changed, or every 30 min: this flow posts every ~90 s, 24 h a day)
     try {
@@ -59,19 +63,17 @@ export async function handleHeartbeat(request, env, ctx) {
     body = expandLanBatch(body, row?.code);
   }
 
-  let lanPings = await applyLanNames(env.DB, outletId, parseLanPings(body)).catch(() => parseLanPings(body));
+  let lanPings = await applyLanNames(env.DB, outletId, parseLanPings(body), outletCode).catch(() => parseLanPings(body));
   // No lan_mac tag (outlet still on the older telegraf.conf): take the MAC from lan_devices.csv instead
   if (lanPings.some((p) => !p.mac)) {
     try {
-      const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
-      lanPings = fillLanMacs(row?.code, lanPings);
+      lanPings = fillLanMacs(await outletCode(), lanPings);
     } catch {}
   }
   // Devices paused in config.js PAUSED_LAN (e.g. SS15 AI-BOX) are not stored, so they leave the dashboard
   if (mayHavePausedLan(lanPings)) {
     try {
-      const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
-      lanPings = dropPausedLan(row?.code, lanPings);
+      lanPings = dropPausedLan(await outletCode(), lanPings);
     } catch {}
   }
   const lanAccepted = await saveLanPings(env, outletId, lanPings);

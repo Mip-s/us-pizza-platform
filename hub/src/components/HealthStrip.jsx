@@ -39,8 +39,14 @@ export default function HealthStrip() {
   const load = useCallback(() => apiGet('/api/freshness').then(setData, () => setData(null)), []);
   useEffect(() => {
     load();
-    const timer = setInterval(load, 5 * 60 * 1000);
-    return () => clearInterval(timer);
+    // on screen only, refreshed when the tab comes back
+    const timer = setInterval(() => document.visibilityState === 'visible' && load(), 5 * 60 * 1000);
+    const onShow = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShow);
+    };
   }, [load]);
 
   if (!data?.items) return null;

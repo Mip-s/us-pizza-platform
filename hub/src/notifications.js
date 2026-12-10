@@ -79,7 +79,7 @@ export function useUnreadCount(enabled = true) {
   useEffect(() => {
     if (!enabled) return undefined;
     refresh();
-    const timer = setInterval(refresh, 60 * 1000);
+    const timer = setInterval(() => document.visibilityState === 'visible' && refresh(), 60 * 1000); // on screen only
     const onVisible = () => document.visibilityState === 'visible' && refresh();
     window.addEventListener(CHANGED, refresh);
     document.addEventListener('visibilitychange', onVisible);

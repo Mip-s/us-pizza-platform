@@ -75,29 +75,60 @@ async function readSnapshot(db) {
 // test hook: forget the shared snapshot
 export function _resetStatusSnapshot() {
   snapshot = null;
+  access.clear(); // and the cached Supabase answers (tests switch users/roles)
+}
+
+// Supabase answers per signed-in token, kept in this isolate's memory for ACCESS_MS: each open dashboard polls
+// every 30 s and every poll used to fetch the outlet list + profile from Supabase again (egress on the free plan).
+// A change of role or outlets shows up within ACCESS_MS; a token Supabase refuses is never cached.
+const ACCESS_MS = 2 * 60 * 1000;
+const access = new Map(); // auth header -> { at, promise }
+
+function userAccess(env, auth) {
+  const now = Date.now();
+  const hit = access.get(auth);
+  if (hit && now - hit.at < ACCESS_MS) return hit.promise;
+  if (access.size > 200) for (const [k, v] of access) if (now - v.at >= ACCESS_MS) access.delete(k);
+  const promise = loadAccess(env, auth);
+  access.set(auth, { at: now, promise });
+  promise.then(
+    (r) => { if (r.error && access.get(auth)?.promise === promise) access.delete(auth); },
+    () => { if (access.get(auth)?.promise === promise) access.delete(auth); }
+  );
+  return promise;
+}
+
+async function loadAccess(env, auth) {
+  const headers = { apikey: env.SUPABASE_ANON_KEY, Authorization: auth };
+  const [res, pr] = await Promise.all([
+    fetch(`${env.SUPABASE_URL}/rest/v1/outlets?select=outlet_id,code,name,region,operating_hours,opening_time,closing_time&monitored=is.true&order=code`, { headers }),
+    // Only operations staff use the uptime monitor (customer service / technicians have no card for it,
+    // and must not reach it by typing the URL either). profiles RLS returns just the caller's own row.
+    fetch(`${env.SUPABASE_URL}/rest/v1/profiles?select=role`, { headers }),
+  ]);
+  if (res.status === 401 || res.status === 403) return { error: 'session expired', status: 401 };
+  if (!res.ok) return { error: 'could not load outlets', status: 502 };
+  const outlets = (await res.json()).filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (config.js HIDE_SINGAPORE)
+  const [profile] = pr.ok ? await pr.json() : [];
+  if (!UPTIME_ROLES.includes(profile?.role)) {
+    return { error: 'Your account does not have access to the POS Uptime Monitor.', status: 403 };
+  }
+  return { outlets };
+}
+
+// test hook: forget cached Supabase answers
+export function _resetAccessCache() {
+  access.clear();
 }
 
 export async function handleStatus(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'not signed in' }, 401);
 
-  // Which outlets can this user see? (Supabase RLS decides; an invalid token -> 401)
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/outlets?select=outlet_id,code,name,region,operating_hours,opening_time,closing_time&monitored=is.true&order=code`, {
-    headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: auth },
-  });
-  if (res.status === 401 || res.status === 403) return json({ error: 'session expired' }, 401);
-  if (!res.ok) return json({ error: 'could not load outlets' }, 502);
-  const outlets = (await res.json()).filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (config.js HIDE_SINGAPORE)
-
-  // Only operations staff use the uptime monitor (customer service / technicians have no card for it,
-  // and must not reach it by typing the URL either). profiles RLS returns just the caller's own row.
-  const pr = await fetch(`${env.SUPABASE_URL}/rest/v1/profiles?select=role`, {
-    headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: auth },
-  });
-  const [profile] = pr.ok ? await pr.json() : [];
-  if (!UPTIME_ROLES.includes(profile?.role)) {
-    return json({ error: 'Your account does not have access to the POS Uptime Monitor.' }, 403);
-  }
+  // Which outlets can this user see, and may they use the uptime monitor? (Supabase RLS decides; see userAccess)
+  const acc = await userAccess(env, auth);
+  if (acc.error) return json({ error: acc.error }, acc.status);
+  const { outlets } = acc;
   if (outlets.length === 0) return json({ generated_at: Date.now(), outlets: [], alerts: [], last_alert_id: 0 });
 
   const ids = outlets.map((o) => o.outlet_id);

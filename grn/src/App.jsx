@@ -94,8 +94,14 @@ export default function App() {
   useEffect(() => {
     if (!session) return undefined;
     load();
-    const timer = setInterval(load, REFRESH_MS);
-    return () => clearInterval(timer);
+    // refresh only while the tab is on screen (saves Supabase requests), and straight away when it comes back
+    const timer = setInterval(() => document.visibilityState === 'visible' && load(), REFRESH_MS);
+    const onShow = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShow);
+    };
   }, [session, load]);
 
   const handleRefresh = async () => {
