@@ -423,6 +423,29 @@ test('LAN devices: stored + shown, never alert, never become stations', async ()
   assert.deepEqual(Object.keys(await states()).sort(), ['kds/KDS-1', 'kds/KDS-2', 'pos/POS-1']);
 });
 
+test('LAN writes: unchanged device re-saved only after the keep-alive, changes saved at once, MAC in the same write', async () => {
+  await reset();
+  await db.prepare('DELETE FROM lan_state').run();
+  const ping = (ok, mac = 'AA-BB-CC-DD-EE-01') => ({ metrics: [
+    { name: 'ping', tags: { pos_station: 'POS-1', lan_device: 'CAM-09', lan_kind: 'camera', url: '192.168.0.59', lan_mac: mac }, fields: { result_code: ok ? 0 : 1 }, timestamp: Math.floor(Date.now()/1000) },
+  ]});
+  const row = () => db.prepare("SELECT ok, mac, last_seen_at, changed_at FROM lan_state WHERE device='CAM-09'").first();
+  await send(ping(true));
+  const a = await row();
+  assert.equal(a.mac, 'AA-BB-CC-DD-EE-01'); assert.equal(a.ok, 1);
+  await new Promise((x) => setTimeout(x, 5));
+  await send(ping(true));                                           // same state, seconds later: no write
+  assert.equal((await row()).last_seen_at, a.last_seen_at);
+  await db.prepare("UPDATE lan_state SET last_seen_at = last_seen_at - ?").bind(5*MIN).run();
+  await send(ping(true));                                           // keep-alive due: written
+  assert.ok((await row()).last_seen_at > a.last_seen_at - 5*MIN);
+  await send(ping(true, 'AA-BB-CC-DD-EE-02'));                      // new MAC: written at once
+  assert.equal((await row()).mac, 'AA-BB-CC-DD-EE-02');
+  await send(ping(false));                                          // goes down: written at once
+  const d = await row();
+  assert.equal(d.ok, 0); assert.ok(d.changed_at >= a.changed_at);
+});
+
 test('LAN alert: separate, confirmed after 5 min, one grouped push, recovery, closed outlet', async () => {
   await reset();
   await db.prepare('DELETE FROM lan_state').run();

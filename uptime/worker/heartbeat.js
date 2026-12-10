@@ -11,6 +11,11 @@ import { applyLanNames } from './lan-names.js';
 import { fillLanMacs } from './lan-macs.js';
 import { monitorAndPush } from './monitor-pass.js';
 import { hasLanBatch, expandLanBatch } from './lan-batch.js';
+import { CONFIG } from './config.js';
+
+// results tag(s) of a lanbatch body, to tell whether anything changed since the last one
+const lanBatchResults = (body) =>
+  JSON.stringify((Array.isArray(body?.metrics) ? body.metrics : []).filter((m) => m?.name === 'lanbatch').map((m) => m.tags?.results));
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
@@ -37,9 +42,19 @@ export async function handleHeartbeat(request, env, ctx) {
   if (hasLanBatch(body)) {
     const row = await env.DB.prepare('SELECT code FROM outlets WHERE outlet_id = ?').bind(outletId).first();
     // Keep the last raw lanbatch body per outlet (meta table) so a misbehaving Automate flow can be checked
+    // (only when the results changed, or every 30 min: this flow posts every ~90 s, 24 h a day)
     try {
-      await env.DB.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
-        .bind(`lanbatch_last:${row?.code}`, JSON.stringify({ at: Date.now(), body }).slice(0, 4000)).run();
+      const key = `lanbatch_last:${row?.code}`;
+      const prev = await env.DB.prepare('SELECT value FROM meta WHERE key = ?').bind(key).first();
+      let same = false;
+      try {
+        const p = JSON.parse(prev?.value || 'null');
+        same = p && Date.now() - p.at < 30 * 60 * 1000 && lanBatchResults(p.body) === lanBatchResults(body);
+      } catch {}
+      if (!same) {
+        await env.DB.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
+          .bind(key, JSON.stringify({ at: Date.now(), body }).slice(0, 4000)).run();
+      }
     } catch {}
     body = expandLanBatch(body, row?.code);
   }
@@ -129,38 +144,37 @@ export async function handleHeartbeat(request, env, ctx) {
 
 // LAN devices (CCTV, printers, router ...): dashboard-only, kept apart from stations so they can never
 // raise alerts. Never lets a problem here fail the heartbeat itself.
+//
+// D1 free plan = 100k rows written per day (whole account). One statement per device (state + MAC together),
+// and an unchanged device is only re-written once its last_seen_at is LAN_KEEPALIVE_MIN old. A change (up/down,
+// IP, MAC, reporting station) is always written at once, so changed_at, LAN alerts and the dashboard colours
+// behave exactly as before; last_seen_at may lag by up to LAN_KEEPALIVE_MIN (stale needs 11 min).
 async function saveLanPings(env, outletId, pings) {
   if (!pings.length) return 0;
   const now = Date.now();
+  const keepalive = CONFIG.LAN_KEEPALIVE_MIN * 60 * 1000;
   try {
     await env.DB.batch(
       pings.map((p) =>
         env.DB.prepare(
-          `INSERT INTO lan_state (outlet_id, device, kind, ip, ok, last_seen_at, last_ok_at, changed_at, by_station)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, CASE WHEN ?5 = 1 THEN ?6 END, ?6, ?7)
+          `INSERT INTO lan_state (outlet_id, device, kind, ip, ok, last_seen_at, last_ok_at, changed_at, by_station, mac)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, CASE WHEN ?5 = 1 THEN ?6 END, ?6, ?7, ?8)
            ON CONFLICT (outlet_id, device) DO UPDATE SET
              kind = ?3, ip = ?4, by_station = ?7,
              changed_at   = CASE WHEN lan_state.ok IS NOT ?5 THEN ?6 ELSE lan_state.changed_at END,
              ok           = ?5,
              last_seen_at = ?6,
-             last_ok_at   = CASE WHEN ?5 = 1 THEN ?6 ELSE lan_state.last_ok_at END`
-        ).bind(outletId, p.device, p.kind, p.ip, p.ok, now, p.by)
+             last_ok_at   = CASE WHEN ?5 = 1 THEN ?6 ELSE lan_state.last_ok_at END,
+             mac          = COALESCE(?8, lan_state.mac)
+           WHERE lan_state.ok IS NOT ?5 OR lan_state.kind IS NOT ?3 OR lan_state.ip IS NOT ?4
+              OR lan_state.by_station IS NOT ?7 OR (?8 IS NOT NULL AND lan_state.mac IS NOT ?8)
+              OR lan_state.last_seen_at IS NULL OR ?6 - lan_state.last_seen_at >= ?9`
+        ).bind(outletId, p.device, p.kind, p.ip, p.ok, now, p.by, p.mac || null, keepalive)
       )
     );
   } catch (err) {
     console.error('lan_state write failed:', err.message);
     return 0;
-  }
-  // MAC is optional (column added by migrations/0003_lan_mac.sql): a missing column must not lose the pings above.
-  const withMac = pings.filter((p) => p.mac);
-  if (withMac.length) {
-    try {
-      await env.DB.batch(
-        withMac.map((p) =>
-          env.DB.prepare('UPDATE lan_state SET mac = ?3 WHERE outlet_id = ?1 AND device = ?2').bind(outletId, p.device, p.mac)
-        )
-      );
-    } catch {}
   }
   return pings.length;
 }
