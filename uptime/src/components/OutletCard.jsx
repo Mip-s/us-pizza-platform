@@ -235,14 +235,10 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
     </div>
 
     {/* Alert Message: green "all operational" banner takes priority once every channel is healthy */}
+    {/* Closed outlet: "Closed · opens …" shows only under the name, no second banner (mip 10/12);
+        closed early stays visible after closing time (mip 9/12) */}
     {isClosed ? (
-      <>
-        <div className="alert-message alert-closed">
-          <p>💤 {closedText}</p>
-        </div>
-        {/* closed early stays visible after closing time (mip 9/12) */}
-        {earlyStations.length > 0 && earlyBanner}
-      </>
+      earlyStations.length > 0 && earlyBanner
     ) : closedEarly ? (
       earlyBanner
     ) : allOperational ? (

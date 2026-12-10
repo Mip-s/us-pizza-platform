@@ -15,7 +15,7 @@ test('closed outlet -> grey card with when it opens', () => {
   opens.setHours(opens.getHours() + 3);
   const { container } = render(<OutletCard {...props({ is_open: false, opens_at: opens.getTime() })} />);
   expect(container.firstChild).toHaveClass('outlet-closed');
-  expect(screen.getAllByText(/Closed · opens/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Closed · opens/).length).toBe(1); // only under the name, no second banner
   expect(screen.queryByText(/operational/)).toBeNull();
 });
 
