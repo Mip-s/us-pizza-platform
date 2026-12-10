@@ -1,0 +1,4 @@
+# Local tooling for deploy + backtest. The Modal image pins its own versions inside modal_app.py.
+modal
+pandas
+openpyxl

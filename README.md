@@ -15,6 +15,7 @@ Moving to other accounts or another address: see [MIGRATION.md](MIGRATION.md).
 | `grn/` | GRN Chaser | `/grn` | `grn-chaser` | grn-chaser-uspizza |
 | `maintenance/` | Maintenance Tracker | `/maintenance` | `maintenance-tracker` | maintenance-tracker-uspizza |
 | `exception/` | Exception Agent | `/exception` | `us-pizza-exception` | us-pizza-exception |
+| `modal/` | Python apps on Modal (SetFit, LLM, Chronos-2), not part of the Worker: see [modal/README.md](modal/README.md) | – | – | – |
 
 Full git history of every old repo is kept (`git log -- uptime/worker/core.js` works).
 

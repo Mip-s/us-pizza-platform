@@ -1,0 +1,19 @@
+# Code only. Model weights, training data, sales exports and caches stay out of git.
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.pkl
+*.joblib
+*.ckpt
+checkpoints/
+review_watcher_*model*/
+*.csv
+*.xlsx
+data/
+out/
