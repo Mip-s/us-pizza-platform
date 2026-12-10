@@ -10,6 +10,7 @@
 //   grn         { missing, offenders }         POs without a GRN now / repeat-offender outlets
 //   exception   { open, outlets, data }        open exceptions (sales / discount / void, 7 days) / outlets with one / outlets with sales data
 // A module the role can't open (or whose data can't be read) is left out; the card then shows no line.
+import { isHiddenOutlet } from '../../shared/platform.js';
 import { deviceSignal, loadStations, complaintSignals, stockSignals, loadOpenFaults, salesSignals } from './hod.js';
 
 const json = (obj, status = 200) =>
@@ -31,10 +32,11 @@ const settle = (p) => p.then((v) => v, () => null);
 // service key: technicians can't read the outlets table, but their faults must still be filtered (26/10, L1).
 async function unmonitoredOutlets(env) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return new Set();
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/outlets?select=outlet_id&monitored=is.false`, {
+  // + Singapore while it is hidden (shared/platform.js HIDE_SINGAPORE)
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/outlets?select=outlet_id,code,country,region,monitored`, {
     headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` },
   });
-  return new Set(res.ok ? (await res.json()).map((o) => o.outlet_id) : []);
+  return new Set(res.ok ? (await res.json()).filter((o) => o.monitored === false || isHiddenOutlet(o)).map((o) => o.outlet_id) : []);
 }
 
 export async function handleStats(request, env) {
@@ -47,12 +49,13 @@ export async function handleStats(request, env) {
   const user = await userRes.json();
   const [profRes, outletsRes] = await Promise.all([
     sb(`/rest/v1/profiles?select=role&user_id=eq.${encodeURIComponent(user.id)}`),
-    sb('/rest/v1/outlets?select=outlet_id&monitored=is.true'),
+    sb('/rest/v1/outlets?select=outlet_id,code,country,region&monitored=is.true'),
   ]);
   const [profile] = profRes.ok ? await profRes.json() : [];
   const role = profile?.role;
   if (!role) return json({ error: 'not allowed' }, 403);
-  const ids = outletsRes.ok ? (await outletsRes.json()).map((o) => o.outlet_id) : [];
+  // Singapore hidden for now (shared/platform.js HIDE_SINGAPORE): left out of every module card number
+  const ids = outletsRes.ok ? (await outletsRes.json()).filter((o) => !isHiddenOutlet(o)).map((o) => o.outlet_id) : [];
   const mine = new Set(ids);
   const can = (k) => CAN[k].includes(role);
   const now = Date.now();

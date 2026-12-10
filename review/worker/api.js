@@ -5,6 +5,7 @@
 // area manager: their outlets, outlet manager: own outlet). Review data is then read with the
 // service key, filtered to exactly those outlets.
 
+import { isHiddenOutlet } from '../../shared/platform.js';
 import { sb } from './supabase.js';
 import { classifyPending } from './classify.js';
 import { buildWeeklyTrends } from './trends.js';
@@ -30,12 +31,12 @@ export async function whoAndWhere(request, env) {
   const user = await u.json();
   const [p, o] = await Promise.all([
     asUser(env, auth, `/rest/v1/profiles?select=full_name,role,preferred_language&user_id=eq.${encodeURIComponent(user.id)}`),
-    asUser(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region&monitored=is.true&order=code'),
+    asUser(env, auth, '/rest/v1/outlets?select=outlet_id,code,name,region,country&monitored=is.true&order=code'),
   ]);
   if (!p.ok || !o.ok) return json({ error: 'could not load your access' }, 502);
   const [profile] = await p.json();
   if (!ROLES.includes(profile?.role)) return json({ error: 'no access' }, 403);
-  return { user, role: profile.role, name: profile.full_name, language: profile.preferred_language ?? null, outlets: await o.json() };
+  return { user, role: profile.role, name: profile.full_name, language: profile.preferred_language ?? null, outlets: (await o.json()).filter((x) => !isHiddenOutlet(x)) }; // Singapore hidden for now (shared/platform.js)
 }
 
 const inList = (ids) => `in.(${ids.join(',')})`;

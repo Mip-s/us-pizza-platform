@@ -10,6 +10,7 @@
 import { sb, sbPublic } from './supabase.js';
 import { pushSender } from './push.js';
 import { summary } from './messages.js';
+import { isHiddenOutlet } from '../../shared/platform.js';
 
 const BUDGET = 40; // requests this run may spend on pushes (cap is 50; the rest is reads / writes)
 
@@ -36,7 +37,11 @@ export async function runNotify(env) {
   ]);
   const outletBy = Object.fromEntries(outlets.map((o) => [o.outlet_id, o]));
   const amUser = Object.fromEntries(ams.map((a) => [a.id, a.user_id]));
-  const list = pending.map((e) => ({ ...e, code: outletBy[e.outlet_id]?.code || '?', name: outletBy[e.outlet_id]?.name || '' }));
+  // Singapore hidden for now (shared/platform.js HIDE_SINGAPORE): not pushed, but still marked notified below, so
+  // turning Singapore back on doesn't send a pile of old exceptions at once.
+  const list = pending
+    .filter((e) => !isHiddenOutlet(outletBy[e.outlet_id]))
+    .map((e) => ({ ...e, code: outletBy[e.outlet_id]?.code || '?', name: outletBy[e.outlet_id]?.name || '' }));
 
   // who gets which exceptions
   const people = new Map(); // user_id -> { lang, items }
@@ -62,6 +67,7 @@ export async function runNotify(env) {
   const notes = [];
   let skipped = 0;
   for (const [uid, p] of people) {
+    if (!p.items.length) continue; // only hidden (Singapore) exceptions pending: nothing to tell
     const cost = send.devices(uid);
     const msg = summary(p.items, p.lang);
     const one = new Set(p.items.map((e) => e.code)).size === 1;

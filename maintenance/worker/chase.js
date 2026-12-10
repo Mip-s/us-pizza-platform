@@ -5,6 +5,7 @@
 
 import { sb, sbPublic } from './supabase.js';
 import { pushToUser } from './push.js';
+import { isHiddenOutlet } from '../../shared/platform.js';
 import { decide, compose, isOpen, STALE_DAYS, STALE_TELL_DAYS, CONFIRM_H } from './rules.js';
 
 const FIELDS =
@@ -61,6 +62,7 @@ export async function runChaser(env, now = Date.now(), { send = pushToUser } = {
   const outletBy = Object.fromEntries(outlets.map((o) => [o.outlet_id, o]));
   const typeBy = Object.fromEntries(types.map((t) => [t.asset_type, t]));
   const todo = faults
+    .filter((f) => !isHiddenOutlet(outletBy[f.outlet_id])) // Singapore hidden for now (shared/platform.js): no reminders
     .map((f) => ({ f, act: decide({ ...f, uncovered: uncovered.has(f.id) }, typeBy[f.asset_type], now, { open: isOpen(outletBy[f.outlet_id], now) }) }))
     .filter(({ act }) => act.chaseTech || act.notifyCk || act.notifyOps || act.ckBack || act.notifyOutlet || act.autoClose)
     // urgent first, so a busy run defers the minor ones

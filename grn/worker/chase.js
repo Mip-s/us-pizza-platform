@@ -2,6 +2,7 @@
 // Only GRN checks exist: one per outlet per PO delivery date (SQL run_compliance).
 
 import { sb, sbPublic } from './supabase.js';
+import { isHiddenOutlet } from '../../shared/platform.js';
 import { pushSender } from './push.js';
 import { decide, compose, pickLanguage, localDate, STALE_DAYS, buildSummary, fill, shortDate, decideUploadReminder, uploadReminderText } from './rules.js';
 
@@ -52,7 +53,7 @@ export async function runChaser(env, now = Date.now(), { send = pushSender(), ca
   const tpl = Object.fromEntries(templates.map((t) => [`${t.template_key}:${t.language}`, t]));
   const lbl = Object.fromEntries(labels.map((t) => [`${t.submission_type}:${t.language}`, t.label]));
 
-  const todo = open
+  let todo = open
     .map((c) => ({ c, off: offBy[`${c.outlet_id}:${c.submission_type}`], act: decide(c, offBy[`${c.outlet_id}:${c.submission_type}`], now) }))
     .filter((x) => x.act.chase || x.act.escalate);
   if (!todo.length) return result;
@@ -71,6 +72,9 @@ export async function runChaser(env, now = Date.now(), { send = pushSender(), ca
   const profiles = userIds.length ? await pub.get(`profiles?select=user_id,role,preferred_language&user_id=in.(${userIds.join(',')})`) : [];
 
   const outletBy = Object.fromEntries(outlets.map((o) => [o.outlet_id, o]));
+  // Singapore hidden for now (shared/platform.js HIDE_SINGAPORE): no chase / escalation for them; checks stay as they are
+  todo = todo.filter((x) => !isHiddenOutlet(outletBy[x.c.outlet_id]));
+  if (!todo.length) return result;
   const outletLang = Object.fromEntries(settings.map((s) => [s.outlet_id, s.default_language]));
   const profileBy = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
   const amUserBy = Object.fromEntries(ams.map((a) => [a.id, a.user_id]));
@@ -224,7 +228,7 @@ export async function sendSummaries(env, now = Date.now(), { send = pushSender()
   const since = localDate(now - STALE_DAYS * DAY);
   const [ams, outlets, checks, board, templates, sent] = await Promise.all([
     pub.get('area_managers?select=id,user_id'),
-    pub.get('outlets?select=outlet_id,code,area_manager_id&area_manager_id=not.is.null'),
+    pub.get('outlets?select=outlet_id,code,area_manager_id&area_manager_id=not.is.null').then((l) => l.filter((o) => !isHiddenOutlet(o))), // Singapore hidden for now
     db.get(`compliance_checks?select=outlet_id,business_date,status,uploads_seen&submission_type=eq.grn&status=in.(pending,missing)&business_date=gte.${since}`),
     db.get('outlet_compliance?select=outlet_id&submission_type=eq.grn&is_repeat_offender=is.true'),
     db.get('message_templates?select=*&template_key=eq.summary'),

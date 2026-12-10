@@ -3,6 +3,8 @@
 // security on public.outlets: operations = all, area / outlet managers = their own), only outlets the hub monitors
 // (no franchises, no MFM). Everything else in this Worker is read with the service key and filtered to these outlets.
 
+import { isHiddenOutlet } from '../../shared/platform.js';
+
 export const ROLES = ['operations_team', 'area_manager', 'outlet_manager'];
 
 export const json = (obj, status = 200) =>
@@ -22,6 +24,6 @@ export async function who(request, env) {
   if (!pRes.ok || !oRes.ok) return json({ error: 'could not check your account' }, 502);
   const [profile] = await pRes.json();
   if (!profile || !ROLES.includes(profile.role)) return json({ error: 'no access' }, 403);
-  const outlets = await oRes.json();
+  const outlets = (await oRes.json()).filter((o) => !isHiddenOutlet(o)); // Singapore hidden for now (shared/platform.js)
   return { user, profile, outlets, isOps: profile.role === 'operations_team' };
 }
