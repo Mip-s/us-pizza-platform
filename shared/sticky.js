@@ -1,7 +1,7 @@
 // Remembered filters + last-loaded data, shared by every app (9/12). Copied into each app by scripts/sync-shared.mjs:
 // edit this file, never the copies.
 //
-// Filters: useSticky('review', { platform: '', ... }) keeps the picks in localStorage, per browser. The region is
+// Filters: useSticky('review', { platform: '', ... }) keeps the picks in localStorage, per account on this browser. The region is
 // kept once for all apps ('ops.f.region'), so picking Penang in one app shows Penang in the others too.
 // A link's ?q= / ?outlet= (hub, push alerts) is passed in as an override for that visit and isn't remembered.
 //
@@ -9,7 +9,18 @@
 // away and refreshes in the background. Cleared on sign-out (clearCache) and ignored for another user.
 import { useEffect, useState } from 'react';
 
-const F = 'ops.f.';
+// Filters are kept per account (mip, 10/12): two managers sharing one PC each get their own picks. The signed-in
+// user is read from supabase-js's own session entry (same key as hub/static/nav.js); no session = 'anon'.
+const TOKEN_KEY = 'sb-yqigynppqmhmsohwrdof-auth-token';
+function currentUser() {
+  try {
+    const s = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
+    return s?.user?.id || s?.currentSession?.user?.id || 'anon';
+  } catch {
+    return 'anon';
+  }
+}
+const fkey = (name) => `ops.f.${currentUser()}.${name}`;
 const C = 'ops.cache.';
 const SHARED = ['region']; // filter keys kept once for every app
 const MAX_CACHE_CHARS = 1500000; // ~3 MB of localStorage (UTF-16); bigger answers just aren't cached
@@ -33,23 +44,23 @@ function put(key, value) {
 
 // Remembered values for these filter keys (only the keys in `defaults`, only the same type).
 export function readSticky(app, defaults) {
-  const saved = get(F + app) || {};
+  const saved = get(fkey(app)) || {};
   const out = { ...defaults };
   for (const k of Object.keys(defaults)) {
-    const v = SHARED.includes(k) ? get(F + k) : saved[k];
+    const v = SHARED.includes(k) ? get(fkey(k)) : saved[k];
     if (v !== undefined && typeof v === typeof defaults[k]) out[k] = v;
   }
   return out;
 }
 
 export function writeSticky(app, value, keys) {
-  const own = { ...(get(F + app) || {}) }; // merge: an app can remember several filter groups under one name
+  const own = { ...(get(fkey(app)) || {}) }; // merge: an app can remember several filter groups under one name
   for (const k of keys) {
     if (!(k in value)) continue;
-    if (SHARED.includes(k)) put(F + k, value[k]);
+    if (SHARED.includes(k)) put(fkey(k), value[k]);
     else own[k] = value[k];
   }
-  put(F + app, own);
+  put(fkey(app), own);
 }
 
 // Like useState for a filter object. `defaults` lists the keys to remember. `overrides` come from the link (hub, push
