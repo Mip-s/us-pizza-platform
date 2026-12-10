@@ -15,10 +15,31 @@ export const LAN_CONFIRM_MIN = CONFIG.LAN_CONFIRM_MIN;
 const list = (names) => (names.length > 6 ? `${names.slice(0, 6).join(', ')} +${names.length - 6}` : names.join(', '));
 const short = (name) => String(name || '').replace(/^US Pizza\s+/i, '');
 
-export function lanTexts(kind, outletName, names, lang) {
+// CCTV = the NVR + its cameras. Handled as one group per outlet (10/12, mip "alerts for cctv too, just like kds").
+export const CCTV_KINDS = new Set(['nvr', 'camera']);
+// A CCTV device that is already down this long rides along with a CCTV alert that is going out anyway, so cameras
+// that drop together (switch/NVR/power cut) give ONE push, not one per minute as each passes LAN_CONFIRM_MIN.
+export const CCTV_GROUP_MIN = 1;
+
+// allCctv: { n } when EVERY CCTV device of the outlet is down/alerted -> one short "ALL CCTV DOWN" line
+export function lanTexts(kind, outletName, names, lang, allCctv = null) {
   const T = (en, vars) => tr(lang, en, vars);
   const name = short(outletName) || T('Unknown Outlet');
   const what = list(names);
+  if (allCctv) {
+    // other LAN devices in the same push are listed after it ("ALL CCTV (12) + KDS-1")
+    const n = allCctv.n;
+    const extra = names.length ? ` + ${what}` : '';
+    return kind === 'down'
+      ? {
+          title: T('📹 {name} · ALL CCTV DOWN ({n} devices)', { name, n }) + extra,
+          body: T('{name}: NVR and all cameras not replying for {min} min. Check power, cable and network at the outlet.', { name, min: LAN_CONFIRM_MIN }),
+        }
+      : {
+          title: T('✅ {name} · ALL CCTV BACK ({n} devices)', { name, n }) + extra,
+          body: T('{name}: NVR and all cameras are replying again.', { name }),
+        };
+  }
   if (kind === 'down') {
     return {
       title: T('📹 {name} · LAN {what} NOT RESPONDING', { name, what }),
@@ -53,14 +74,25 @@ export async function runLanMonitor(db, now = Date.now(), outletRows = null) {
     const open = isOutletOpen(outlet, now);
     const fresh = (r) => now - r.last_seen_at <= CONFIG.HEARTBEAT_TIMEOUT_MIN * MIN;
     const sort = (a, b) => a.device.localeCompare(b.device, undefined, { numeric: true });
-    const newlyDown = devs.filter((r) => fresh(r) && !r.ok && !r.alerted && open && now - r.changed_at >= LAN_CONFIRM_MIN * MIN).sort(sort);
+    const newlyDown = devs.filter((r) => fresh(r) && !r.ok && !r.alerted && open && now - r.changed_at >= LAN_CONFIRM_MIN * MIN);
+    // CCTV burst: if a CCTV alert goes out now, take along the other CCTV devices already down >= CCTV_GROUP_MIN
+    if (newlyDown.some((r) => CCTV_KINDS.has(r.kind))) {
+      for (const r of devs) {
+        if (CCTV_KINDS.has(r.kind) && fresh(r) && !r.ok && !r.alerted && !newlyDown.includes(r) && now - r.changed_at >= CCTV_GROUP_MIN * MIN) newlyDown.push(r);
+      }
+    }
+    newlyDown.sort(sort);
     const back = devs.filter((r) => fresh(r) && r.ok && r.alerted).sort(sort);
+    const cctv = devs.filter((r) => CCTV_KINDS.has(r.kind));
     for (const r of newlyDown) set(r, 1);
     for (const r of back) set(r, 0);
     for (const [kind, group] of [['down', newlyDown], ['back', back]]) {
       if (!group.length) continue;
-      const names = group.map((r) => r.device);
-      const texts = Object.fromEntries(LANGS.map((l) => [l, lanTexts(kind, outlet.name, names, l)]));
+      // every CCTV device of the outlet in this push -> name them as one "ALL CCTV (n)" instead of 12 camera names
+      const cctvIn = group.filter((r) => CCTV_KINDS.has(r.kind));
+      const whole = cctv.length >= 2 && cctvIn.length === cctv.length;
+      const others = group.filter((r) => !whole || !CCTV_KINDS.has(r.kind)).map((r) => r.device);
+      const texts = Object.fromEntries(LANGS.map((l) => [l, lanTexts(kind, outlet.name, others, l, whole ? { n: cctv.length } : null)]));
       alerts.push({
         outlet,
         overall: kind === 'down' ? 'LAN_DOWN' : 'LAN_OK',

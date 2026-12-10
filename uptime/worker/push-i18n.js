@@ -5,6 +5,10 @@ export const LANGS = ['en', 'ms', 'zh', 'my'];
 export const pickLang = (l) => (LANGS.includes(l) ? l : 'en');
 
 const ms = {
+  '📹 {name} · ALL CCTV DOWN ({n} devices)': '📹 {name} · SEMUA CCTV ROSAK ({n} peranti)',
+  '{name}: NVR and all cameras not replying for {min} min. Check power, cable and network at the outlet.': '{name}: NVR dan semua kamera tiada respons selama {min} minit. Semak kuasa, kabel dan rangkaian di cawangan.',
+  '✅ {name} · ALL CCTV BACK ({n} devices)': '✅ {name} · SEMUA CCTV PULIH ({n} peranti)',
+  '{name}: NVR and all cameras are replying again.': '{name}: NVR dan semua kamera sudah memberi respons semula.',
   '📹 {name} · LAN {what} NOT RESPONDING': '📹 {name} · LAN {what} TIADA RESPONS',
   '{name}: no reply from {what} for {min} min. Check power, cable and network at the outlet.': '{name}: tiada respons daripada {what} selama {min} minit. Semak kuasa, kabel dan rangkaian di cawangan.',
   '✅ {name} · LAN {what} BACK': '✅ {name} · LAN {what} PULIH',
@@ -35,6 +39,10 @@ const ms = {
 };
 
 const zh = {
+  '📹 {name} · ALL CCTV DOWN ({n} devices)': '📹 {name} · 所有监控摄像头离线（{n} 台设备）',
+  '{name}: NVR and all cameras not replying for {min} min. Check power, cable and network at the outlet.': '{name}：NVR 和所有摄像头已 {min} 分钟无响应。请检查门店的电源、线缆和网络。',
+  '✅ {name} · ALL CCTV BACK ({n} devices)': '✅ {name} · 所有监控摄像头已恢复（{n} 台设备）',
+  '{name}: NVR and all cameras are replying again.': '{name}：NVR 和所有摄像头已恢复响应。',
   '📹 {name} · LAN {what} NOT RESPONDING': '📹 {name} · 局域网 {what} 无响应',
   '{name}: no reply from {what} for {min} min. Check power, cable and network at the outlet.': '{name}：{what} 已 {min} 分钟无响应。请检查分店的电源、网线和网络。',
   '✅ {name} · LAN {what} BACK': '✅ {name} · 局域网 {what} 已恢复',
@@ -65,6 +73,10 @@ const zh = {
 };
 
 const my = {
+  '📹 {name} · ALL CCTV DOWN ({n} devices)': '📹 {name} · CCTV အားလုံး ပျက်နေ (စက် {n} လုံး)',
+  '{name}: NVR and all cameras not replying for {min} min. Check power, cable and network at the outlet.': '{name}: NVR နှင့် ကင်မရာအားလုံး {min} မိနစ် တုံ့ပြန်မှု မရှိ။ ဆိုင်ရှိ လျှပ်စစ်၊ ကြိုးနှင့် ကွန်ရက်ကို စစ်ဆေးပါ။',
+  '✅ {name} · ALL CCTV BACK ({n} devices)': '✅ {name} · CCTV အားလုံး ပြန်ကောင်းသွား (စက် {n} လုံး)',
+  '{name}: NVR and all cameras are replying again.': '{name}: NVR နှင့် ကင်မရာအားလုံး ပြန်လည်တုံ့ပြန်နေပါပြီ။',
   '📹 {name} · LAN {what} NOT RESPONDING': '📹 {name} · LAN {what} တုံ့ပြန်မှု မရှိ',
   '{name}: no reply from {what} for {min} min. Check power, cable and network at the outlet.': '{name}: {what} မှ {min} မိနစ် တုံ့ပြန်မှု မရှိပါ။ ဆိုင်ခွဲရှိ မီးလိုင်း၊ ကေဘယ်နှင့် ကွန်ရက်ကို စစ်ဆေးပါ။',
   '✅ {name} · LAN {what} BACK': '✅ {name} · LAN {what} ပြန်ကောင်းသွား',
