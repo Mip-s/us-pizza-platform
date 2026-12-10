@@ -495,6 +495,43 @@ test('LAN alert: separate, confirmed after 5 min, one grouped push, recovery, cl
   if (closedNow) assert.equal((await runLanMonitor(db, Date.now()))[0]?.overall, 'LAN_OK', 'closed: recovery allowed');
 });
 
+test('CCTV alert: cameras that drop together give one push, "ALL CCTV" when NVR + every camera is down', async () => {
+  await reset();
+  await db.prepare('DELETE FROM lan_state').run();
+  const lan = (devs) => ({ metrics: [
+    ...tg().metrics,
+    ...devs.map(([d, k, ok]) =>
+      ({ name: 'ping', tags: { pos_station: 'POS-1', lan_device: d, lan_kind: k, url: '192.168.0.5' }, fields: { result_code: ok ? 0 : 1 }, timestamp: Math.floor(Date.now()/1000) })),
+  ]});
+  const all = (nvr, c1, c2, kds) => lan([['NVR', 'nvr', nvr], ['CCTV Cashier', 'camera', c1], ['CCTV Dining', 'camera', c2], ['KDS-1', 'kds', kds]]);
+  await send(all(true, true, true, true));
+  await send(all(true, false, true, true));                 // one camera drops first
+  await db.prepare("UPDATE lan_state SET changed_at = changed_at - ? WHERE device = 'CCTV Cashier'").bind(6*MIN).run();
+  await send(all(true, false, false, true));                // a second camera dropped 2 min ago
+  await db.prepare("UPDATE lan_state SET changed_at = changed_at - ? WHERE device = 'CCTV Dining'").bind(2*MIN).run();
+  let a = await runLanMonitor(db, Date.now());
+  assert.equal(a.length, 1, 'one push for both cameras');
+  assert.match(a[0].texts.en.title, /LAN CCTV Cashier, CCTV Dining NOT RESPONDING/);
+  assert.equal((await runLanMonitor(db, Date.now() + 10*MIN)).length, 0, 'no repeat');
+  await send(all(true, true, true, true));                  // both cameras back: one "back" push naming them
+  a = await runLanMonitor(db, Date.now());
+  assert.equal(a.length, 1); assert.match(a[0].texts.en.title, /LAN CCTV Cashier, CCTV Dining BACK/);
+  // power cut: NVR + both cameras + KDS drop; the NVR passes 5 min first and takes the cameras along.
+  // A KDS still waits its full LAN_CONFIRM_MIN (CCTV grouping does not touch other devices).
+  await send(all(false, false, false, false));
+  await db.prepare("UPDATE lan_state SET changed_at = changed_at - ? WHERE device = 'NVR'").bind(6*MIN).run();
+  await db.prepare("UPDATE lan_state SET changed_at = changed_at - ? WHERE device <> 'NVR'").bind(2*MIN).run();
+  a = await runLanMonitor(db, Date.now());
+  assert.equal(a.length, 1);
+  assert.match(a[0].texts.en.title, /· ALL CCTV DOWN \(3 devices\)$/);
+  assert.equal((await db.prepare("SELECT alerted FROM lan_state WHERE device = 'KDS-1'").first()).alerted, 0, 'KDS not confirmed yet');
+  await send(all(true, true, true, true));
+  a = await runLanMonitor(db, Date.now());
+  assert.equal(a.length, 1); assert.match(a[0].texts.en.title, /ALL CCTV BACK \(3 devices\)$/);
+  assert.match(a[0].texts.ms.title, /SEMUA CCTV PULIH/);
+  assert.equal((await db.prepare('SELECT COUNT(*) n FROM alerts').first()).n, 0, 'outlet alerts untouched');
+});
+
 test('closed outlet: changed message (e.g. night outage turns into "app closed") sends no re-check alert until it opens', async () => {
   await reset();
   await send(tg()); await runMonitor(db, Date.now());
