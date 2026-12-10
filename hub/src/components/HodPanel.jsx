@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiGet } from '../api.js';
-import { readCache, writeCache } from '../sticky.js';
+import { readCache, useStickyValue, writeCache } from '../sticky.js';
 import { useAuth } from '../auth.jsx';
 import { t } from '../i18n.js';
 
@@ -108,12 +108,19 @@ const ago = (ms) => {
 };
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' });
 
+// Shorter label for the narrow table cells; the full text stays in the hover title (10/12: GRN OK text was cut off)
+function pillText(text) {
+  const m = String(text).match(/^GRN OK \((\d+) of (\d+) missed, \d+ days\)$/);
+  if (m) return t('GRN OK ({n}/{d} missed)', { n: m[1], d: m[2] });
+  return signalText(text);
+}
+
 function StatusPill({ status, text }) {
   const h = HEALTH[status] || HEALTH.grey;
   return (
-    <span className={`pill pill-${status}`} title={signalText(text)}>
+    <span className={`pill pill-${status}`} title={text != null ? signalText(text) : undefined}>
       <span className="pill-icon" aria-hidden="true">{h.icon}</span>
-      {text != null ? signalText(text) : t(h.short)}
+      {text != null ? pillText(text) : t(h.short)}
     </span>
   );
 }
@@ -141,7 +148,11 @@ export default function HodPanel({ scoped = false }) {
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState(null); // null = all, or a health key
   const [query, setQuery] = useState(''); // search: outlet code / name / region / issue
-  const [openRegions, setOpenRegions] = useState(() => new Set());
+  // Each region's open/closed choice (10/12). Without a filter or search: remembered per account on this browser
+  // (closed by default). With a filter or search: regions start open and the person's clicks hold until the filter
+  // or search changes. The minute refresh never touches either.
+  const [openRegions, setOpenRegions] = useStickyValue('hub', 'regionOpen', {});
+  const [filteredOpen, setFilteredOpen] = useState({});
   // "Needs attention": collapsible (remembered) + 10 per page, so ops can get to the region list quickly
   const [attOpen, setAttOpen] = useState(() => {
     try { return localStorage.getItem(ATT_KEY) !== '0'; } catch { return true; }
@@ -225,6 +236,8 @@ export default function HodPanel({ scoped = false }) {
   };
   // picking a health filter above opens the region list for this visit, so the filtered outlets are visible
   useEffect(() => { if (filter) setRegOpen(true); }, [filter]);
+  // a new filter or search starts with its regions open again
+  useEffect(() => { setFilteredOpen({}); }, [filter, query]);
   const toggleAtt = () => {
     const v = !attOpen;
     setAttOpen(v);
@@ -253,12 +266,14 @@ export default function HodPanel({ scoped = false }) {
     .map((r) => ({ ...r, list: r.outlets.filter((o) => (!filter || o.health === filter) && matches(o)) }))
     .filter((r) => !(filter || q) || r.list.length > 0);
   const shownCount = shown.reduce((n, r) => n + r.list.length, 0);
-  const toggleRegion = (name) =>
-    setOpenRegions((s) => {
-      const n = new Set(s);
-      n.has(name) ? n.delete(name) : n.add(name);
-      return n;
-    });
+  const narrowed = Boolean(filter) || Boolean(q);
+  const regionIsOpen = (name) =>
+    narrowed ? filteredOpen[name] ?? true : Boolean(openRegions && openRegions[name]);
+  const toggleRegion = (name) => {
+    const v = !regionIsOpen(name);
+    if (narrowed) setFilteredOpen((s) => ({ ...s, [name]: v }));
+    else setOpenRegions((s) => ({ ...(s && typeof s === 'object' ? s : {}), [name]: v }));
+  };
 
   return (
     <section className="hod" aria-labelledby="hod-title">
@@ -433,7 +448,7 @@ export default function HodPanel({ scoped = false }) {
         <div className="regions">
           {shown.map((r) => {
             const { list } = r;
-            const isOpen = openRegions.has(r.name) || Boolean(filter) || Boolean(q);
+            const isOpen = regionIsOpen(r.name);
             return (
               <div key={r.name} className="region">
                 <button type="button" className="region-row" aria-expanded={isOpen} onClick={() => toggleRegion(r.name)}>
