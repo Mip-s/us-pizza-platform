@@ -7,7 +7,8 @@ import { supabase } from './supabase.js';
 import { t } from './i18n.js';
 
 // Same VAPID public key as every module (their Workers sign pushes with the matching private key).
-export const VAPID_PUBLIC_KEY = 'BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0';
+import { VAPID_PUBLIC_KEY } from './platform.js'; // shared/platform.js
+export { VAPID_PUBLIC_KEY };
 
 function keyBytes(base64) {
   const padding = '='.repeat((4 - (base64.length % 4)) % 4);

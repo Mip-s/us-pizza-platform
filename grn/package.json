@@ -11,8 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test test/*.test.mjs",
-    "preview": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "preview": "wrangler dev"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",

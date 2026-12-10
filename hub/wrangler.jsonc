@@ -1,3 +1,6 @@
+// LOCAL DEV ONLY (wrangler dev inside this folder). NOT deployed: the live Worker is built from the ROOT
+// wrangler.jsonc + worker.js. Never run `wrangler deploy` here: it would replace us-pizza-operations or an old
+// forwarder with this one app (and its old crons).
 // US Pizza Operations hub — React app (./dist) + small API, served by a Cloudflare Worker.
 // Deploy: git push (Cloudflare Builds) or `npm run deploy`
 {

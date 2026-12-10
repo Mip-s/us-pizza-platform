@@ -5,7 +5,9 @@
   "scripts": {
     "build": "node scripts/build-all.mjs",
     "deploy": "npm run build && wrangler deploy",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "check:config": "node scripts/check-platform-config.mjs",
+    "outlet-hosts": "python3 hub/scripts/set_outlet_host.py"
   },
   "devDependencies": {
     "wrangler": "^4.137.0"
