@@ -41,5 +41,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Account settings in one place (shared/platform.js = wrangler.jsonc vars = nav.js)
+        run: node scripts/check-platform-config.mjs
       - run: npm run build
       - run: npx wrangler deploy --dry-run --outdir /tmp/bundle

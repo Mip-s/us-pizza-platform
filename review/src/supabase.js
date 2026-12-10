@@ -1,13 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 import { clearCache } from './sticky.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, HUB_URL } from './platform.js';
 
 // Public values only (same project + key as the hub, so the hub login is shared on the same site).
-export const supabase = createClient(
-  'https://yqigynppqmhmsohwrdof.supabase.co',
-  'sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq'
-);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-export const HUB_URL = 'https://us-pizza-operations.fazdagroll.workers.dev/';
+export { HUB_URL }; // shared/platform.js
 
 async function token() {
   const { data } = await supabase.auth.getSession();

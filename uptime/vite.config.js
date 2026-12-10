@@ -3,11 +3,10 @@ import react from '@vitejs/plugin-react';
 import { chunks } from '../shared/vite-chunks.mjs';
 
 // Built under /uptime so it works inside the Operations hub. Output goes to build/ (the root build script and
-// the old wrangler.jsonc read it from there). .env keeps the REACT_APP_* names from the Create React App days.
+// the old wrangler.jsonc read it from there). Supabase URL/key and the VAPID key come from shared/platform.js (src/platform.js).
 export default defineConfig({
   base: '/uptime/',
   plugins: [react(), legacyManifest()],
-  envPrefix: ['VITE_', 'REACT_APP_'],
   build: { outDir: 'build', ...chunks },
   server: { proxy: { '/uptime/api': 'http://127.0.0.1:8787' } },
   // page tests only (src/); the Worker tests use node --test (npm run test:worker)

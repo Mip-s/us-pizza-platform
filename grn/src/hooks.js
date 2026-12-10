@@ -5,7 +5,8 @@ import { supabase } from './supabase.js';
 import { t } from './i18n.js';
 
 // Same VAPID public key as the uptime monitor (the Workers sign pushes with the matching private key).
-export const VAPID_PUBLIC_KEY = 'BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0';
+import { VAPID_PUBLIC_KEY } from './platform.js'; // shared/platform.js
+export { VAPID_PUBLIC_KEY };
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
