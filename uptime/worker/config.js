@@ -10,6 +10,8 @@ export const CONFIG = {
   CLOSED_EARLY_MIN: 30,        // a station that stops within this long before closing = 'closed early', not down
                                // (from 23/11-2/12 data: covers ~7 in 10 normal shutdowns, hid 1 real outage)
   LAN_CONFIRM_MIN: 5,          // a LAN device (CCTV, printer...) must be down this long before it alerts
+  LAN_KEEPALIVE_MIN: 4,        // an UNCHANGED LAN device is re-saved at most this often (D1 free = 100k writes/day);
+                               // changes are saved at once. Keep well under HEARTBEAT_TIMEOUT_MIN.
 };
 
 // --- Temporarily switched off ---------------------------------------------
