@@ -24,7 +24,8 @@ export const withPings = (outletId, channel, rows, lan) => {
       outlet_id: outletId,
       channel,
       station: d.device,
-      status: d.state === 'down' ? 'confirmed' : d.state === 'stale' ? 'stale' : 'normal',
+      status: d.state === 'down' ? 'confirmed' : d.state === 'stale' || d.state === 'pos_offline' ? 'stale' : 'normal',
+      pos_offline: d.state === 'pos_offline', // POS off/down: it does the pinging, so no data
       cause: d.state === 'down' ? 'ping' : null,
       last_seen_at: d.last_seen_at,
       last_ok_at: d.last_ok_at,

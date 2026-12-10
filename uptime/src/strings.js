@@ -2,6 +2,7 @@
 // Placeholders like {n} must stay as they are. Alert texts from worker/core.js are matched in alertText() (App.js).
 const ms = {
   'Closed now · {n}': 'Ditutup sekarang · {n}',
+  'no data · POS offline': 'tiada data · POS di luar talian',
   'Closed · opens {time}': 'Ditutup · buka {time}', 'Closed': 'Ditutup',
   "Card readers": "Pembaca kad",
   "Speakers": "Pembesar suara",
@@ -93,6 +94,7 @@ const ms = {
 
 const zh = {
   'Closed now · {n}': '现已打烊 · {n}',
+  'no data · POS offline': '无数据 · POS 离线',
   'Closed · opens {time}': '已打烊 · {time} 开门', 'Closed': '已打烊',
   "Card readers": "刷卡机",
   "Speakers": "扬声器",
@@ -184,6 +186,7 @@ const zh = {
 
 const my = {
   'Closed now · {n}': 'ယခု ပိတ်ထား · {n}',
+  'no data · POS offline': 'ဒေတာ မရှိ · POS အော့ဖ်လိုင်း',
   'Closed · opens {time}': 'ပိတ်ထား · {time} ဖွင့်မည်', 'Closed': 'ပိတ်ထား',
   "Card readers": "ကတ်ဖတ်စက်များ",
   "Speakers": "စပီကာများ",

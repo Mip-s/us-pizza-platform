@@ -169,7 +169,7 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
                         <span className={`station-dot ${isDown ? 'station-down' : isClosed ? 'station-closed' : isEarly ? 'station-early' : isUnknown ? 'station-unknown' : 'station-ok'}`} />
                         <span className="station-name">{s.station}</span>
                         <span className="station-status">
-                          {isDown ? t('down') : isClosed ? t('app closed · contact staff') : isEarly ? t('closed early') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
+                          {isDown ? t('down') : isClosed ? t('app closed · contact staff') : isEarly ? t('closed early') : s.pos_offline ? t('no data · POS offline') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
                           {s.last_seen_at && <small className="station-seen"> · {seenLabel(s.last_ok_at)}</small>}
                         </span>
                         {isDevice && <span className="device-caret">{openDevices.has(devKey) ? '▲' : '▼'}</span>}
@@ -187,7 +187,9 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
       {LAN_KIND_ORDER.filter((k) => (outlet.lan || []).some((d) => (LAN_KIND_LABEL[d.kind] ? d.kind : 'other') === k)).map((kind) => {
         const lan = outlet.lan.filter((d) => (LAN_KIND_LABEL[d.kind] ? d.kind : 'other') === kind);
         const downN = lan.filter((d) => d.state === 'down').length;
-        const staleN = lan.filter((d) => d.state === 'stale').length;
+        // 'pos_offline' = the POS (which pings these) is off or down: no data, grey, not counted as down (mip 10/12)
+        const posOffline = lan.every((d) => d.state === 'pos_offline');
+        const staleN = lan.filter((d) => d.state === 'stale' || d.state === 'pos_offline').length;
         const expandKey = `${outlet.outlet_id}:lan-${kind}`;
         const isExpanded = expandedChannels.has(expandKey);
         return (
@@ -202,6 +204,8 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
               <span className="channel-meta">
                 {downN > 0
                   ? t('{n}/{total} down', { n: downN, total: lan.length })
+                  : posOffline
+                  ? t('no data · POS offline')
                   : staleN === lan.length
                   ? t('no recent data')
                   : t('{n}/{total} ok', { n: lan.length - staleN, total: lan.length })}
@@ -215,10 +219,10 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
                   return (
                     <React.Fragment key={d.device}>
                       <div className="station-row device-row" onClick={() => toggleDevice(devKey)}>
-                        <span className={`station-dot ${d.state === 'down' ? 'station-down' : d.state === 'stale' ? 'station-unknown' : 'station-ok'}`} />
+                        <span className={`station-dot ${d.state === 'down' ? 'station-down' : d.state === 'stale' || d.state === 'pos_offline' ? 'station-unknown' : 'station-ok'}`} />
                         <span className="station-name">{d.device}</span>
                         <span className="station-status">
-                          {d.state === 'down' ? t('no reply') : d.state === 'stale' ? t('no recent data') : t('normal')}
+                          {d.state === 'down' ? t('no reply') : d.state === 'pos_offline' ? t('no data · POS offline') : d.state === 'stale' ? t('no recent data') : t('normal')}
                           <small className="station-seen"> · {seenLabel(d.last_ok_at)}</small>
                         </span>
                         <span className="device-caret">{openDevices.has(devKey) ? '▲' : '▼'}</span>
