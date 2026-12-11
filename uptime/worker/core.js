@@ -169,6 +169,20 @@ export function stationCause(s, now = Date.now()) {
   return fresh && s.reported_ok === 0 && !isPinged(s) ? 'app_closed' : 'down';
 }
 
+// The device reports (alive) but its 'app running = 0' is old: no app report for APP_WATCH_STALE_MIN.
+// heartbeat.js keeps the time of the last real app report in detail.app_at; plain alive / ping posts carry it over.
+// Rows from before app_at existed: stale when the last post had no 'running' field at all (Android alive/ping
+// flows), while a Windows POS sends procstat in every batch, so its 'running' is always current.
+export function appWatchStale(s, now = Date.now()) {
+  if (s.reported_ok !== 0 || isPinged(s)) return false;
+  let d = {};
+  try {
+    d = JSON.parse(s.detail || '{}') || {};
+  } catch {}
+  if (Number(d.app_at) > 0) return now - Number(d.app_at) > CONFIG.APP_WATCH_STALE_MIN * MIN;
+  return d.running == null;
+}
+
 function namedSystems(stations, pick) {
   const parts = [];
   for (const chan of CHANNELS) {
@@ -497,7 +511,8 @@ export async function runMonitor(db, now = Date.now(), outlets = null, stationSe
       // Pinged devices (ODS) are only judged while the device pinging them still reports, 
       // devices with their own agent (POS / KDS / SOK) go down when they fall silent.
       if (!fresh && isPinged(s)) continue;
-      const healthy = fresh && s.reported_ok !== 0;
+      // 'app closed' from an App watch flow that has since gone silent is not trusted (appWatchStale)
+      const healthy = fresh && (s.reported_ok !== 0 || appWatchStale(s, now));
       const set = (fields) => {
         const keys = Object.keys(fields);
         stmts.push(

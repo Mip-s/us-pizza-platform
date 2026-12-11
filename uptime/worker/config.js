@@ -3,7 +3,11 @@
 
 // --- Timings ---------------------------------------------------------------
 export const CONFIG = {
-  HEARTBEAT_TIMEOUT_MIN: 11,   // silence longer than this = suspected (2 missed 5-min heartbeats + margin)
+  HEARTBEAT_TIMEOUT_MIN: 11,
+  // An Android device's App watch flow reports app running yes/no every ~1 min. When it has sent nothing for this
+  // long while the device itself still reports (Heartbeat / ODS ping flows), its last 'app closed' is old news (the
+  // watch flow stopped, e.g. after a failed request), so it no longer counts as app closed (KD SOK, 11/12/2026).
+  APP_WATCH_STALE_MIN: 15,   // silence longer than this = suspected (2 missed 5-min heartbeats + margin)
   CONFIRM_AFTER_MIN: 1,        // suspected for this long = confirmed (filters restarts / blips)
   SYNC_EVERY_MIN: 5,           // refresh the Supabase metadata mirror this often
   TZ_OFFSET_MIN: 8 * 60,       // Malaysia & Singapore are both UTC+8, no DST

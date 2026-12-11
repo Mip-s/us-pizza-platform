@@ -7,7 +7,7 @@
 //
 // Query: ?since=<alert id>  -> also return alerts newer than that id (for toasts)
 
-import { evaluateOverall, composeAlert, stationCause, CONFIG, isOutletOpen, nextOpen, isHiddenOutlet } from './core.js';
+import { evaluateOverall, composeAlert, stationCause, appWatchStale, CONFIG, isOutletOpen, nextOpen, isHiddenOutlet } from './core.js';
 import { displayCode } from './displayCodes.js';
 import { lanSeenAt, stationKey } from './lan.js';
 
@@ -201,7 +201,7 @@ export async function handleStatus(request, env) {
           changed_at: d.changed_at,
         }))
         .sort((a, b) => a.device.localeCompare(b.device, undefined, { numeric: true })),
-      stations: stations.map((s) => ({ channel: s.channel, station: s.station, status: display(s), cause: s.status === 'confirmed' ? s.cause : null, last_seen_at: s.last_seen_at, last_ok_at: s.last_ok_at })),
+      stations: stations.map((s) => ({ channel: s.channel, station: s.station, status: display(s), cause: s.status === 'confirmed' ? s.cause : null, app_watch_silent: appWatchStale(s, now) || undefined, last_seen_at: s.last_seen_at, last_ok_at: s.last_ok_at })),
     };
   });
 

@@ -174,6 +174,42 @@ test('pinged ODS: unreachable while POS is up -> DEGRADED', async () => {
   assert.equal((await states())['ods/ODS-1'], 'confirmed');
 });
 
+// Android App watch flow (separate from its Heartbeat flow) stops posting: its last "app closed" goes stale
+const aliveOnly = (channel, station) => ({ metrics: [{ name: 'alive', tags: { channel, station }, fields: {}, timestamp: Math.floor(Date.now()/1000) }] });
+const watchOnly = (channel, station, running) => ({ metrics: [{ name: 'procstat_lookup', tags: { channel, station }, fields: { running }, timestamp: Math.floor(Date.now()/1000) }] });
+test('own agent: app closed stays while the App watch keeps reporting, clears when the App watch goes silent', async () => {
+  await resetAgents();
+  await send(posWithOds()); await send(watchOnly('kds', 'KDS-1', 1)); await runMonitor(db, Date.now());
+  await send(watchOnly('kds', 'KDS-1', 0));
+  await send(aliveOnly('kds', 'KDS-1'));                       // alive post keeps the app report + its time
+  const row = await db.prepare("SELECT reported_ok, detail FROM station_state WHERE station='KDS-1'").first();
+  assert.equal(row.reported_ok, 0);
+  assert.equal(JSON.parse(row.detail).running, 0);
+  assert.ok(JSON.parse(row.detail).app_at > 0);
+  const t0 = Date.now(); await runMonitor(db, t0);
+  await runMonitor(db, t0 + 1.1*MIN);
+  assert.equal((await states())['kds/KDS-1'], 'confirmed');  // fresh watch says closed -> app closed
+  // watch silent for > APP_WATCH_STALE_MIN while alive keeps coming
+  await db.prepare("UPDATE station_state SET detail = json_set(detail, '$.app_at', ?) WHERE station='KDS-1'").bind(Date.now() - (CONFIG.APP_WATCH_STALE_MIN + 1)*MIN).run();
+  await send(aliveOnly('kds', 'KDS-1'));
+  await runMonitor(db, Date.now() + 2*MIN);
+  assert.equal((await states())['kds/KDS-1'], 'normal');
+  // watch comes back and still says closed -> app closed again
+  await send(watchOnly('kds', 'KDS-1', 0));
+  const t1 = Date.now(); await runMonitor(db, t1); await runMonitor(db, t1 + 1.1*MIN);
+  assert.equal((await states())['kds/KDS-1'], 'confirmed');
+});
+
+test('rows saved before app_at existed: alive-only detail = stale, procstat detail = current', async () => {
+  const { appWatchStale } = await import('../core.js');
+  const now = Date.now();
+  assert.equal(appWatchStale({ reported_ok: 0, detail: '{"metric":"alive"}' }, now), true);
+  assert.equal(appWatchStale({ reported_ok: 0, detail: '{}' }, now), true);
+  assert.equal(appWatchStale({ reported_ok: 0, detail: '{"running":0,"host":"X"}' }, now), false);
+  assert.equal(appWatchStale({ reported_ok: 1, detail: '{}' }, now), false);
+  assert.equal(appWatchStale({ reported_ok: 0, detail: '{"via":"ping"}' }, now), false);
+});
+
 test('POS back but KDS still down -> alert says POS is back, KDS still down', async () => {
   await resetAgents();
   await send(posWithOds()); await send(selfAgent('kds', 'KDS-1')); await runMonitor(db, Date.now());
