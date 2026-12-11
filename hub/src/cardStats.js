@@ -43,10 +43,22 @@ export function cardStat(key, stats, role) {
   }
 
   if (key === 'grn') {
-    const missing = plural(s.missing, '1 PO without a GRN', '{n} POs without a GRN');
-    if (s.offenders) return { level: 'red', text: `${plural(s.offenders, '1 repeat offender', '{n} repeat offenders')} · ${missing}` };
-    if (s.missing) return { level: 'amber', text: missing };
-    return { level: 'green', text: t('Every PO has a GRN') };
+    // 11/12: missing = outlet-days with a PO still missing its GRN in the last s.days days (as the GRN board's tile)
+    const days = s.days || 14;
+    const missing = s.missing === 1 ? t('1 missing GRN · last {d} days', { d: days }) : t('{n} missing GRNs · last {d} days', { n: s.missing, d: days });
+    let stat;
+    if (s.offenders) stat = { level: 'red', text: `${plural(s.offenders, '1 repeat offender', '{n} repeat offenders')} · ${missing}` };
+    else if (s.missing) stat = { level: 'amber', text: missing };
+    else stat = { level: 'green', text: t('No missing GRNs · last {d} days', { d: days }) };
+    // Numbers only move when a Purchases Analysis is uploaded: say so when the last one is old (as the
+    // "Last updated" strip: amber after 36 h, red after 72 h)
+    const age = s.lastUpload ? Date.now() - s.lastUpload : null;
+    if (!s.lastUpload) return { level: 'grey', text: t('No Purchases Analysis uploaded yet') };
+    if (age > 36 * 60 * 60 * 1000) {
+      const n = Math.max(2, Math.round(age / (24 * 60 * 60 * 1000)));
+      return { level: stat.level === 'red' ? 'red' : 'amber', text: `${t('Last upload {n} days ago', { n })} · ${stat.text}` };
+    }
+    return stat;
   }
 
   if (key === 'exception') {

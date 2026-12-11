@@ -7,7 +7,11 @@
 //   review      { open, urgent }               unresolved review alerts / of which food-safety or ≤2★
 //   maintenance { open, urgent, overdue, toConfirm, mine }   open faults (not fixed) / urgent / past fix-by /
 //                                                            fixed, waiting for the outlet to confirm / technician: their jobs
-//   grn         { missing, offenders }         POs without a GRN now / repeat-offender outlets
+//   grn         { missing, offenders, days, lastUpload }   outlet-days with a PO still missing its GRN in the last
+//                                                          `days` days + today (same count as the GRN board's
+//                                                          "Missing" tile) / repeat-offender outlets / newest
+//                                                          Purchases Analysis upload (epoch ms), so the card can say
+//                                                          when the numbers are old
 //   exception   { open, outlets, data }        open exceptions (sales / discount / void, 7 days) / outlets with one / outlets with sales data
 // A module the role can't open (or whose data can't be read) is left out; the card then shows no line.
 import { isHiddenOutlet } from '../../shared/platform.js';
@@ -27,6 +31,35 @@ const CAN = {
 };
 
 const settle = (p) => p.then((v) => v, () => null);
+
+const TZ_OFFSET_MIN = 8 * 60; // MY & SG, no DST
+const DAY = 24 * 60 * 60 * 1000;
+
+// 11/12: the GRN card used outlet_compliance.missing_now, which is a yes/no per outlet ("any missing GRN in the last
+// 30 days"), so it said "12 POs without a GRN" for 12 outlets with an old miss, long after the last upload. Now it
+// counts the same thing as the GRN board's "Missing · 14 days" tile: missing checks (outlet-days) from today − window
+// to today, read with the user's token (row-level security = their outlets), plus when the last upload came in.
+async function grnMissing(env, auth, now, windowDays) {
+  const since = new Date(now + TZ_OFFSET_MIN * 60 * 1000 - windowDays * DAY).toISOString().slice(0, 10);
+  const res = await fetch(
+    `${env.SUPABASE_URL}/rest/v1/compliance_checks?select=outlet_id&submission_type=eq.grn&status=eq.missing&business_date=gte.${since}&limit=5000`,
+    { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth, 'Accept-Profile': 'grn_chaser' } },
+  );
+  if (!res.ok) throw new Error(`compliance_checks ${res.status}`);
+  return res.json();
+}
+
+// Newest Purchases Analysis upload. import_batches is operations-only under row-level security, so this one
+// timestamp is read with the service key (no outlet data in it).
+async function grnLastUpload(env) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/import_batches?select=imported_at&order=imported_at.desc.nullslast&limit=1`, {
+    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Accept-Profile': 'grn_chaser' },
+  });
+  if (!res.ok) return null;
+  const [row] = await res.json();
+  return row?.imported_at ? Date.parse(row.imported_at) || null : null;
+}
 
 // Franchise outlets and MFM kiosks (outlets.monitored = false) are left out of every hub number. Read with the
 // service key: technicians can't read the outlets table, but their faults must still be filtered (26/10, L1).
@@ -60,13 +93,16 @@ export async function handleStats(request, env) {
   const can = (k) => CAN[k].includes(role);
   const now = Date.now();
 
-  const [stations, complaints, stock, faults, sales, hidden] = await Promise.all([
+  const GRN_DAYS = 14; // the GRN board's default range (its repeat-offender window)
+  const [stations, complaints, stock, faults, sales, hidden, grnRows, grnUpload] = await Promise.all([
     can('uptime') && ids.length ? settle(loadStations(env)) : null,
     can('review') && ids.length ? settle(complaintSignals(env, ids, now)) : null,
     can('grn') ? settle(stockSignals(env, auth)) : null,
     can('maintenance') ? loadOpenFaults(env, auth) : null,
     can('exception') && ids.length ? settle(salesSignals(env, ids, now)) : null,
     can('maintenance') ? settle(unmonitoredOutlets(env)) : null,
+    can('grn') ? settle(grnMissing(env, auth, now, GRN_DAYS)) : null,
+    can('grn') ? settle(grnLastUpload(env)) : null,
   ]);
 
   const out = { generated_at: now };
@@ -109,15 +145,14 @@ export async function handleStats(request, env) {
     if (role === 'technician') m.mine = m.open; // row-level security: a technician only sees their own jobs
     out.maintenance = m;
   }
-  if (stock) {
-    let missing = 0;
+  if (stock && grnRows) {
     let offenders = 0;
     for (const [id, s] of Object.entries(stock)) {
-      if (!mine.has(id)) continue; // franchises / MFM kiosks are not on the hub
-      missing += s.missing || 0;
+      if (!mine.has(id)) continue; // franchises / MFM kiosks / Singapore are not on the hub
       if (s.status === 'red') offenders += 1;
     }
-    out.grn = { missing, offenders };
+    const missing = grnRows.filter((r) => mine.has(r.outlet_id)).length;
+    out.grn = { missing, offenders, days: GRN_DAYS, lastUpload: grnUpload || null };
   }
   if (sales) {
     let open = 0;
