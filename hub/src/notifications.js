@@ -33,8 +33,31 @@ export const PAGE = 50;
 const CHANGED = 'ops-notifs-changed';
 export const announceChange = () => window.dispatchEvent(new Event(CHANGED));
 
-// One page of the list. filters: { module, type, unread }
-export async function fetchNotifications({ module, type, unread }, offset = 0) {
+// Search (11/12): every word must appear in the title or text (case ignored). A word that is an outlet code
+// (e.g. 081, SG-002) also matches that outlet's name, since alerts are titled by name.
+const clean = (w) => w.replace(/[,()"'\\%*:]/g, '');
+let outletList = null;
+async function outletNames() {
+  if (!outletList) {
+    const { data } = await supabase.from('outlets').select('code,name');
+    outletList = data || [];
+  }
+  return outletList;
+}
+export async function searchTerms(q) {
+  const words = String(q || '').trim().split(/\s+/).map(clean).filter(Boolean).slice(0, 6);
+  if (!words.length) return [];
+  const needOutlets = words.some((w) => /\d/.test(w));
+  const list = needOutlets ? await outletNames().catch(() => []) : [];
+  return words.map((w) => {
+    const hit = list.find((o) => String(o.code || '').toLowerCase() === w.toLowerCase());
+    const name = hit ? clean(String(hit.name || '').replace(/^US Pizza\s+/i, '')).trim() : '';
+    return name ? [w, name] : [w];
+  });
+}
+
+// One page of the list. filters: { module, type, unread, q }
+export async function fetchNotifications({ module, type, unread, q: search }, offset = 0) {
   let q = supabase
     .from('notifications')
     .select('id,module,category,title,body,url,delivered,created_at,read_at')
@@ -43,6 +66,9 @@ export async function fetchNotifications({ module, type, unread }, offset = 0) {
   if (module) q = q.eq('module', module);
   if (module && type) q = q.eq('category', type);
   if (unread) q = q.is('read_at', null);
+  for (const alts of await searchTerms(search)) {
+    q = q.or(alts.flatMap((v) => [`title.ilike."*${v}*"`, `body.ilike."*${v}*"`]).join(','));
+  }
   const { data, error } = await q;
   if (error) throw error;
   return data || [];

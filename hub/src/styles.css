@@ -498,3 +498,6 @@ section + section { margin-top: 48px; }
 .clear-data.danger-zone { margin-top: 18px; gap: 12px; }
 .clear-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .clear-row label { font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+/* Notifications search (11/12) */
+.notif-search { margin: 0 0 10px; }
+.notif-clear { font-size: 13px; padding: 8px 4px; margin-left: auto; }
