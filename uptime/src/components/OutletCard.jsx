@@ -170,6 +170,7 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
                         <span className="station-name">{s.station}</span>
                         <span className="station-status">
                           {isDown ? t('down') : isClosed ? t('app closed · contact staff') : isEarly ? t('closed early') : s.pos_offline ? t('no data · POS offline') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
+                          {s.app_watch_silent && !isDown && <small className="station-seen"> · {t('app watch not reporting')}</small>}
                           {s.last_seen_at && <small className="station-seen"> · {seenLabel(s.last_ok_at)}</small>}
                         </span>
                         {isDevice && <span className="device-caret">{openDevices.has(devKey) ? '▲' : '▼'}</span>}

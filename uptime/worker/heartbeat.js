@@ -108,7 +108,8 @@ export async function handleHeartbeat(request, env, ctx) {
       r.ok = c.ok;
       r.detail = { ...r.detail, reporters: c.reporters };
     }
-    // ok: 1 / 0 / null (null = "alive" signal only; keep the previous reported_ok)
+    // ok: 1 / 0 / null (null = "alive" signal only; keep the previous reported_ok, and carry over detail.app_at =
+    // time of the last real app report, used by core.appWatchStale)
     stmts.push(
       env.DB.prepare(
         `INSERT INTO station_state (outlet_id, channel, station, reported_ok, last_seen_at, last_ok_at, status, detail, updated_at)
@@ -117,9 +118,11 @@ export async function handleHeartbeat(request, env, ctx) {
            reported_ok  = COALESCE(?4, station_state.reported_ok),
            last_seen_at = ?5,
            last_ok_at   = CASE WHEN COALESCE(?4, station_state.reported_ok, 1) = 1 THEN ?5 ELSE station_state.last_ok_at END,
-           detail       = ?6,
+           detail       = CASE WHEN ?4 IS NULL THEN json_set(?6, '$.app_at', json_extract(station_state.detail, '$.app_at'),
+                                                         '$.running', json_extract(station_state.detail, '$.running'))
+                               ELSE ?6 END,
            updated_at   = ?5`
-      ).bind(outletId, r.channel, r.station, r.ok, now, JSON.stringify(r.detail || {}))
+      ).bind(outletId, r.channel, r.station, r.ok, now, JSON.stringify(r.ok === null ? r.detail || {} : { ...r.detail, app_at: now }))
     );
   }
   // A station that was suspected/confirmed down and reports in again: run the monitor now so the recovery
