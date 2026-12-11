@@ -52,7 +52,21 @@ export function lanTexts(kind, outletName, names, lang, allCctv = null) {
   };
 }
 
-export async function runLanMonitor(db, now = Date.now(), outletRows = null) {
+// When the device was last heard of. heartbeat.js skips re-saving an unchanged device until its last_seen_at is
+// LAN_KEEPALIVE_MIN old, so its own last_seen_at can lag. Every report from its POS (by_station) still lands in
+// station_state, so while the POS kept reporting within keep-alive + timeout of the device's last save, the device
+// was in those reports too and counts as seen when the POS was. POS silent -> stale after HEARTBEAT_TIMEOUT_MIN as
+// before; a device the POS stopped listing -> stale after at most LAN_KEEPALIVE_MIN + HEARTBEAT_TIMEOUT_MIN.
+export function lanSeenAt(d, reporterSeen) {
+  if (!d.last_seen_at || !reporterSeen) return d.last_seen_at;
+  const window = (CONFIG.LAN_KEEPALIVE_MIN + CONFIG.HEARTBEAT_TIMEOUT_MIN) * MIN;
+  return reporterSeen > d.last_seen_at && reporterSeen - d.last_seen_at <= window ? reporterSeen : d.last_seen_at;
+}
+export const stationKey = (outletId, byStation) => `${outletId}|${byStation}`;
+
+// stationSeen: Map stationKey(outlet_id, 'channel|station') -> last_seen_at, from the monitor pass's station read
+// (index.js). Left out: read here (one small station_state read).
+export async function runLanMonitor(db, now = Date.now(), outletRows = null, stationSeen = null) {
   let rows;
   try {
     rows = (await db.prepare('SELECT * FROM lan_state').all()).results;
@@ -61,6 +75,14 @@ export async function runLanMonitor(db, now = Date.now(), outletRows = null) {
     return [];
   }
   if (!rows.length) return [];
+  if (!stationSeen) {
+    stationSeen = new Map();
+    try {
+      for (const s of (await db.prepare('SELECT outlet_id, channel, station, last_seen_at FROM station_state').all()).results)
+        stationSeen.set(stationKey(s.outlet_id, `${s.channel}|${s.station}`), s.last_seen_at);
+    } catch {}
+  }
+  for (const r of rows) r.last_seen_at = lanSeenAt(r, stationSeen.get(stationKey(r.outlet_id, r.by_station)));
   const outlets = new Map((outletRows || (await db.prepare('SELECT * FROM outlets').all()).results).map((o) => [o.outlet_id, o]));
   const byOutlet = new Map();
   for (const r of rows) (byOutlet.get(r.outlet_id) || byOutlet.set(r.outlet_id, []).get(r.outlet_id)).push(r);

@@ -25,10 +25,11 @@ async function tick(env) {
 
   // one read of the outlets for both passes (D1 free plan: rows read per day are limited)
   const outlets = (await env.DB.prepare('SELECT * FROM outlets').all()).results;
-  await monitorAndPush(env, now, outlets);
+  const stationSeen = new Map(); // station last_seen_at from the monitor's read, reused by the LAN pass (lan.js lanSeenAt)
+  await monitorAndPush(env, now, outlets, stationSeen);
   // LAN devices (CCTV etc.): their own alert, separate from the outlet status above
   try {
-    for (const a of await runLanMonitor(env.DB, now, outlets)) {
+    for (const a of await runLanMonitor(env.DB, now, outlets, stationSeen)) {
       try {
         await sendAlertPush(env, a);
         console.log(`lan alert: ${a.outlet.code} ${a.overall} ${a.message}`);

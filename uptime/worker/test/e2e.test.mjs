@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getPlatformProxy } from 'wrangler';
-import { runLanMonitor } from '../lan.js';
+import { runLanMonitor, lanSeenAt } from '../lan.js';
+import { CONFIG } from '../config.js';
 import { runMonitor, sha256Hex, isOutletOpen } from '../core.js';
 import { handleHeartbeat } from '../heartbeat.js';
 import { handleStatus, _resetStatusSnapshot } from '../status.js';
@@ -451,14 +452,24 @@ test('LAN writes: unchanged device re-saved only after the keep-alive, changes s
   await new Promise((x) => setTimeout(x, 5));
   await send(ping(true));                                           // same state, seconds later: no write
   assert.equal((await row()).last_seen_at, a.last_seen_at);
-  await db.prepare("UPDATE lan_state SET last_seen_at = last_seen_at - ?").bind(5*MIN).run();
+  const K = (CONFIG.LAN_KEEPALIVE_MIN + 1) * MIN;
+  await db.prepare("UPDATE lan_state SET last_seen_at = last_seen_at - ?").bind(K).run();
   await send(ping(true));                                           // keep-alive due: written
-  assert.ok((await row()).last_seen_at > a.last_seen_at - 5*MIN);
+  assert.ok((await row()).last_seen_at > a.last_seen_at - K);
   await send(ping(true, 'AA-BB-CC-DD-EE-02'));                      // new MAC: written at once
   assert.equal((await row()).mac, 'AA-BB-CC-DD-EE-02');
   await send(ping(false));                                          // goes down: written at once
   const d = await row();
   assert.equal(d.ok, 0); assert.ok(d.changed_at >= a.changed_at);
+});
+
+test('LAN seen-at: an unsaved device counts as seen while its POS reports', () => {
+  const t = 1_000_000_000_000;
+  const K = CONFIG.LAN_KEEPALIVE_MIN * MIN, T = CONFIG.HEARTBEAT_TIMEOUT_MIN * MIN;
+  assert.equal(lanSeenAt({ last_seen_at: t }, t + K - MIN), t + K - MIN, 'skipped re-saves: POS time');
+  assert.equal(lanSeenAt({ last_seen_at: t }, t + K + T + MIN), t, 'POS stopped listing it: own time (goes stale)');
+  assert.equal(lanSeenAt({ last_seen_at: t }, t - MIN), t, 'POS older: own time');
+  assert.equal(lanSeenAt({ last_seen_at: t }, undefined), t, 'no POS row: own time');
 });
 
 test('LAN alert: separate, confirmed after 5 min, one grouped push, recovery, closed outlet', async () => {

@@ -459,7 +459,8 @@ function isPinged(s) {
 }
 
 // outlets: optional, the outlets rows already read this tick (index.js shares one read with the LAN monitor)
-export async function runMonitor(db, now = Date.now(), outlets = null) {
+// stationSeen: optional Map, filled with each station's last_seen_at (lan.js stationKey) for the LAN pass
+export async function runMonitor(db, now = Date.now(), outlets = null, stationSeen = null) {
   outlets ||= (await db.prepare('SELECT * FROM outlets').all()).results;
   const rows = (
     await db
@@ -476,6 +477,7 @@ export async function runMonitor(db, now = Date.now(), outlets = null) {
 
   const byOutlet = new Map(outlets.map((o) => [o.outlet_id, { outlet: o, stations: [] }]));
   for (const r of rows) byOutlet.get(r.outlet_id)?.stations.push(r);
+  if (stationSeen) for (const r of rows) if (r.last_seen_at) stationSeen.set(`${r.outlet_id}|${r.channel}|${r.station}`, r.last_seen_at);
 
   const stmts = [];
   const changedOutlets = new Set();
