@@ -9,6 +9,7 @@
 
 import { evaluateOverall, composeAlert, stationCause, CONFIG, isOutletOpen, nextOpen, isHiddenOutlet } from './core.js';
 import { displayCode } from './displayCodes.js';
+import { lanSeenAt, stationKey } from './lan.js';
 
 // D1 can return rare transient errors (and the local simulator does on Windows): retry once.
 async function withRetry(fn) {
@@ -142,8 +143,11 @@ export async function handleStatus(request, env) {
   const stationRows = { results: mine(snap.stations) };
   const lastAlerts = { results: mine(snap.lastAlerts) };
   const maxAlert = { results: [{ id: snap.maxAlertId }] };
+  // LAN devices count as seen whenever their POS reported (lan.js lanSeenAt: unchanged devices are re-saved only
+  // every LAN_KEEPALIVE_MIN)
+  const stationSeen = new Map(snap.stations.map((s) => [stationKey(s.outlet_id, `${s.channel}|${s.station}`), s.last_seen_at]));
   const lanBy = {};
-  for (const r of mine(snap.lan)) (lanBy[r.outlet_id] ||= []).push(r);
+  for (const r of mine(snap.lan)) (lanBy[r.outlet_id] ||= []).push({ ...r, last_seen_at: lanSeenAt(r, stationSeen.get(stationKey(r.outlet_id, r.by_station))) });
 
   const stationsBy = {};
   for (const r of stationRows.results) (stationsBy[r.outlet_id] ||= []).push(r);
