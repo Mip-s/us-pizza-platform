@@ -60,7 +60,10 @@ export default function Notifications() {
   const module = MODULE_KEYS.includes(params.get('module')) ? params.get('module') : '';
   const type = module && params.get('type') ? params.get('type') : '';
   const unread = params.get('unread') === '1';
-  const filters = useMemo(() => ({ module, type, unread }), [module, type, unread]);
+  const q = (params.get('q') || '').trim();
+  const filters = useMemo(() => ({ module, type, unread, q }), [module, type, unread, q]);
+  // Search box (11/12): typed text goes into ?q= after a short pause, so the list doesn't reload on every key
+  const [query, setQuery] = useState(() => params.get('q') || '');
 
   const [rows, setRows] = useState([]);
   const [more, setMore] = useState(false);
@@ -115,6 +118,19 @@ export default function Notifications() {
     setParams(next, { replace: true });
   };
 
+  useEffect(() => {
+    if (query.trim() === q) return undefined;
+    const id = setTimeout(() => setFilter('q', query.trim()), 350);
+    return () => clearTimeout(id);
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
+  const anyFilterOn = Boolean(module || unread || q || query.trim());
+  const clearAll = () => {
+    setQuery('');
+    const next = new URLSearchParams(params);
+    ['module', 'type', 'unread', 'q'].forEach((k) => next.delete(k));
+    setParams(next, { replace: true });
+  };
+
   const open = async (n) => {
     if (!n.read_at) {
       try {
@@ -166,6 +182,23 @@ export default function Notifications() {
       </div>
 
       <div className="panel">
+        <div className="search notif-search">
+          <span className="search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            className="search-input"
+            placeholder={t('Search outlet, code or alert (e.g. Raja Uda, 081, CCTV)')}
+            aria-label={t('Search notifications')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+          />
+          {query && (
+            <button type="button" className="search-clear" aria-label={t('Clear search')} onClick={() => setQuery('')}>
+              ×
+            </button>
+          )}
+        </div>
         <div className="toolbar-row notif-filters">
           <select className="login-input" value={module} onChange={(e) => setFilter('module', e.target.value)} aria-label={t('Dashboard')}>
             <option value="">{t('All dashboards')}</option>
@@ -190,13 +223,18 @@ export default function Notifications() {
             <input type="checkbox" checked={unread} onChange={(e) => setFilter('unread', e.target.checked ? '1' : '')} />
             {t('Unread only')}
           </label>
+          {anyFilterOn && (
+            <button type="button" className="link-button notif-clear" onClick={clearAll}>
+              ✕ {t('Clear filters')}
+            </button>
+          )}
         </div>
 
         {error && <div className="hod-error" role="alert">{t("Couldn't load notifications: {error}", { error })}</div>}
         {status === 'loading' && <p className="muted small" aria-busy="true">{t('Loading…')}</p>}
         {status === 'ready' && rows.length === 0 && (
           <p className="notif-empty muted">
-            {unread || module ? t('Nothing here with these filters.') : t('No notifications yet. Alerts from every dashboard will show up here.')}
+            {q ? t('No notifications match "{q}".', { q }) : unread || module ? t('Nothing here with these filters.') : t('No notifications yet. Alerts from every dashboard will show up here.')}
           </p>
         )}
 
