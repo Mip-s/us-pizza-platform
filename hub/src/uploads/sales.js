@@ -1,4 +1,4 @@
-// Hub copy of us-pizza-exception/src/importers.js (Sales Summary Listing). Keep in sync with that file.
+// Sales Summary Listing parser (Codemax/FeedMe), for the Exception Agent. Tests: test/sales.test.mjs.
 // Codemax/FeedMe "Sales Summary Listing" export -> one row per outlet per business day (pure; test/importers.test.mjs).
 //
 // Layout of the report (one sheet):
@@ -27,7 +27,7 @@ const clean = (v) => (v == null ? '' : String(v).replace(/\s+/g, ' ').trim());
 const pad = (n) => String(n).padStart(2, '0');
 
 // a Date (read-excel-file), 'dd/mm/yyyy' or 'yyyy-mm-dd' -> 'yyyy-mm-dd'
-function ymd(v) {
+export function ymd(v) {
   if (v instanceof Date && !Number.isNaN(v.getTime())) {
     // Excel dates come in as UTC midnight
     return `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}`;

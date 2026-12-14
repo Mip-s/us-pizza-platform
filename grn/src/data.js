@@ -110,7 +110,7 @@ export async function runSummaries(maxRounds = 4) {
   return total;
 }
 
-// Upload one parsed Codemax export (src/importers.js)
+// Upload one parsed Codemax export (hub/src/uploads/purchases.js)
 export const importReport = (payload) => post('import', payload);
 
 // Local date of the last successful Purchases Analysis upload (null = none yet). Operations can read import_batches.

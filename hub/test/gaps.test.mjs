@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { missingRanges, totalMissing, formatRanges, coverage } from '../src/gaps.js';
+import { missingRanges, totalMissing, formatRanges, coverage } from '../src/uploads/gaps.js';
 
 const file = (from, to) => ({ period_from: from, period_to: to });
 

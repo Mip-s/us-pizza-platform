@@ -1,5 +1,5 @@
 // POST /api/import — operations upload the Codemax Purchases Analysis General through the board.
-// The page parses the Excel file (src/importers.js) and sends the POs here; this links each to its outlet by branch
+// The hub's upload page parses the Excel file (hub/src/uploads/purchases.js) and sends the POs here; this links each to its outlet by branch
 // name and writes them with the service key, then re-checks (SQL run_compliance: every PO due needs a GRN).
 //
 // body: { file_name, from, to, purchase_orders: [{ po_no, req_no, branch_name, po_date, delivery_date, supplier, status,

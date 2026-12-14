@@ -1,4 +1,3 @@
-// Hub copy of grn-chaser-uspizza/src/gaps.js (upload gap check). Keep in sync with that file.
 // Upload gap check (2/11): the daily Purchases Analysis should cover every day since the last successful upload.
 // If operations missed some days and the new file(s) only reach back a day or two, the days in between would never
 // reach the board — the page warns first. Pure functions (tests: test/gaps.test.mjs); dates are 'YYYY-MM-DD'.

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSalesSummary, readWorkbook, ymd, exportKind } from '../src/importers.js';
+// Sales Summary Listing parser (src/uploads/sales.js), uploaded on the hub for the Exception Agent.
+import { parseSalesSummary, readSalesWorkbook as readWorkbook, ymd, exportKind } from '../src/uploads/sales.js';
 
 const rows = [
   ['Sales Summary Listing', null, null],

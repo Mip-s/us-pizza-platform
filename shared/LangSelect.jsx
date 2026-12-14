@@ -1,3 +1,5 @@
+// Shared by review, maintenance, grn and exception: copied into each app's src/ by scripts/sync-shared.mjs.
+// Edit this file, never the copies.
 import { useState } from 'react';
 import { supabase } from './supabase.js';
 import { LANGS, LANGUAGE_NAMES, getLang, setLang, t } from './i18n.js';

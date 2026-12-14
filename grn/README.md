@@ -33,8 +33,8 @@ region · outlets table (GRN × the repeat window + today) · messages sent · r
 | `worker/rules.js` | **The rules** (who gets what, when, in which language, message filling) — pure functions |
 | `worker/import.js` | Writes an uploaded Purchases Analysis (parsed in the browser) and links Codemax branches to outlets by name |
 | `worker/push.js` | Web Push (same keys + subscriptions as the uptime monitor / Review Watcher) |
-| `src/` | The board (React + Vite, built under `/grn/`); `src/importers.js` parses the Purchases Analysis |
-| `test/` | `npm test` — rules, importers, and a full chaser run against a fake Supabase |
+| `src/` | The board (React + Vite, built under `/grn/`); uploads happen on the hub (`hub/src/uploads/purchases.js` parses the Purchases Analysis) |
+| `test/` | `npm test` — rules and a full chaser run against a fake Supabase (upload parser tests: `hub/test/`) |
 | `supabase/` | Database migrations (schema `grn_chaser`), in order |
 | `INGESTION.md` | The Codemax report and the check |
 

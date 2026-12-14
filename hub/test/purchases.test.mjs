@@ -1,7 +1,7 @@
-// Purchases Analysis General parser (src/importers.js) — the only Codemax report the GRN Chaser uses.
+// Purchases Analysis General parser (src/uploads/purchases.js): the only Codemax report the GRN Chaser uses, uploaded on the hub.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readWorkbook, parsePurchaseOrders, ymd, docRef, isCancelled } from '../src/importers.js';
+import { readPurchasesWorkbook as readWorkbook, parsePurchaseOrders, ymd, docRef, isCancelled } from '../src/uploads/purchases.js';
 
 const PO_HEAD = ['P.O. No.', 'P.O. Date', 'Delivery Date', 'Requisition No.', 'GRN No.', 'GRN Date', 'Branch', 'Department', 'Supplier Code',
   'Supplier Name', 'Status', 'Grand Total (w/ Tax)'];
@@ -70,7 +70,7 @@ test('dates and document numbers', () => {
 });
 
 test('export period is read from the report title (8/10)', async () => {
-  const { parsePurchaseOrders } = await import('../src/importers.js');
+  const { parsePurchaseOrders } = await import('../src/uploads/purchases.js');
   const r = parsePurchaseOrders([
     ['Purchases Analysis General (01/10/2026 - 31/10/2026)'],
     ['P.O. No.', 'P.O. Date', 'Delivery Date', 'Requisition No.', 'GRN No.', 'GRN Date', 'Branch', 'Status'],
