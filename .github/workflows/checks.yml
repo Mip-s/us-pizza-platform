@@ -45,6 +45,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Lint (eslint.config.js, every app + shared/)
+        run: npm run lint
       - name: Account settings in one place (shared/platform.js = wrangler.jsonc vars = nav.js)
         run: node scripts/check-platform-config.mjs
       - run: npm run build

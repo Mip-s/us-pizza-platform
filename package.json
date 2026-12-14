@@ -8,9 +8,17 @@
     "dev": "wrangler dev",
     "check:config": "node scripts/check-platform-config.mjs",
     "outlet-hosts": "python3 hub/scripts/set_outlet_host.py",
-    "account-refs": "node scripts/find-account-refs.mjs"
+    "account-refs": "node scripts/find-account-refs.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
     "wrangler": "^4.137.0"
   }
 }

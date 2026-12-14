@@ -1,0 +1,7 @@
+dist
+build
+node_modules
+hub/static/f
+modal
+**/package-lock.json
+*.md

@@ -120,7 +120,7 @@ function fakeWorld({ reviews, modalFails = false, llm = null }) {
       return reply({
         results: body.texts.map((t) => ({
           categories: /late|cold/.test(t) ? ['DELIVERY'] : ['FOOD_QUALITY'],
-          sentiment: /sedap|great/.test(t) ? 2 === 2 && 'positive' : 'negative',
+          sentiment: /sedap|great/.test(t) ? 'positive' : 'negative',
         })),
       });
     }
