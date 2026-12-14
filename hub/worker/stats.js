@@ -3,8 +3,10 @@
 // manager sees their outlet's numbers, ops see everyone's. Review alerts are read with the service key but only
 // for the outlets this user can see (same as the HOD panel).
 //
-//   uptime      { down, monitored }            outlets with a device down / outlets with an agent
-//   review      { open, urgent }               unresolved review alerts / of which food-safety or ≤2★
+//   uptime      { down, critical, monitored }  outlets with a device down / of which CRITICAL (red on uptime; the rest
+//                                              are DEGRADED, orange) / outlets with an agent
+//   review      { open, urgent }               unresolved review alerts / of which red on Review Watcher (food safety,
+//                                              + "possible food safety" for CS / operations, who see those there)
 //   maintenance { open, urgent, overdue, toConfirm, mine }   open faults (not fixed) / urgent / past fix-by /
 //                                                            fixed, waiting for the outlet to confirm / technician: their jobs
 //   grn         { missing, offenders, days, lastUpload }   outlet-days with a PO still missing its GRN in the last
@@ -12,10 +14,11 @@
 //                                                          "Missing" tile) / repeat-offender outlets / newest
 //                                                          Purchases Analysis upload (epoch ms), so the card can say
 //                                                          when the numbers are old
-//   exception   { open, outlets, data }        open exceptions (sales / discount / void, 7 days) / outlets with one / outlets with sales data
+//   exception   { open, outlets, red, data }   open exceptions (sales / discount / void, 35 days as the board) / outlets with
+//                                              one / of which with a red one / outlets with sales data
 // A module the role can't open (or whose data can't be read) is left out; the card then shows no line.
 import { isHiddenOutlet } from '../../shared/platform.js';
-import { deviceSignal, lanDownFor, loadStations, complaintSignals, stockSignals, loadOpenFaults, salesSignals } from './hod.js';
+import { deviceSignal, lanDownFor, loadStations, complaintSignals, stockSignals, loadOpenFaults, salesSignals, GRN_DAYS } from './hod.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -93,11 +96,10 @@ export async function handleStats(request, env) {
   const can = (k) => CAN[k].includes(role);
   const now = Date.now();
 
-  const GRN_DAYS = 14; // the GRN board's default range (its repeat-offender window)
   const [stations, complaints, stock, faults, sales, hidden, grnRows, grnUpload] = await Promise.all([
     can('uptime') && ids.length ? settle(loadStations(env)) : null,
     can('review') && ids.length ? settle(complaintSignals(env, ids, now)) : null,
-    can('grn') ? settle(stockSignals(env, auth)) : null,
+    can('grn') ? settle(stockSignals(env, auth, now)) : null,
     can('maintenance') ? loadOpenFaults(env, auth) : null,
     can('exception') && ids.length ? settle(salesSignals(env, ids, now)) : null,
     can('maintenance') ? settle(unmonitoredOutlets(env)) : null,
@@ -108,23 +110,28 @@ export async function handleStats(request, env) {
   const out = { generated_at: now };
   if (stations) {
     let down = 0;
+    let critical = 0;
     let monitored = 0;
     for (const id of ids) {
       const s = deviceSignal(stations.stationsBy[id] || [], lanDownFor(id, stations, now));
       if (s.status !== 'grey') monitored += 1;
       if (s.status === 'red' || s.status === 'amber') down += 1;
+      if (s.status === 'red') critical += 1;
     }
-    out.uptime = { down, monitored };
+    out.uptime = { down, critical, monitored };
   }
   if (complaints) {
     let open = 0;
     let urgent = 0;
+    // "possible food safety: please check" is shown (red) on Review Watcher only to CS and operations (review/worker/api.js)
+    const seesFsCheck = ['operations_team', 'customer_service'].includes(role);
     for (const id of ids) {
       const c = complaints[id];
-      if (!c?.open) continue;
-      open += c.open;
+      const fs = seesFsCheck ? c?.fsCheck || 0 : 0;
+      if (!c?.open && !fs) continue;
+      open += (c.open || 0) + fs;
       // 21/10: count the urgent ALERTS (was: outlets shown red, so "5 open · 1 urgent" with 3 urgent alerts)
-      urgent += c.urgent || 0;
+      urgent += (c.urgent || 0) + fs;
     }
     out.review = { open, urgent };
   }
@@ -157,6 +164,7 @@ export async function handleStats(request, env) {
   if (sales) {
     let open = 0;
     let outlets = 0;
+    let red = 0;
     let data = 0;
     for (const id of ids) {
       const s = sales[id];
@@ -165,9 +173,10 @@ export async function handleStats(request, env) {
       if (s.open) {
         open += s.open;
         outlets += 1;
+        if (s.red) red += 1;
       }
     }
-    out.exception = { open, outlets, data };
+    out.exception = { open, outlets, red, data };
   }
   return json(out);
 }

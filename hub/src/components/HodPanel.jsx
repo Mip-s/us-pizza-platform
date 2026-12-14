@@ -22,7 +22,9 @@ export function signalText(text) {
       if (m) return t('GRN repeat offender ({n} of {d} missed, {days} days)', { n: m[1], d: m[2], days: m[3] });
       m = part.match(/^GRN OK \((\d+) of (\d+) missed, (\d+) days\)$/);
       if (m) return t('GRN OK ({n} of {d} missed, {days} days)', { n: m[1], d: m[2], days: m[3] });
-      m = part.match(/^(Food-safety complaint|Low-rating review|Complaint) · (\d+) open$/);
+      m = part.match(/^(\d+) missing GRNs? · last (\d+) days$/);
+      if (m) return m[1] === '1' ? t('1 missing GRN · last {d} days', { d: m[2] }) : t('{n} missing GRNs · last {d} days', { n: m[1], d: m[2] });
+      m = part.match(/^(Food-safety complaint|Possible food safety|Low-rating review|Complaint) · (\d+) open$/);
       if (m) return t(`${m[1]} · {n} open`, { n: m[2] });
       m = part.match(/^(\d+) negative reviews in 7 days$/);
       if (m) return t('{n} negative reviews in 7 days', { n: m[1] });
