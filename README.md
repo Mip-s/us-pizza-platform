@@ -25,10 +25,15 @@ Full git history of every old repo is kept (`git log -- uptime/worker/core.js` w
 cd uptime        # or hub, review, grn, maintenance, exception
 npm ci
 npm test
+npm run test:worker   # uptime only: Worker + end-to-end alert tests (creates a local D1 in .wstate first)
 npm run build
 ```
 
-CI (`.github/workflows/checks.yml`) runs translations check, tests and build for all six apps on every push and PR.
+CI (`.github/workflows/checks.yml`) runs translations check, tests (incl. uptime's `test:worker`) and build for all
+six apps on every push and PR.
+
+Each app folder also has its own `wrangler.jsonc`: **local dev and tests only** (`wrangler dev` / `npm run preview`
+inside that folder). Never `wrangler deploy` from an app folder; the live Worker is built from the root.
 
 ## Deploys: one Worker
 

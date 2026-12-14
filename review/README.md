@@ -2,8 +2,8 @@
 
 Review Watcher's logic (moved out of Supabase) **and** its dashboard page. Reviews are **inserted
 into Supabase** (`review_watcher.reviews`) by whatever ingests them; this Worker does everything
-after that. The dashboard is mounted in the Operations hub at **`/review`** (the hub forwards
-`/review/*` here), so it shares the hub login and alerts.
+after that. The dashboard is mounted in the Operations hub at **`/review`** (root `worker.js`
+sends `/review/*` here), so it shares the hub login and alerts.
 
 ```
 reviews (Supabase) ──instantly (trigger → POST /api/classify)──▶ Worker ──one batch──▶ Modal (category + sentiment SetFit)

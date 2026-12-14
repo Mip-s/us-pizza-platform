@@ -29,6 +29,10 @@ jobs:
         run: npm test --if-present
         env:
           CI: 'true'
+      - name: Worker tests (uptime; sets up a local D1 first)
+        run: npm run test:worker --if-present
+        env:
+          CI: 'true'
       - name: Build
         run: npm run build
 

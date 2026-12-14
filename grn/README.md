@@ -1,7 +1,7 @@
 # GRN Chaser (Cloudflare Worker + compliance board)
 
 Checks that outlets key a **GRN** into Codemax for every purchase order (any supplier), chases the ones that don't,
-and flags repeat offenders. That is all it does. Mounted in the Operations hub at **`/grn`** (the hub forwards `/grn/*` here), so it shares the
+and flags repeat offenders. That is all it does. Mounted in the Operations hub at **`/grn`** (root `worker.js` sends `/grn/*` here), so it shares the
 hub login, language setting and push alerts.
 
 ```

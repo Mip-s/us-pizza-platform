@@ -1,7 +1,7 @@
 # Maintenance Tracker (Cloudflare Worker + dashboard)
 
 Replaces the old `us-pizza-maintenance-dashboard` (Create React App, obsolete).
-Mounted in the Operations hub at **`/maintenance`** (the hub forwards `/maintenance/*` here), so it
+Mounted in the Operations hub at **`/maintenance`** (root `worker.js` sends `/maintenance/*` here), so it
 shares the hub login and push subscription.
 
 ```
