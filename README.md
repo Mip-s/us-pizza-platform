@@ -32,6 +32,10 @@ npm run build
 CI (`.github/workflows/checks.yml`) runs translations check, tests (incl. uptime's `test:worker`) and build for all
 six apps on every push and PR.
 
+Lint and format (repo root, after `npm ci` there): `npm run lint` checks every app and `shared/` with one
+`eslint.config.js` (CI fails on errors; warnings are hints). Formatting follows `.prettierrc.json` /
+`.editorconfig`: run `npm run format -- <files you changed>` (the existing code isn't mass-reformatted, so diffs stay small).
+
 Each app folder also has its own `wrangler.jsonc`: **local dev and tests only** (`wrangler dev` / `npm run preview`
 inside that folder). Never `wrangler deploy` from an app folder; the live Worker is built from the root.
 
