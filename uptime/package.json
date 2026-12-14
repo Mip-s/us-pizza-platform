@@ -16,6 +16,7 @@
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
+    "pretest:worker": "wrangler d1 migrations apply us-pizza-monitoring --local --persist-to .wstate",
     "test:worker": "node --test worker/test/*.test.mjs",
     "dev:worker": "npm run build && wrangler d1 migrations apply us-pizza-monitoring --local && wrangler dev"
   },

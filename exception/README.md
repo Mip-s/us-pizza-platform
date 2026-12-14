@@ -2,7 +2,7 @@
 
 Operations upload the Codemax/FeedMe **Sales Summary Listing** every morning. Each outlet's daily net sales are kept
 (Supabase schema `exception_agent`) and every uploaded day is checked: what should the outlet have sold that day,
-judged only from the days before it? **Chronos-2** (Amazon's pretrained forecasting model, on Modal — `../modal_app.py`,
+judged only from the days before it? **Chronos-2** (Amazon's pretrained forecasting model, on Modal — `modal/exception-forecast/modal_app.py`,
 endpoint `expect`) answers with an expected figure and a normal range; when it can't be reached, the outlet's usual sales
 for that weekday are used. A day below **half** of expected is an exception (`no sales` = sold the week before, missing
 from the report). The model and the weekday fallback learn from clean days only: a day already below half of the outlet's usual
@@ -26,10 +26,10 @@ with an outlet picker (saved in `exception_agent.outlet_aliases`).
 
 ## Deploy (once)
 1. Supabase → Project Settings → **Data API → Exposed schemas**: add `exception_agent`.
-2. Modal: `cd D:\USPIZZA\Exception` → `modal deploy modal_app.py` (adds the `expect` endpoint).
+2. Modal: `cd modal/exception-forecast` → `modal deploy modal_app.py` (adds the `expect` endpoint; URL goes in root `wrangler.jsonc` `MODAL_URL`).
 3. Deploy: merge to `main` (runs inside the root Worker `us-pizza-operations`, see the root README).
 4. `us-pizza-operations` → Settings → Variables and Secrets (type Secret): `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` (same as the
    other modules), `EXCEPTION_API_KEY` (same value as the Modal secret `exception-api-key`).
-5. Push the hub repo (service binding `EXCEPTION`, `/exception` route, card, HOD signal).
+5. Already wired: root `worker.js` mounts `/exception`; the hub has its card and HOD signal.
 
 Tests: `npm test`. Thresholds: `worker/rules.js` (FLAG_BELOW = 0.5, MIN_EXPECTED = RM300, …).

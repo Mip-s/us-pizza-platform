@@ -1,12 +1,12 @@
-# POS Uptime Monitor (inside the dashboard Worker)
+# POS Uptime Monitor (Worker code)
 
-**Served two ways:** inside the Operations hub at `us-pizza-operations…/uptime` (the hub Worker
-forwards `/uptime/*` here through a service binding, so login and alerts are shared with the hub),
-and still directly on this Worker's own URL. The app is built under `/uptime` (`homepage` in
-`package.json`); `worker/index.js` strips the `/uptime` prefix. **`/api/heartbeat` on this Worker's
-own URL must keep working** — every POS agent (Telegraf / Automate) posts there.
+**Runs inside the root Worker `us-pizza-operations`** (root `worker.js` sends `/uptime/*` here and runs the
+every-minute cron), so login and alerts are shared with the hub. The app is built under `/uptime` (`homepage` in
+`package.json`); `worker/index.js` strips the `/uptime` prefix. **`/api/heartbeat` must keep working on every address
+outlets post to** (old `uptime-us-pizza-dashboard` forwarder, `uptime.` and `ops.` custom domains): every POS agent
+(Telegraf / Automate) posts there.
 
-One Cloudflare Worker (`uptime-us-pizza-dashboard`, config in `/wrangler.jsonc`) does everything:
+The Worker code does everything (live config: root `wrangler.jsonc`):
 
 ```
 POS (Telegraf) ──POST /api/heartbeat──▶ Worker ──▶ D1 station_state (latest only, overwritten)

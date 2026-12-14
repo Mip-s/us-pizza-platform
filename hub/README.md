@@ -4,12 +4,15 @@ Landing page with a button for each operations dashboard. React (Vite) app serve
 Cloudflare Worker. Login required (Supabase, same accounts as the uptime monitor); what you
 see depends on your role.
 
-| Module | Status |
-|---|---|
-| POS Uptime Monitor | Live at `/uptime` (served by the uptime Worker through a service binding) |
-| Review Watcher | Coming soon (placeholder at `/review`) |
-| Maintenance Tracker | Coming soon (`/maintenance`) |
-| GRN & Stock Chaser | Coming soon (`/grn`) |
+| Module | Path | Code |
+|---|---|---|
+| POS Uptime Monitor | `/uptime` | `../uptime` |
+| Review Watcher | `/review` | `../review` |
+| Maintenance Tracker | `/maintenance` | `../maintenance` |
+| GRN Chaser | `/grn` | `../grn` |
+| Exception Agent | `/exception` | `../exception` |
+
+All of them are live and run in the same Worker as the hub (root `worker.js`, see the root README).
 
 ## Commands
 ```
@@ -35,7 +38,7 @@ npm run preview    # build + run the real Worker locally (http://localhost:8787)
 | `src/styles.css` | Styles (same palette as the uptime dashboard) |
 | `static/` | Logo, manifest and `sw.js` (the one service worker for the whole site: push alerts) |
 | `worker/index.js` | Worker: `/api/health`, `/api/hod`, everything else → app |
-| `wrangler.jsonc` | Cloudflare config |
+| `wrangler.jsonc` | Local dev only (the live config is the root `wrangler.jsonc`) |
 
 ## Planned
 - **Alerts in the hub:** service worker + "Enable alerts" with the uptime monitor's VAPID public key.
@@ -63,18 +66,17 @@ only in Cloudflare Worker secrets, for future `/api` endpoints.
 Change cards with `allowedRoles` in `src/modules.jsx`; outlet health with `HOD_ROLES` in both
 `src/auth.jsx` and `worker/hod.js`. Accounts with no role in `profiles` get "No access".
 
-## One site, several Workers
-`/uptime/*` is forwarded to the **uptime-us-pizza-dashboard** Worker (`services` binding in
-`wrangler.jsonc`). Both apps are on one site, so they share the Supabase login and the single
-service worker (`static/sw.js`, keep identical to the uptime repo's `public/sw.js`).
-Future dashboards can be mounted the same way (`/maintenance`, `/review`, `/grn`).
+## One site, one Worker
+The hub and every app run in one Cloudflare Worker (root `worker.js` + `wrangler.jsonc`): `/uptime/*`, `/review/*`,
+`/maintenance/*`, `/grn/*` and `/exception/*` go to each app's own `worker/index.js`. They share the Supabase login and the
+single service worker (`static/sw.js`, a copy of `shared/sw.js`: edit it only in `shared/`).
 
 ## LAN device monitoring (CCTV, printers, router)
 The POS's Telegraf agent also pings the other devices on the outlet LAN and reports them to the uptime
 dashboard (a **LAN** chip on each outlet card). LAN devices are **separate from the outlet status**: they never change
 it or the POS/KDS/SOK/ODS alerts. They have their own push: a device down 5 minutes in a row alerts once per outlet
 ("LAN NVR, CAM-03 NOT RESPONDING"), and a "back" push follows. Closed outlet: no new alerts, recoveries still sent
-(see the uptime repo, `worker/lan.js`).
+(see `uptime/worker/lan.js`).
 
 1. Find the IPs: run `lan/scan-lan.cmd` on the outlet POS (or read them from Omada). A device with a wrong or
    unknown IP is simply left out of the CSV.
