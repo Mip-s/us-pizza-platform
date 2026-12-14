@@ -9,7 +9,8 @@ export function cardStat(key, stats, role) {
   if (!s) return null;
 
   if (key === 'uptime') {
-    if (s.down) return { level: 'red', text: plural(s.down, '1 outlet with a device down', '{n} outlets with a device down') };
+    // as uptime's own colours: red while an outlet is CRITICAL DOWN, orange when they are only DEGRADED (14/12)
+    if (s.down) return { level: s.critical == null || s.critical ? 'red' : 'amber', text: plural(s.down, '1 outlet with a device down', '{n} outlets with a device down') };
     if (s.monitored) return { level: 'green', text: plural(s.monitored, 'All devices online · 1 outlet monitored', 'All devices online · {n} outlets monitored') };
     return { level: 'grey', text: t('No devices connected yet') };
   }
@@ -62,7 +63,8 @@ export function cardStat(key, stats, role) {
   }
 
   if (key === 'exception') {
-    if (s.outlets) return { level: 'red', text: plural(s.outlets, '1 outlet with open exceptions', '{n} outlets with open exceptions') };
+    // as the board's badges: red when an outlet has a red (critical) exception, amber when they are all smaller (14/12)
+    if (s.outlets) return { level: s.red == null || s.red ? 'red' : 'amber', text: plural(s.outlets, '1 outlet with open exceptions', '{n} outlets with open exceptions') };
     if (s.data) return { level: 'green', text: t('No exceptions at any outlet') };
     return { level: 'grey', text: t('No sales uploaded yet') };
   }

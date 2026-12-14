@@ -172,8 +172,9 @@ export function faultSignals(faults, now) {
 
 // Complaints per outlet, from Review Watcher (schema review_watcher), read with the hub's service key
 // (only for the outlets this user can see — the outlet list above comes from their own token).
-//   red   = an unresolved food-safety or low-rating (<=2★) review alert: resolve it in Review Watcher
-//   amber = an unresolved complaint alert, or a spike (SPIKE_NEGATIVE+ negative reviews in 7 days)
+// Colours follow Review Watcher's own alert pills (review/src/App.jsx SEVERITY, 14/12):
+//   red   = an unresolved food-safety alert, or "possible food safety: please check" (fs_check; CS/ops only)
+//   amber = an unresolved low-rating (<=2★) or complaint alert, or a spike (SPIKE_NEGATIVE+ negative reviews in 7 days)
 //   green = reviews come in, nothing open
 //   grey  = no reviews for this outlet yet
 // Texts are English; the hub translates them (signalText in HodPanel.jsx) — keep the wording in sync.
@@ -202,10 +203,20 @@ export async function complaintSignals(env, outletIds, now) {
     const one = (x) => (Array.isArray(x) ? x[0] : x) || null;
 
     const by = {};
-    const at = (id) => (by[id] ||= { critical: 0, high: 0, warning: 0, oldest: null, negative: 0 });
+    const at = (id) => (by[id] ||= { critical: 0, high: 0, warning: 0, fsCheck: 0, oldest: null, negative: 0 });
     for (const a of alerts) {
       // 14/10: "rating looks like a mistake" (1-2★, happy text) is a CS task, not an outlet problem: ignored here
-      if (a.severity === 'misclick' || a.severity === 'spam' || a.severity === 'fs_check') continue; // CS-only items (fs_check 15/10)
+      // misclick / spam are quiet CS items, not counted by Review Watcher's "Open alerts" tile either
+      if (a.severity === 'misclick' || a.severity === 'spam') continue;
+      const o0 = at(a.outlet_id);
+      if (a.severity === 'fs_check') {
+        // "possible food safety: please check" (15/10): red on Review Watcher and in its "Open alerts" tile, but only
+        // CS and operations see it there, so it is kept apart (fsCheck) for the hub card's other roles
+        o0.fsCheck += 1;
+        const t = Date.parse(a.dispatched_at);
+        if (t && (!o0.oldest || t < o0.oldest)) o0.oldest = t;
+        continue;
+      }
       const r = one(a.reviews);
       const why = one(r?.review_classifications)?.summary_reason || '';
       const sev = ['critical', 'high', 'warning'].includes(a.severity) ? a.severity
@@ -225,11 +236,16 @@ export async function complaintSignals(env, outletIds, now) {
     const out = {};
     for (const id of outletIds) {
       const o = by[id];
+      // open / urgent: what every role sees; fsCheck: CS / operations only (Review Watcher hides it from outlets)
       const open = o ? o.critical + o.high + o.warning : 0;
-      const urgent = o ? o.critical + o.high : 0; // 21/10: alerts (food-safety or low-rating), for the hub card count
-      if (o?.critical) out[id] = { status: 'red', text: `Food-safety complaint · ${open} open`, since: o.oldest, open, urgent };
-      else if (o?.high) out[id] = { status: 'red', text: `Low-rating review · ${open} open`, since: o.oldest, open, urgent };
-      else if (open) out[id] = { status: 'amber', text: `Complaint · ${open} open`, since: o.oldest, open, urgent };
+      const urgent = o ? o.critical : 0; // food-safety alerts: the only red alerts on Review Watcher (14/12)
+      const fsCheck = o ? o.fsCheck : 0;
+      const all = open + fsCheck;
+      const n = { since: o?.oldest, open, urgent, fsCheck };
+      if (o?.critical) out[id] = { status: 'red', text: `Food-safety complaint · ${all} open`, ...n };
+      else if (fsCheck) out[id] = { status: 'red', text: `Possible food safety · ${all} open`, ...n };
+      else if (o?.high) out[id] = { status: 'amber', text: `Low-rating review · ${open} open`, ...n };
+      else if (open) out[id] = { status: 'amber', text: `Complaint · ${open} open`, ...n };
       else if (o?.negative >= SPIKE_NEGATIVE) out[id] = { status: 'amber', text: `${o.negative} negative reviews in 7 days` };
       else if (seen.has(id) || o) out[id] = { status: 'green', text: 'No open complaints' };
       else out[id] = { status: 'grey', text: 'No reviews yet' };
@@ -241,25 +257,37 @@ export async function complaintSignals(env, outletIds, now) {
 }
 
 // GRN signal per outlet, from the GRN & Stock Chaser (schema grn_chaser), read with the user's token.
-// Only REPEAT OFFENDERS reach the HOD: single missing / late GRNs are handled on the GRN board (the outlet is reminded).
-//   red   = repeat offender (outlet_compliance: 3+ missing GRNs, or 50%+ of its deliveries missing, in the repeat window)
+//   red   = repeat offender (outlet_compliance: 3+ missing GRNs, or 50%+ of its deliveries missing, in the repeat window;
+//           the red "repeat offender" tag on the GRN board)
+//   amber = a PO still missing its GRN in the last GRN_DAYS days (red boxes on the GRN board, same count as its
+//           "Missing" tile and the hub card; 14/12: was green, so the hub said "GRN OK" while the board showed misses)
 //   green = everything else (with its missed tally)
 //   grey  = no Codemax data for this outlet (not checked)
-export async function stockSignals(env, auth) {
+export const GRN_DAYS = 14; // the GRN board's default range (its repeat-offender window)
+export async function stockSignals(env, auth, now = Date.now()) {
   const get = (path) =>
     fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
       headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth, 'Accept-Profile': 'grn_chaser' },
     });
   try {
-    const res = await get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window,recent_deliveries,repeat_window_days,missing_now&submission_type=eq.grn');
+    const since = new Date(now + TZ_OFFSET_MIN * MIN - GRN_DAYS * 24 * 60 * MIN).toISOString().slice(0, 10);
+    const [res, mRes] = await Promise.all([
+      get('outlet_compliance?select=outlet_id,is_repeat_offender,misses_in_window,recent_deliveries,repeat_window_days,missing_now&submission_type=eq.grn'),
+      get(`compliance_checks?select=outlet_id&submission_type=eq.grn&status=eq.missing&business_date=gte.${since}&limit=5000`),
+    ]);
     if (!res.ok) return null; // schema not exposed yet / not deployed: show "Not connected yet"
     const board = await res.json();
+    const missingBy = {};
+    for (const r of mRes.ok ? await mRes.json() : []) missingBy[r.outlet_id] = (missingBy[r.outlet_id] || 0) + 1;
     const out = {};
     for (const b of board) {
       const tally = `${b.misses_in_window} of ${b.recent_deliveries || 0} missed, ${b.repeat_window_days || 14} days`;
+      const recent = missingBy[b.outlet_id] || 0;
       out[b.outlet_id] = b.is_repeat_offender
-        ? { status: 'red', text: `GRN repeat offender (${tally})`, missing: b.missing_now || 0 }
-        : { status: 'green', text: `GRN OK (${tally})`, missing: b.missing_now || 0 };
+        ? { status: 'red', text: `GRN repeat offender (${tally})`, missing: b.missing_now || 0, recent }
+        : recent
+          ? { status: 'amber', text: `${recent === 1 ? '1 missing GRN' : `${recent} missing GRNs`} · last ${GRN_DAYS} days`, missing: b.missing_now || 0, recent }
+          : { status: 'green', text: `GRN OK (${tally})`, missing: b.missing_now || 0, recent };
     }
     return out;
   } catch {
@@ -268,27 +296,45 @@ export async function stockSignals(env, auth) {
 }
 
 // Sales signal per outlet, from the Exception Agent (schema exception_agent; service key, only these outlets).
-//   red   = an open exception in the last 7 days: no sales in the report, below 30% of expected, or a discount /
-//           void spike with RM500+ at stake
-//   amber = any other open exception in the last 7 days (sales below half of expected, smaller discount / void spikes)
-//   green = sales uploaded in the last 7 days, nothing open · grey = no sales data for this outlet yet
+// Same window and colours as the Exception Agent board (exception/src/App.jsx: crit badge; /api/data default 35 days):
+//   red   = an open exception in the last SALES_DAYS days: no sales in the report or sales below 30% of expected, or a
+//           discount / void spike with RM500+ at stake
+//   amber = any other open exception in that window (sales 30-50% of expected, smaller discount / void spikes)
+//   green = sales uploaded in that window, nothing open · grey = no sales data for this outlet in that window
+// 14/12: was 7 days and "RM500+ at stake" also made a sales drop red, so the hub showed nothing (or red) where the
+// board showed open (amber) exceptions.
 // Text: the worst open one ("No sales in the report (20/10)" > "Sales 36% of normal (20/10)" > "Discounts 41% of
 // sales (20/10)" / "Voids RM620 (20/10)", most RM at stake first), translated in HodPanel.
+export const SALES_DAYS = 35;
+export const isRedException = (e) =>
+  e.kind === 'no_sales' || e.kind === 'sales_drop' ? e.kind === 'no_sales' || Number(e.pct_of_expected) < 30 : Number(e.impact) >= 500;
 export async function salesSignals(env, outletIds, now) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY || !outletIds.length) return null;
   const get = (path) =>
     fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
       headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Accept-Profile': 'exception_agent' },
     });
-  const since = new Date(now + TZ_OFFSET_MIN * MIN - 7 * 24 * 60 * MIN).toISOString().slice(0, 10);
+  const since = new Date(now + TZ_OFFSET_MIN * MIN - SALES_DAYS * 24 * 60 * MIN).toISOString().slice(0, 10);
   const ids = `in.(${outletIds.join(',')})`;
+  // Supabase returns at most 1000 rows per request: 35 days x 50+ outlets of daily sales needs paging
+  const getAll = async (path) => {
+    const rows = [];
+    for (let offset = 0; offset < 20000; offset += 1000) {
+      const res = await get(`${path}&limit=1000&offset=${offset}`);
+      if (!res.ok) return null;
+      const page = await res.json();
+      rows.push(...page);
+      if (page.length < 1000) break;
+    }
+    return rows;
+  };
   try {
-    const [eRes, sRes] = await Promise.all([
+    const [eRes, recent] = await Promise.all([
       get(`exceptions?select=outlet_id,business_date,kind,pct_of_expected,value,impact&status=neq.resolved&business_date=gte.${since}&outlet_id=${ids}&order=impact.desc.nullslast`),
-      get(`daily_sales?select=outlet_id&business_date=gte.${since}&outlet_id=${ids}&limit=5000`),
+      getAll(`daily_sales?select=outlet_id&business_date=gte.${since}&outlet_id=${ids}&order=outlet_id,business_date`),
     ]);
-    if (!eRes.ok || !sRes.ok) return null; // schema not exposed yet / not deployed: "Not connected yet"
-    const [open, recent] = await Promise.all([eRes.json(), sRes.json()]);
+    if (!eRes.ok || !recent) return null; // schema not exposed yet / not deployed: "Not connected yet"
+    const open = await eRes.json();
     const seen = new Set(recent.map((r) => r.outlet_id));
     const by = {};
     for (const e of open) (by[e.outlet_id] ||= []).push(e);
@@ -297,15 +343,19 @@ export async function salesSignals(env, outletIds, now) {
     for (const id of outletIds) {
       const list = by[id];
       if (list?.length) {
-        const drops = list.filter((e) => e.kind === 'sales_drop').sort((a, b) => a.pct_of_expected - b.pct_of_expected);
-        const worst = list.find((e) => e.kind === 'no_sales') || drops[0] || list[0]; // list: most RM at stake first
+        // the worst one: red before amber, then no sales > lowest % of normal > most RM at stake (list order)
+        const pick = (l) => {
+          const drops = l.filter((e) => e.kind === 'sales_drop').sort((a, b) => a.pct_of_expected - b.pct_of_expected);
+          return l.find((e) => e.kind === 'no_sales') || drops[0] || l[0];
+        };
+        const reds = list.filter(isRedException);
+        const worst = pick(reds.length ? reds : list);
         const day = dm(worst.business_date);
         const text = worst.kind === 'no_sales' ? `No sales in the report (${day})`
           : worst.kind === 'sales_drop' ? `Sales ${worst.pct_of_expected}% of normal (${day})`
           : worst.kind === 'discount_spike' ? `Discounts ${Math.round(worst.value)}% of sales (${day})`
           : `Voids RM${Math.round(worst.value)} (${day})`;
-        const red = list.some((e) => e.kind === 'no_sales' || (e.kind === 'sales_drop' && e.pct_of_expected < 30) || Number(e.impact) >= 500);
-        out[id] = { status: red ? 'red' : 'amber', text, open: list.length };
+        out[id] = { status: reds.length ? 'red' : 'amber', text, open: list.length, red: reds.length };
       } else {
         out[id] = seen.has(id) ? { status: 'green', text: 'Sales normal', open: 0 } : { status: 'grey', text: 'No sales data yet', open: 0 };
       }
