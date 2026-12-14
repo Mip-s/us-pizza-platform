@@ -8,6 +8,11 @@ export const CONFIG = {
   // long while the device itself still reports (Heartbeat / ODS ping flows), its last 'app closed' is old news (the
   // watch flow stopped, e.g. after a failed request), so it no longer counts as app closed (KD SOK, 11/12/2026).
   APP_WATCH_STALE_MIN: 15,   // silence longer than this = suspected (2 missed 5-min heartbeats + margin)
+  // Channels whose App watch 'app closed' (running = 0) is ignored for now: the station stays healthy and never shows
+  // or alerts 'app closed'. It still goes DOWN when the device itself falls silent (HEARTBEAT_TIMEOUT_MIN).
+  // 'kiosk' = SOK: its App watch flow kept sending a false 'app closed' then stopping (KD SOK 11, 12, 14/12/2026;
+  // mip 14/12: "dont include sok app closed flow for now"). To use SOK app closed again, set this to [].
+  APP_CLOSED_OFF: ['kiosk'],
   CONFIRM_AFTER_MIN: 1,        // suspected for this long = confirmed (filters restarts / blips)
   SYNC_EVERY_MIN: 5,           // refresh the Supabase metadata mirror this often
   TZ_OFFSET_MIN: 8 * 60,       // Malaysia & Singapore are both UTC+8, no DST

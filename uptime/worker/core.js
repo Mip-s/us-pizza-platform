@@ -183,6 +183,11 @@ export function appWatchStale(s, now = Date.now()) {
   return d.running == null;
 }
 
+// 'app closed' from a channel switched off in CONFIG.APP_CLOSED_OFF (SOK for now): treated as healthy.
+export function appClosedIgnored(s) {
+  return s.reported_ok === 0 && !isPinged(s) && (CONFIG.APP_CLOSED_OFF || []).includes(s.channel);
+}
+
 function namedSystems(stations, pick) {
   const parts = [];
   for (const chan of CHANNELS) {
@@ -511,8 +516,9 @@ export async function runMonitor(db, now = Date.now(), outlets = null, stationSe
       // Pinged devices (ODS) are only judged while the device pinging them still reports, 
       // devices with their own agent (POS / KDS / SOK) go down when they fall silent.
       if (!fresh && isPinged(s)) continue;
-      // 'app closed' from an App watch flow that has since gone silent is not trusted (appWatchStale)
-      const healthy = fresh && (s.reported_ok !== 0 || appWatchStale(s, now));
+      // 'app closed' from an App watch flow that has since gone silent is not trusted (appWatchStale),
+      // and 'app closed' from a channel in CONFIG.APP_CLOSED_OFF is ignored (appClosedIgnored)
+      const healthy = fresh && (s.reported_ok !== 0 || appClosedIgnored(s) || appWatchStale(s, now));
       const set = (fields) => {
         const keys = Object.keys(fields);
         stmts.push(
