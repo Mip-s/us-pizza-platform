@@ -15,7 +15,7 @@
 //   exception   { open, outlets, data }        open exceptions (sales / discount / void, 7 days) / outlets with one / outlets with sales data
 // A module the role can't open (or whose data can't be read) is left out; the card then shows no line.
 import { isHiddenOutlet } from '../../shared/platform.js';
-import { deviceSignal, loadStations, complaintSignals, stockSignals, loadOpenFaults, salesSignals } from './hod.js';
+import { deviceSignal, lanDownFor, loadStations, complaintSignals, stockSignals, loadOpenFaults, salesSignals } from './hod.js';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -110,7 +110,7 @@ export async function handleStats(request, env) {
     let down = 0;
     let monitored = 0;
     for (const id of ids) {
-      const s = deviceSignal(stations.stationsBy[id] || []);
+      const s = deviceSignal(stations.stationsBy[id] || [], lanDownFor(id, stations, now));
       if (s.status !== 'grey') monitored += 1;
       if (s.status === 'red' || s.status === 'amber') down += 1;
     }

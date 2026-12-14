@@ -8,7 +8,7 @@
 // live device status comes from the uptime monitor's D1 database (binding UPTIME_DB).
 //
 // Signals per outlet (worst one wins):
-//   devices    — POS/KDS/kiosk/ODS from the uptime monitor          (live)
+//   devices    — POS/KDS/kiosk/ODS + LAN devices (CCTV, NVR, printers...) from the uptime monitor (live)
 //   faults     — open equipment faults                               (live, Maintenance Tracker; added 9/10)
 //   (Z report dropped 6/10 — not needed)
 //   stock      — GRN repeat offenders (Codemax deliveries vs GRNs)  (live, GRN & Stock Chaser)
@@ -18,6 +18,8 @@
 // Health: red = needs attention, amber = warning, green = fine, grey = no data.
 
 import { isHiddenOutlet } from '../../shared/platform.js';
+import { CONFIG } from '../../uptime/worker/config.js';
+import { lanSeenAt } from '../../uptime/worker/lan.js';
 const TZ_OFFSET_MIN = 8 * 60; // MY & SG, no DST
 const MIN = 60 * 1000;
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -74,7 +76,9 @@ export function isOpen(outlet, now) {
 }
 
 // Device signal for one outlet, from its stations (same rules as the uptime monitor).
-export function deviceSignal(stations) {
+// lanDown: names of LAN devices that uptime shows as down (lanDownNames). As on uptime (outletStatus.js
+// getEffectiveStatus, dashboard #22), an otherwise healthy outlet with a LAN device down is DEGRADED -> amber.
+export function deviceSignal(stations, lanDown = []) {
   const live = stations.filter((s) => s.status !== 'unknown');
   if (live.length === 0) return { status: 'grey', text: 'Not monitored yet' };
 
@@ -96,7 +100,29 @@ export function deviceSignal(stations) {
   if (downNames.length) {
     return { status: 'amber', text: `${downNames.join(', ')} down`, since: Number.isFinite(since) ? since : null };
   }
+  if (lanDown.length) {
+    const names = lanDown.length > 4 ? `${lanDown.slice(0, 4).join(', ')} +${lanDown.length - 4}` : lanDown.join(', ');
+    return { status: 'amber', text: `${names} down` };
+  }
   return { status: 'green', text: 'All devices online' };
+}
+
+// LAN devices uptime shows as 'down' for one outlet (same rules as uptime/worker/status.js): not while the POS is
+// offline (it runs the pings, so the state is unknown) and not when the data is stale while the outlet is open.
+export function lanDownNames(lan = [], stations = [], open = true, now = Date.now()) {
+  if (!lan.length) return [];
+  const staleAfter = CONFIG.HEARTBEAT_TIMEOUT_MIN * MIN;
+  // A POS 'confirmed' down that still reported recently only has its app closed: it is on and still pinging.
+  const appClosed = (s) => s.status === 'confirmed' && s.last_seen_at && now - s.last_seen_at <= staleAfter;
+  const pos = stations.filter((s) => s.channel === 'pos' && s.status !== 'unknown');
+  const posOffline = pos.length > 0 && !pos.some((s) => s.status === 'normal' || s.status === 'suspected' || appClosed(s));
+  if (posOffline) return [];
+  const seen = new Map(stations.map((s) => [`${s.channel}|${s.station}`, s.last_seen_at]));
+  return lan
+    .filter((d) => !d.ok)
+    .filter((d) => !(open && now - (lanSeenAt(d, seen.get(d.by_station)) || 0) > staleAfter))
+    .map((d) => d.device)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
 export const NOT_CONNECTED = { status: 'grey', text: 'Not connected yet' };
@@ -311,7 +337,7 @@ export async function handleHod(request, env) {
   const outlets = (await outletsRes.json()).filter((o) => !isHiddenOutlet(o));
 
   const now = Date.now();
-  const [{ stationsBy, hoursBy }, stock, complaints, faults, sales] = await Promise.all([
+  const [{ stationsBy, hoursBy, lanBy }, stock, complaints, faults, sales] = await Promise.all([
     loadStations(env),
     stockSignals(env, auth),
     complaintSignals(env, outlets.map((o) => o.outlet_id), now),
@@ -320,7 +346,7 @@ export async function handleHod(request, env) {
   ]);
   const rows = outlets.map((o) => {
     const signals = {
-      devices: deviceSignal(stationsBy[o.outlet_id] || []),
+      devices: deviceSignal(stationsBy[o.outlet_id] || [], lanDownFor(o.outlet_id, { stationsBy, hoursBy, lanBy }, now)),
       faults: faults ? faults(o.outlet_id) : NOT_CONNECTED,
       stock: stock ? stock[o.outlet_id] || { status: 'grey', text: 'No Codemax data yet' } : NOT_CONNECTED,
       complaints: complaints ? complaints[o.outlet_id] : NOT_CONNECTED,
@@ -346,7 +372,7 @@ export async function handleHod(request, env) {
 // Live device state per outlet from the uptime monitor's D1 (binding UPTIME_DB).
 export async function loadStations(env) {
   const db = env.UPTIME_DB;
-  const [stRows, hoursRows] = await db.batch([
+  const [stRows, hoursRows, lanRows] = await db.batch([
     db.prepare(
       `SELECT s.outlet_id, s.channel, s.station, COALESCE(st.status, 'unknown') AS status,
               st.suspected_since AS since, st.last_seen_at
@@ -355,9 +381,21 @@ export async function loadStations(env) {
            ON st.outlet_id = s.outlet_id AND st.channel = s.channel AND st.station = s.station`
     ),
     db.prepare('SELECT outlet_id, operating_hours, opening_time, closing_time FROM outlets'),
+    // Only devices that are down right now (LAN devices that are up never change the outlet's health)
+    db.prepare('SELECT outlet_id, device, ok, by_station, last_seen_at FROM lan_state WHERE ok = 0'),
   ]);
   const stationsBy = {};
   for (const r of stRows.results) (stationsBy[r.outlet_id] ||= []).push(r);
   const hoursBy = Object.fromEntries(hoursRows.results.map((r) => [r.outlet_id, r]));
-  return { stationsBy, hoursBy };
+  const lanBy = {};
+  for (const r of lanRows.results) (lanBy[r.outlet_id] ||= []).push(r);
+  return { stationsBy, hoursBy, lanBy };
+}
+
+// LAN devices down at one outlet, from loadStations' result.
+export function lanDownFor(outletId, { stationsBy, hoursBy, lanBy }, now = Date.now()) {
+  const lan = lanBy?.[outletId] || [];
+  if (!lan.length) return [];
+  const open = hoursBy?.[outletId] ? isOpen(hoursBy[outletId], now) : true;
+  return lanDownNames(lan, stationsBy[outletId] || [], open, now);
 }
