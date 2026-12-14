@@ -1,3 +1,5 @@
+// Shared by review, maintenance, grn and exception: copied into each app's src/ by scripts/sync-shared.mjs.
+// Edit this file, never the copies.
 // Same header tools as the POS Uptime Monitor: push alerts toggle, new-version check,
 // pull-to-refresh. Kept together so the two dashboards behave the same.
 import { useCallback, useEffect, useRef, useState } from 'react';

@@ -1,6 +1,6 @@
 // POST /api/import — operations upload the Codemax/FeedMe "Sales Summary Listing" on the board, twice:
 //   kind 'sales' (Status = Active) -> daily_sales · kind 'voids' (Status = Voided + Cancelled) -> daily_voids
-// The page reads the Excel file (src/importers.js) and sends one row per outlet per business day:
+// The hub's upload page reads the Excel file (hub/src/uploads/sales.js) and sends one row per outlet per business day:
 //   { kind, file_name, date_from, date_to, rows: [{ name: "001-US Pizza Kelana Jaya", date: "2026-09-01", gross, discount,
 //     net, bills, guests }] }
 // Each report outlet name is linked to a hub outlet by NAME (rules.resolver; the report's codes are not the hub's).

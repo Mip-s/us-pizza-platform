@@ -21,7 +21,7 @@ with an outlet picker (saved in `exception_agent.outlet_aliases`).
 | `worker/detect.js` | expectation (Chronos-2 / weekday baseline) and exceptions for some days |
 | `worker/rules.js` | thresholds, name matching, baseline, judging (tested) |
 | `worker/notify.js`, `worker/messages.js` | summary pushes + notification centre, 4 languages |
-| `src/` | the board (React); `src/importers.js` reads the Excel export in the browser (tested) |
+| `src/` | the board (React); uploads happen on the hub (`hub/src/uploads/sales.js` reads the Excel export in the browser, tested in `hub/test/`) |
 | `supabase/001_exception_agent.sql` | tables (already applied to the project) |
 
 ## Deploy (once)

@@ -2,7 +2,7 @@
 
 Operations drop the Codemax **Report Center → Purchases Analysis General** export on the board (**Upload Purchases
 Analysis**) at least once a day; the board reminds them at 11:00 and 16:00 MYT if it is missing. The file is recognised
-by its column headings (`readWorkbook` in `src/importers.js`), parsed in the browser and written by `worker/import.js`;
+by its column headings (`readPurchasesWorkbook` in `hub/src/uploads/purchases.js`; uploads happen on the hub), parsed in the browser and written by `worker/import.js`;
 every upload re-checks right away (`grn_chaser.run_compliance`). Re-uploading the same period is safe: each PO is
 updated in place — that is how a PO picks up its GRN once the outlet keys it.
 

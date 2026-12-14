@@ -1,3 +1,5 @@
+// Shared by review, maintenance, grn and exception: copied into each app's src/ by scripts/sync-shared.mjs.
+// Edit this file, never the copies.
 // Collapsible card section with a paged list (10 per page by default; the viewer can pick 10/25/50/100/All).
 // Collapsed / expanded and the per-page choice are remembered per section, per browser.
 //   <PagedSection id="grn-offenders" title="Repeat offenders" items={rows} note="…" className="offenders-card">

@@ -1,4 +1,4 @@
-// Hub copy of grn-chaser-uspizza/src/importers.js (Purchases Analysis General). Keep in sync with that file.
+// Purchases Analysis General parser (Codemax), for the GRN Chaser. Tests: test/purchases.test.mjs.
 // Codemax Report Center export -> rows for the GRN Chaser (pure functions, tested in test/importers.test.mjs).
 // The only report used: Purchases Analysis General (Summary sheet) — the outlets' purchase orders, every supplier,
 // with the GRN No. / GRN Date once the outlet has keyed it. The check (SQL run_compliance): every PO due needs a GRN.
