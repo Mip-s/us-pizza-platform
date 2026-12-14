@@ -2,7 +2,7 @@
 // Recipients depend on the alert's route (see rules.js decide()). Arrives in the Operations hub
 // app; tapping opens /review.
 
-import { buildPushPayload } from '@block65/webcrypto-web-push';
+import { pushEnabled, pushOne } from './webpush.js';
 import { sbPublic } from './supabase.js';
 import { LANGS, pickLang, tr, reasonText } from './push-i18n.js';
 import { net, need, cached } from './net.js';
@@ -67,7 +67,7 @@ export function alertUrl(review, alertId) {
 
 export async function sendReviewPush(env, review, row, severity, route, alertId = null) {
   const none = { outlet: 0, cs: 0, ops: 0, total: 0 };
-  if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !route?.length) return none;
+  if (!pushEnabled(env) || !route?.length) return none;
   const db = sbPublic(env);
   db.env = env;
   const { groups, outletName } = await recipients(db, review.outlet_id, route);
@@ -87,12 +87,6 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
       return [l, JSON.stringify({ title, body, tag: `review-${review.id}`, url: alertUrl(review, alertId) })];
     })
   );
-  const vapid = {
-    subject: env.VAPID_SUBJECT || 'mailto:admin@uspizza.com',
-    publicKey: env.VAPID_PUBLIC_KEY,
-    privateKey: env.VAPID_PRIVATE_KEY,
-  };
-
   // All devices or none: never send to only some of them and then retry (that would double-alert people)
   // (+1: the notification-centre rows below, +2: the two PATCHes that save the result afterwards (pushAndMark) — running
   // out of requests after the pushes went out would retry the message and alert everyone twice)
@@ -102,17 +96,16 @@ export async function sendReviewPush(env, review, row, severity, route, alertId 
   await Promise.all(
     subs.map(async (s) => {
       try {
-        const payload = await buildPushPayload(
-          { data: dataBy[langOf.get(s.user_id) || 'en'], options: { ttl: 6 * 3600, urgency: severity === 'critical' ? 'high' : 'normal' } },
-          { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
-          vapid
-        );
-        const res = await net(env)(s.endpoint, payload);
+        const res = await pushOne(env, s, dataBy[langOf.get(s.user_id) || 'en'], {
+          ttl: 6 * 3600,
+          urgency: severity === 'critical' ? 'high' : 'normal',
+          fetcher: net(env),
+        });
         if (res.ok) {
           sent[groupOf.get(s.user_id)] += 1;
           sent.total += 1;
           reached.set(s.user_id, (reached.get(s.user_id) || 0) + 1);
-        } else console.warn('push rejected', res.status, (await res.text()).slice(0, 120));
+        } else console.warn('push rejected', res.status, res.text.slice(0, 120));
         // Expired subscriptions are cleaned up by the uptime Worker (same table).
       } catch (err) {
         console.error('push error', err.message);

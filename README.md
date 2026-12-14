@@ -77,7 +77,8 @@ Local run (first time: `npx wrangler d1 migrations apply us-pizza-monitoring --l
 
 `shared/` holds the files every app uses: `platform.js` (Supabase URL + publishable key, VAPID public key, hub
 address: the one place for account-specific browser settings), `i18n.js` (language switching), `AccountMenu.jsx` (account button; each
-app passes its language picker as children), `sw.js` (push service worker) and `i18n-check.mjs` (CI translations
-check). **Edit them only in `shared/`.** `scripts/sync-shared.mjs` copies them into each app (git-ignored copies)
+app passes its language picker as children), `sw.js` (push service worker), `i18n-check.mjs` (CI translations
+check), and for the Workers `webpush.js` (sending Web Push, every app) and `sb-client.js` (Supabase REST client with
+the service key; review, maintenance, grn, exception: each app's `worker/supabase.js` only picks its schema). **Edit them only in `shared/`.** `scripts/sync-shared.mjs` copies them into each app (git-ignored copies)
 automatically on `npm ci`, `npm run build`, `npm run dev`/`start` and `npm test`, so each app still builds on its own.
 Translations stay per app in `<app>/src/strings.js`.

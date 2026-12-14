@@ -2,7 +2,7 @@
 // Recipients: every operations_team user + outlet manager(s) of the outlet + its area manager.
 // Subscriptions are stored in Supabase (public.push_subscriptions) by the dashboard.
 
-import { buildPushPayload } from '@block65/webcrypto-web-push';
+import { pushEnabled, pushOne } from './webpush.js';
 import { pickLang } from './push-i18n.js';
 import { displayCode } from './displayCodes.js';
 
@@ -57,7 +57,7 @@ async function saveNotifications(env, rows) {
 // Returns number of notifications delivered.
 // texts = { en: { title, body }, ms: …, zh: …, my: … } from core.js; each person gets their hub language.
 export async function sendAlertPush(env, { outlet, overall, message, title, texts, tag }) {
-  if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) return 0;
+  if (!pushEnabled(env)) return 0;
   const userIds = await recipientUserIds(env, outlet.outlet_id);
   if (userIds.length === 0) return 0;
 
@@ -66,11 +66,6 @@ export async function sendAlertPush(env, { outlet, overall, message, title, text
     sb(env, `profiles?select=user_id,preferred_language&user_id=in.(${userIds.join(',')})`),
   ]);
   const langOf = new Map(profiles.map((p) => [p.user_id, pickLang(p.preferred_language)]));
-  const vapid = {
-    subject: env.VAPID_SUBJECT || 'mailto:admin@uspizza.com',
-    publicKey: env.VAPID_PUBLIC_KEY,
-    privateKey: env.VAPID_PRIVATE_KEY,
-  };
   const dataFor = (lang) => {
     const txt = texts?.[lang] || texts?.en || {};
     return JSON.stringify({
@@ -88,17 +83,15 @@ export async function sendAlertPush(env, { outlet, overall, message, title, text
   await Promise.all(
     subs.map(async (s) => {
       try {
-        const payload = await buildPushPayload(
-          { data: dataFor(langOf.get(s.user_id) || 'en'), options: { ttl: 3600, urgency: overall === 'HEALTHY' || overall === 'LAN_OK' ? 'normal' : 'high' } },
-          { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
-          vapid
-        );
-        const res = await fetch(s.endpoint, payload);
+        const res = await pushOne(env, s, dataFor(langOf.get(s.user_id) || 'en'), {
+          ttl: 3600,
+          urgency: overall === 'HEALTHY' || overall === 'LAN_OK' ? 'normal' : 'high',
+        });
         if (res.ok) {
           sent += 1;
           reached.set(s.user_id, (reached.get(s.user_id) || 0) + 1);
         } else {
-          const body = await res.text();
+          const body = res.text;
           // 404/410 = subscription expired / revoked.
           // VapidPkHashMismatch (400/403) = subscription was made with a different VAPID
           // public key (e.g. after rotating keys) — it can never succeed, so drop it;

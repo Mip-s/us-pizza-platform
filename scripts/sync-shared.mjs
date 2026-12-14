@@ -10,13 +10,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // file in shared/ -> where it goes in each app (relative to the app folder)
 const SPA = { 'i18n.js': 'src/i18n.js', 'AccountMenu.jsx': 'src/AccountMenu.jsx', 'sw.js': 'static/sw.js', 'i18n-check.mjs': 'scripts/i18n-check.mjs', 'sticky.js': 'src/sticky.js', 'platform.js': 'src/platform.js' };
+// Worker code shared by the apps that send pushes / talk to Supabase with the service key
+const WORKER = { 'webpush.js': 'worker/webpush.js', 'sb-client.js': 'worker/sb-client.js' };
 const APPS = {
   hub: { 'i18n.js': 'src/i18n.js', 'sw.js': 'static/sw.js', 'i18n-check.mjs': 'scripts/i18n-check.mjs', 'sticky.js': 'src/sticky.js', 'platform.js': 'src/platform.js' },
-  uptime: { ...SPA, 'sw.js': 'public/sw.js' },
-  review: SPA,
-  grn: SPA,
-  maintenance: SPA,
-  exception: SPA,
+  uptime: { ...SPA, 'sw.js': 'public/sw.js', 'webpush.js': 'worker/webpush.js' },
+  review: { ...SPA, ...WORKER },
+  grn: { ...SPA, ...WORKER },
+  maintenance: { ...SPA, ...WORKER },
+  exception: { ...SPA, ...WORKER },
 };
 
 const only = process.argv[2];
