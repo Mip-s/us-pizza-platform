@@ -51,6 +51,43 @@ function Sweep-Subnet {
   Start-Sleep -Seconds 1
 }
 function Esc($v) { return ([string]$v) -replace '([ ,=])', '\$1' }
+# CCTV (NVR + cameras) also answer ONVIF discovery with their own MAC (VIGI: in the endpoint uuid and the
+# VigiInfoStream scope). That works even where the POS's ARP table can't see real MACs (14/12 USJ Taipan: one device
+# answered ARP for every camera IP), so a camera that changed IP is still found. Returns MAC -> IP of the reply.
+function Get-Onvif {
+  $m = @{}
+  try {
+    $u = New-Object Net.Sockets.UdpClient(0)
+    $u.Client.ReceiveTimeout = 500
+    $msg = '<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:a="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery" xmlns:dn="http://www.onvif.org/ver10/network/wsdl"><s:Header><a:MessageID>uuid:' + [guid]::NewGuid() + '</a:MessageID><a:To s:mustUnderstand="1">urn:schemas-xmlsoap-org:ws:2005:04:discovery</a:To><a:Action s:mustUnderstand="1">http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</a:Action></s:Header><s:Body><d:Probe><d:Types>dn:NetworkVideoTransmitter</d:Types></d:Probe></s:Body></s:Envelope>'
+    $b = [Text.Encoding]::UTF8.GetBytes($msg)
+    [void]$u.Send($b, $b.Length, '239.255.255.250', 3702)
+    $t = [Diagnostics.Stopwatch]::StartNew()
+    while ($t.Elapsed.TotalSeconds -lt 3) {
+      try {
+        $ep = New-Object Net.IPEndPoint([Net.IPAddress]::Any, 0)
+        $r = [Text.Encoding]::UTF8.GetString($u.Receive([ref]$ep))
+      } catch { continue }
+      if ($r -notmatch 'ProbeMatch') { continue }
+      $hex = ''
+      $v = [regex]::Match($r, 'VigiInfoStream/([0-9A-Fa-f]{2}(-[0-9A-Fa-f]{2}){5})')
+      if ($v.Success) { $hex = $v.Groups[1].Value -replace '-', '' }
+      else {
+        $a = [regex]::Match($r, 'Address>\s*(urn:)?uuid:[0-9A-Fa-f-]*-([0-9A-Fa-f]{12})\s*<')
+        if ($a.Success) { $hex = $a.Groups[2].Value }
+      }
+      if ($hex) { $m[(($hex.ToUpper() -split '(..)' | Where-Object { $_ }) -join '-')] = $ep.Address.ToString() }
+    }
+    $u.Close()
+  } catch {}
+  return $m
+}
+
+$onvif = @{}
+if ($devs | Where-Object { $_.k -in 'nvr','camera' }) { $onvif = Get-Onvif }
+# IP -> MAC of the ONVIF replies, so the listed-IP fallback never counts a different camera as this one
+$onvifAt = @{}
+foreach ($e in $onvif.GetEnumerator()) { $onvifAt[$e.Value] = $e.Key }
 
 $arp = Get-Arp
 $swept = $false
@@ -60,7 +97,10 @@ foreach ($d in $devs) {
   if ($d.mac) { $mac = $d.mac.ToUpper() } elseif ($learned[$d.n]) { $mac = $learned[$d.n].ToUpper() }
   $ip = $d.ip
   $ok = $false
-  if ($mac) {
+  if ($mac -and $onvif[$mac]) {
+    # it just answered ONVIF discovery from this IP: up
+    $ip = $onvif[$mac]; $ok = $true
+  } elseif ($mac) {
     if ($arp[$mac]) { $ip = $arp[$mac]; $ok = Test-Up $ip }
     if (-not $ok -and -not $swept) {
       Sweep-Subnet; $swept = $true; $arp = Get-Arp
@@ -68,7 +108,11 @@ foreach ($d in $devs) {
     }
     # MAC not found or not answering: fall back to the listed IP, so a MAC lookup problem never makes a device
     # look worse than plain IP monitoring did.
-    if (-not $ok -and $ip -ne $d.ip) {
+    # Skipped when another camera answered ONVIF on that IP (its IP moved to a different camera).
+    $other = $onvifAt[$d.ip] -and $onvifAt[$d.ip] -ne $mac
+    if (-not $ok -and $other) {
+      $ip = $d.ip
+    } elseif (-not $ok -and $ip -ne $d.ip) {
       if (Test-Up $d.ip) { $ok = $true; $ip = $d.ip }
     } elseif (-not $ok -and -not $arp[$mac]) {
       if (Test-Up $d.ip) { $ok = $true }
