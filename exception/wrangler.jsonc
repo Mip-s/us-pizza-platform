@@ -25,7 +25,7 @@
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_uYlMQegmT74Y3IgEf8E7wg_pA2fPBjq",
     "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
     "VAPID_SUBJECT": "mailto:admin@uspizza.com",
-    // Chronos-2 on Modal (D:\USPIZZA\Exception\modal_app.py, endpoint "expect")
+    // Chronos-2 on Modal (modal/exception-forecast/modal_app.py, endpoint "expect")
     "MODAL_URL": "https://mip-s--exception-forecast-forecaster-expect.us-east.modal.run"
   },
   "observability": { "enabled": true }

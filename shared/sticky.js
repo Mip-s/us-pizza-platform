@@ -8,10 +8,11 @@
 // Last data: readCache / writeCache keep each app's last API answer per signed-in user, so the page shows it straight
 // away and refreshes in the background. Cleared on sign-out (clearCache) and ignored for another user.
 import { useEffect, useState } from 'react';
+import { SUPABASE_URL } from './platform.js';
 
 // Filters are kept per account (mip, 10/12): two managers sharing one PC each get their own picks. The signed-in
 // user is read from supabase-js's own session entry (same key as hub/static/nav.js); no session = 'anon'.
-const TOKEN_KEY = 'sb-yqigynppqmhmsohwrdof-auth-token';
+const TOKEN_KEY = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
 function currentUser() {
   try {
     const s = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
