@@ -42,7 +42,7 @@
     "VAPID_PUBLIC_KEY": "BGLP1a0KXimha7M4046OLzimiAVw5rmFca8RGz__XPy-MCaUCQnXhbJ6ep7Mdr2TWESXuezQhndQB_qdyXQdgG0",
     "VAPID_SUBJECT": "mailto:admin@uspizza.com",
     "SETFIT_API_URL": "https://mip-s--review-watcher-setfit-classifier-predict.modal.run",
-    // Weekly AI suggested fixes: own Modal app review-watcher-llm (vLLM on L40S, scales to zero; ../review_watcher_llm).
+    // Weekly AI suggested fixes: own Modal app review-watcher-llm (vLLM on L40S, scales to zero; modal/review-llm).
     "MODAL_LLM_URL": "https://mip-s--review-watcher-llm-serve.modal.run",
     "MODAL_LLM_MODEL": "Qwen/Qwen3.6-35B-A3B-FP8",
     // Qwen "thinks" before answering by default — off: faster, fewer tokens

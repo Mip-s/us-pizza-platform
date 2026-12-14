@@ -5,6 +5,10 @@ The longer plan (other systems: Modal, AWS, Omada, domains, people) is in the pr
 `migration/US_Pizza_account_migration_plan.md`.
 
 Check the settings at any time: `npm run check:config` (also runs in CI) and `npm run outlet-hosts`.
+`npm run account-refs` lists every file that still names a personal account or address (`fazdagroll` workers.dev,
+`mipelysium.pp.ua`, the `mip-s` Modal workspace, the Supabase project ref), grouped into live config, outlet files,
+scripts and docs. Live config is only the root `wrangler.jsonc` vars, `shared/platform.js` and `hub/static/nav.js`
+(plus the local-dev copies in `*/wrangler.jsonc`, which `check:config` keeps equal to the root).
 
 ## 1. What is account-bound, and where it is set
 

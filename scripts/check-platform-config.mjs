@@ -22,6 +22,17 @@ const same = { SUPABASE_URL: 'SUPABASE_URL', SUPABASE_PUBLISHABLE_KEY: 'SUPABASE
 for (const [v, p] of Object.entries(same))
   if (vars[v] !== platform[p]) errors.push(`wrangler.jsonc vars.${v} differs from shared/platform.js ${p}`);
 
+// Per-app wrangler.jsonc (local dev only) keep copies of some vars: they must match the root, so an account move
+// changes them all (CI fails otherwise).
+for (const app of ['hub', 'uptime', 'review', 'grn', 'maintenance', 'exception']) {
+  let appVars;
+  try {
+    appVars = JSON.parse(read(`${app}/wrangler.jsonc`).replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*/g, (m, str) => str ?? '')).vars || {};
+  } catch (e) { errors.push(`${app}/wrangler.jsonc: can't parse (${e.message})`); continue; }
+  for (const [k, v] of Object.entries(appVars))
+    if (k in vars && vars[k] !== v) errors.push(`${app}/wrangler.jsonc vars.${k} differs from root wrangler.jsonc`);
+}
+
 // hub/static/nav.js is a plain script (not bundled), so it keeps its own copy
 const nav = read('hub/static/nav.js');
 const ref = new URL(platform.SUPABASE_URL).hostname.split('.')[0];
