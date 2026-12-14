@@ -1,48 +1,26 @@
-// Minimal Supabase REST (PostgREST) client for the review_watcher schema, using the service key.
+// Supabase REST client for the review_watcher schema (code in shared/sb-client.js). Requests go through net.js
+// (the per-run request budget). Review's insert returns the inserted rows and takes { onConflict, ignoreDuplicates }.
 import { net } from './net.js';
+import { sbClient } from './sb-client.js';
 
 export const SCHEMA = 'review_watcher';
 
 export function sb(env, { schema = SCHEMA } = {}) {
-  const base = `${env.SUPABASE_URL}/rest/v1`;
-  const headers = (extra = {}) => ({
-    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-    'Accept-Profile': schema, // which schema to read from
-    'Content-Profile': schema, // which schema to write to
-    ...extra,
-  });
-
-  async function call(method, path, body, extra) {
-    const res = await net(env)(`${base}/${path}`, {
-      method,
-      headers: headers({ 'Content-Type': 'application/json', ...extra }),
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!res.ok) throw new Error(`Supabase ${method} ${path.split('?')[0]}: ${res.status} ${await res.text()}`);
-    const text = await res.text();
-    return text ? JSON.parse(text) : null;
-  }
-
+  const c = sbClient(env, { schema, fetcher: (...a) => net(env)(...a) });
   return {
-    get: (path) => call('GET', path),
+    get: c.get,
     // Insert rows; returns inserted rows. onConflict = column list for upsert.
     insert: (table, rows, { onConflict, ignoreDuplicates = false } = {}) =>
-      call(
-        'POST',
-        `${table}${onConflict ? `?on_conflict=${onConflict}` : ''}`,
-        rows,
-        {
-          Prefer: [
-            'return=representation',
-            onConflict ? (ignoreDuplicates ? 'resolution=ignore-duplicates' : 'resolution=merge-duplicates') : null,
-          ]
-            .filter(Boolean)
-            .join(','),
-        }
-      ),
-    patch: (path, body) => call('PATCH', path, body, { Prefer: 'return=minimal' }),
-    del: (path) => call('DELETE', path, undefined, { Prefer: 'return=minimal' }),
+      c.call('POST', `${table}${onConflict ? `?on_conflict=${onConflict}` : ''}`, rows, {
+        Prefer: [
+          'return=representation',
+          onConflict ? (ignoreDuplicates ? 'resolution=ignore-duplicates' : 'resolution=merge-duplicates') : null,
+        ]
+          .filter(Boolean)
+          .join(','),
+      }),
+    patch: c.patch,
+    del: c.del,
   };
 }
 

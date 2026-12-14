@@ -12,3 +12,5 @@
 /*/static/sw.js
 /uptime/public/sw.js
 /*/scripts/i18n-check.mjs
+/*/worker/webpush.js
+/*/worker/sb-client.js
