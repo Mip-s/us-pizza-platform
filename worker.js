@@ -15,6 +15,7 @@ import review from './review/worker/index.js';
 import maintenance from './maintenance/worker/index.js';
 import grn from './grn/worker/index.js';
 import exception from './exception/worker/index.js';
+import { withSecurityHeaders } from './shared/security-headers.js';
 
 const HAS_EXT = /\/[^/]*\.[A-Za-z0-9]+$/;
 
@@ -66,8 +67,9 @@ export default {
   async fetch(request, env, ctx) {
     const { apps, hubEnv } = mount(env, ctx);
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/heartbeat') return apps.uptime.fetch(request);
-    return hub.fetch(request, hubEnv, ctx);
+    // every answer gets the browser security headers (shared/security-headers.js)
+    if (pathname === '/api/heartbeat') return withSecurityHeaders(await apps.uptime.fetch(request));
+    return withSecurityHeaders(await hub.fetch(request, hubEnv, ctx));
   },
 
   async scheduled(event, env, ctx) {

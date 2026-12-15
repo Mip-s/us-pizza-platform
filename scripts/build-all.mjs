@@ -4,7 +4,8 @@
 //   dist/<app>/      <- <app>/dist   (Vite, base '/<app>/')
 // Run from the repo root: npm run build   (installs each app's packages first unless --no-install)
 import { execSync } from 'node:child_process';
-import { cpSync, rmSync, mkdirSync, existsSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { headersFile } from '../shared/security-headers.js';
 
 const APPS = [
   ['hub', 'dist', ''],
@@ -25,4 +26,7 @@ for (const [dir, out, mountAt] of APPS) {
   run('npm run build', dir);
   cpSync(`${dir}/${out}`, mountAt ? `dist/${mountAt}` : 'dist', { recursive: true });
 }
+// Security headers (CSP, HSTS, ...) for the static files the Worker doesn't touch: added in front of hub/static/_headers
+const own = existsSync('dist/_headers') ? readFileSync('dist/_headers', 'utf8') : '';
+writeFileSync('dist/_headers', `${headersFile()}\n${own}`);
 console.log('\ndist/ ready');
