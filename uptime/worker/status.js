@@ -156,7 +156,7 @@ export async function handleStatus(request, env) {
   const now = Date.now();
   const staleAfter = CONFIG.HEARTBEAT_TIMEOUT_MIN * 60 * 1000;
   const payload = outlets.map((o) => {
-    const stations = (stationsBy[o.outlet_id] || []).map((s) => ({ ...s, cause: stationCause(s, Date.now()) }));
+    const stations = (stationsBy[o.outlet_id] || []).map((s) => ({ ...s, cause: stationCause(s, Date.now(), o) }));
     const overall = evaluateOverall(stations); // live, from current station states
     // KDS / SOK / ODS are checked BY the POS. When the POS stops reporting, their last
     // state is just old news - show them as 'stale' (grey, "no recent data"), not green.
@@ -186,7 +186,7 @@ export async function handleStatus(request, env) {
       // (or a station that changed cause) shows at once, instead of the old text stored at the last alert.
       alert_message: overall === 'HEALTHY' || overall === 'UNMONITORED' ? null : composeAlert(o.name, overall, stations),
       last_alert_time: lastAlertBy[o.outlet_id]?.created_at || null,
-      active_downtime_count: stations.filter((s) => s.status === 'confirmed' && s.cause !== 'app_closed').length,
+      active_downtime_count: stations.filter((s) => s.status === 'confirmed' && s.cause !== 'app_closed' && s.cause !== 'opened_late').length,
       // 'up' / 'down'; 'pos_offline' while the POS is off/down; while the outlet is closed this is the last known state, and 'stale' only if the outlet is open but the POS has not reported
       lan: (lanBy[o.outlet_id] || [])
         .map((d) => ({

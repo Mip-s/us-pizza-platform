@@ -5,6 +5,11 @@ export const LANGS = ['en', 'ms', 'zh', 'my'];
 export const pickLang = (l) => (LANGS.includes(l) ? l : 'en');
 
 const ms = {
+  "🕒 {name} · OPENED LATE · {what} NOT ON YET": "🕒 {name} · BUKA LEWAT · {what} BELUM DIHIDUPKAN",
+  "🕒 {what} NOT ON YET": "🕒 {what} BELUM DIHIDUPKAN",
+  "✅ {name} · {back} BACK UP": "✅ {name} · {back} PULIH",
+  "🕒 OPENED LATE: {name} has not opened yet -- {systems} not switched on since opening time.": "🕒 BUKA LEWAT: {name} belum dibuka — {systems} belum dihidupkan sejak waktu buka.",
+  "🕒 Opened late: {systems} not switched on since opening time.": "🕒 Buka lewat: {systems} belum dihidupkan sejak waktu buka.",
   '📹 {name} · ALL CCTV DOWN ({n} devices)': '📹 {name} · SEMUA CCTV ROSAK ({n} peranti)',
   '{name}: NVR and all cameras not replying for {min} min. Check power, cable and network at the outlet.': '{name}: NVR dan semua kamera tiada respons selama {min} minit. Semak kuasa, kabel dan rangkaian di cawangan.',
   '✅ {name} · ALL CCTV BACK ({n} devices)': '✅ {name} · SEMUA CCTV PULIH ({n} peranti)',
@@ -39,6 +44,11 @@ const ms = {
 };
 
 const zh = {
+  "🕒 {name} · OPENED LATE · {what} NOT ON YET": "🕒 {name} · 延迟开店 · {what} 尚未开机",
+  "🕒 {what} NOT ON YET": "🕒 {what} 尚未开机",
+  "✅ {name} · {back} BACK UP": "✅ {name} · {back} 已恢复",
+  "🕒 OPENED LATE: {name} has not opened yet -- {systems} not switched on since opening time.": "🕒 延迟开店：{name} 尚未开店 — 自营业时间起 {systems} 尚未开机。",
+  "🕒 Opened late: {systems} not switched on since opening time.": "🕒 延迟开店：自营业时间起 {systems} 尚未开机。",
   '📹 {name} · ALL CCTV DOWN ({n} devices)': '📹 {name} · 所有监控摄像头离线（{n} 台设备）',
   '{name}: NVR and all cameras not replying for {min} min. Check power, cable and network at the outlet.': '{name}：NVR 和所有摄像头已 {min} 分钟无响应。请检查门店的电源、线缆和网络。',
   '✅ {name} · ALL CCTV BACK ({n} devices)': '✅ {name} · 所有监控摄像头已恢复（{n} 台设备）',
@@ -73,6 +83,11 @@ const zh = {
 };
 
 const my = {
+  "🕒 {name} · OPENED LATE · {what} NOT ON YET": "🕒 {name} · ဆိုင်ဖွင့်နောက်ကျ · {what} မဖွင့်ရသေး",
+  "🕒 {what} NOT ON YET": "🕒 {what} မဖွင့်ရသေး",
+  "✅ {name} · {back} BACK UP": "✅ {name} · {back} ပြန်ကောင်းပြီ",
+  "🕒 OPENED LATE: {name} has not opened yet -- {systems} not switched on since opening time.": "🕒 ဆိုင်ဖွင့်နောက်ကျ: {name} မဖွင့်ရသေးပါ — ဆိုင်ဖွင့်ချိန်ကတည်းက {systems} ကို မဖွင့်ရသေးပါ။",
+  "🕒 Opened late: {systems} not switched on since opening time.": "🕒 ဆိုင်ဖွင့်နောက်ကျ: ဆိုင်ဖွင့်ချိန်ကတည်းက {systems} ကို မဖွင့်ရသေးပါ။",
   '📹 {name} · ALL CCTV DOWN ({n} devices)': '📹 {name} · CCTV အားလုံး ပျက်နေ (စက် {n} လုံး)',
   '{name}: NVR and all cameras not replying for {min} min. Check power, cable and network at the outlet.': '{name}: NVR နှင့် ကင်မရာအားလုံး {min} မိနစ် တုံ့ပြန်မှု မရှိ။ ဆိုင်ရှိ လျှပ်စစ်၊ ကြိုးနှင့် ကွန်ရက်ကို စစ်ဆေးပါ။',
   '✅ {name} · ALL CCTV BACK ({n} devices)': '✅ {name} · CCTV အားလုံး ပြန်ကောင်းသွား (စက် {n} လုံး)',

@@ -73,7 +73,12 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
   // (mip 9/12). Display only: alerts are unchanged; closed outlets sort to the end of the list (Dashboard).
   const isClosed = isOutletClosed(outlet);
   const closedText = outlet.opens_at ? t('Closed · opens {time}', { time: opensLabel(outlet.opens_at) }) : t('Closed');
-  const cardClass = isClosed ? 'outlet-card outlet-closed' : closedEarly ? 'outlet-card outlet-early' : getStatusColor(effectiveStatus);
+  // Opened late (mip 16/12): devices not switched on since opening time and nothing else wrong -> purple card
+  // "OPENED LATE" instead of a red down card. Status filters and counts are unchanged (it still counts as critical).
+  const lateN = channelSummaries.reduce((sum, c) => sum + c.lateCount, 0);
+  const closedN = channelSummaries.reduce((sum, c) => sum + c.closedCount, 0);
+  const openedLate = !isClosed && lateN > 0 && totalDown === 0 && closedN === 0;
+  const cardClass = isClosed ? 'outlet-card outlet-closed' : closedEarly ? 'outlet-card outlet-early' : openedLate ? 'outlet-card outlet-late' : getStatusColor(effectiveStatus);
 
   const earlyBanner = (
     <div className="alert-message alert-early">
@@ -95,11 +100,11 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
     <div className="outlet-header">
       <div>
         <div className="outlet-title">
-          <span className="outlet-icon">{isClosed ? '💤' : closedEarly ? '🌙' : getStatusIcon(effectiveStatus)}</span>
+          <span className="outlet-icon">{isClosed ? '💤' : closedEarly ? '🌙' : openedLate ? '🕒' : getStatusIcon(effectiveStatus)}</span>
           <h3>{outlet.outlet_name || t('Unknown Outlet')}</h3>
         </div>
         <div className="outlet-status">
-          <span className="status-pulse" /> {isClosed ? closedText : closedEarly ? t('CLOSED EARLY') : statusLabel(effectiveStatus)}
+          <span className="status-pulse" /> {isClosed ? closedText : closedEarly ? t('CLOSED EARLY') : openedLate ? t('OPENED LATE') : statusLabel(effectiveStatus)}
         </div>
       </div>
       {!isClosed && (outlet.active_downtime_count || 0) > 0 && (
@@ -112,7 +117,8 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
     {/* Channel Breakdown: POS / KDS / SOK / ODS */}
     <div className="channel-grid">
       {channelSummaries.map((channel) => {
-        const hasIssue = channel.downCount > 0 || channel.closedCount > 0;
+        const hasIssue = channel.downCount > 0 || channel.closedCount > 0 || channel.lateCount > 0;
+        const lateOnly = channel.lateCount > 0 && channel.downCount === 0 && channel.closedCount === 0;
         const isEmpty = channel.total === 0;
         const notMonitored = !isEmpty && channel.monitored === 0;
         const noRecentData = !isEmpty && !notMonitored && !hasIssue && channel.staleCount === channel.monitored;
@@ -124,7 +130,7 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
             <button
               type="button"
               className={`channel-chip ${
-                isEmpty || notMonitored || noRecentData ? 'channel-unknown' : hasIssue ? 'channel-down' : closedEarly ? 'channel-early' : 'channel-ok'
+                isEmpty || notMonitored || noRecentData ? 'channel-unknown' : lateOnly ? 'channel-late' : hasIssue ? 'channel-down' : closedEarly ? 'channel-early' : 'channel-ok'
               }`}
               onClick={() => !isEmpty && toggleChannel(outlet.outlet_id, channel.key)}
               disabled={isEmpty}
@@ -139,7 +145,9 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
                   : hasIssue
                   ? channel.downCount > 0
                     ? t('{n}/{total} down', { n: channel.downCount, total: channel.total })
-                    : t('{n}/{total} app closed', { n: channel.closedCount, total: channel.total })
+                    : channel.closedCount > 0
+                    ? t('{n}/{total} app closed', { n: channel.closedCount, total: channel.total })
+                    : t('{n}/{total} not on yet', { n: channel.lateCount, total: channel.total })
                   : noRecentData
                   ? t('no recent data')
                   : closedEarly
@@ -155,7 +163,8 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
                   // confirmation - treat it visually the same as
                   // 'normal' so it never shows as an issue.
                   const isClosed = s.status === 'confirmed' && s.cause === 'app_closed';
-                  const isDown = s.status === 'confirmed' && !isClosed;
+                  const isLate = s.status === 'confirmed' && s.cause === 'opened_late'; // not switched on since opening
+                  const isDown = s.status === 'confirmed' && !isClosed && !isLate;
                   const isUnknown = s.status === 'unknown' || s.status === 'stale';
                   const isEarly = s.status === 'closed_early'; // switched off shortly before closing
                   const devKey = `${outlet.outlet_id}:${channel.key}:${s.station}`;
@@ -166,10 +175,10 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
                         className={`station-row${isDevice ? ' device-row' : ''}`}
                         onClick={isDevice ? () => toggleDevice(devKey) : undefined}
                       >
-                        <span className={`station-dot ${isDown ? 'station-down' : isClosed ? 'station-closed' : isEarly ? 'station-early' : isUnknown ? 'station-unknown' : 'station-ok'}`} />
+                        <span className={`station-dot ${isDown ? 'station-down' : isClosed ? 'station-closed' : isLate ? 'station-late' : isEarly ? 'station-early' : isUnknown ? 'station-unknown' : 'station-ok'}`} />
                         <span className="station-name">{s.station}</span>
                         <span className="station-status">
-                          {isDown ? t('down') : isClosed ? t('app closed · contact staff') : isEarly ? t('closed early') : s.pos_offline ? t('no data · POS offline') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
+                          {isDown ? t('down') : isClosed ? t('app closed · contact staff') : isLate ? t('not on yet · opened late') : isEarly ? t('closed early') : s.pos_offline ? t('no data · POS offline') : s.status === 'stale' ? t('no recent data') : isUnknown ? t('not monitored') : t('normal')}
                           {s.app_watch_silent && !isDown && <small className="station-seen"> · {t('app watch not reporting')}</small>}
                           {s.last_seen_at && <small className="station-seen"> · {seenLabel(s.last_ok_at)}</small>}
                         </span>

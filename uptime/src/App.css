@@ -94,6 +94,10 @@ html, body { overscroll-behavior-y: contain; }
 .outlet-early:before { background: #5b8def; }
 .outlet-early .status-pulse { background: #5b8def; }
 .outlet-early .outlet-status { color: #3f6fd1; }
+/* Opened late: devices not switched on since opening time (mip 16/12) */
+.outlet-late:before { background: #8e5bd6; }
+.outlet-late .status-pulse { background: #8e5bd6; }
+.outlet-late .outlet-status { color: #7442c0; }
 /* Outlet closed now (opening hours): grey card; device dots keep their real colours (mip 9/12) */
 .outlet-closed { background: #f3f5f8; border-color: #e3e8ef; box-shadow: none; }
 .outlet-closed:before { background: #b4bdca; }
@@ -120,6 +124,8 @@ html, body { overscroll-behavior-y: contain; }
 .channel-down .channel-dot { background: #df4a5b; }
 .channel-unknown .channel-dot { background: #b7c0cf; }
 .channel-early .channel-dot { background: #5b8def; }
+.channel-late .channel-dot { background: #8e5bd6; }
+.channel-late .channel-meta { color: #7442c0; font-weight: 700; }
 .channel-label { font-weight: 800; letter-spacing: .04em; }
 .channel-meta { color: var(--muted); margin-left: auto; font-size: 11px; }
 .channel-down .channel-meta { color: #bd3446; font-weight: 700; }
@@ -132,6 +138,7 @@ html, body { overscroll-behavior-y: contain; }
 .station-closed { background: #e8a33d; }
 .station-unknown { background: #b7c0cf; }
 .station-early { background: #5b8def; }
+.station-late { background: #8e5bd6; }
 .station-seen { text-transform: none; opacity: .8; }
 .station-name { color: var(--ink); font-weight: 600; }
 .station-status { color: var(--muted); margin-left: auto; text-transform: capitalize; }
