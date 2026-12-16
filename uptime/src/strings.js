@@ -1,6 +1,11 @@
 // POS Uptime Monitor translations. Key = the English text in the code (t('...')); missing entries fall back to English.
 // Placeholders like {n} must stay as they are. Alert texts from worker/core.js are matched in alertText() (App.js).
 const ms = {
+  "OPENED LATE": "BUKA LEWAT",
+  "not on yet · opened late": "belum dihidupkan · buka lewat",
+  "{n}/{total} not on yet": "{n}/{total} belum dihidupkan",
+  "🕒 OPENED LATE: {name} has not opened yet -- {systems} not switched on since opening time.": "🕒 BUKA LEWAT: {name} belum dibuka — {systems} belum dihidupkan sejak waktu buka.",
+  "🕒 Opened late: {systems} not switched on since opening time.": "🕒 Buka lewat: {systems} belum dihidupkan sejak waktu buka.",
   'Closed now · {n}': 'Ditutup sekarang · {n}',
   'no data · POS offline': 'tiada data · POS di luar talian',
   'Closed · opens {time}': 'Ditutup · buka {time}', 'Closed': 'Ditutup',
@@ -94,6 +99,11 @@ const ms = {
 };
 
 const zh = {
+  "OPENED LATE": "延迟开店",
+  "not on yet · opened late": "尚未开机 · 延迟开店",
+  "{n}/{total} not on yet": "{n}/{total} 尚未开机",
+  "🕒 OPENED LATE: {name} has not opened yet -- {systems} not switched on since opening time.": "🕒 延迟开店：{name} 尚未开店 — 自营业时间起 {systems} 尚未开机。",
+  "🕒 Opened late: {systems} not switched on since opening time.": "🕒 延迟开店：自营业时间起 {systems} 尚未开机。",
   'Closed now · {n}': '现已打烊 · {n}',
   'no data · POS offline': '无数据 · POS 离线',
   'Closed · opens {time}': '已打烊 · {time} 开门', 'Closed': '已打烊',
@@ -187,6 +197,11 @@ const zh = {
 };
 
 const my = {
+  "OPENED LATE": "ဆိုင်ဖွင့်နောက်ကျ",
+  "not on yet · opened late": "မဖွင့်ရသေး · ဆိုင်ဖွင့်နောက်ကျ",
+  "{n}/{total} not on yet": "{n}/{total} မဖွင့်ရသေး",
+  "🕒 OPENED LATE: {name} has not opened yet -- {systems} not switched on since opening time.": "🕒 ဆိုင်ဖွင့်နောက်ကျ: {name} မဖွင့်ရသေးပါ — ဆိုင်ဖွင့်ချိန်ကတည်းက {systems} ကို မဖွင့်ရသေးပါ။",
+  "🕒 Opened late: {systems} not switched on since opening time.": "🕒 ဆိုင်ဖွင့်နောက်ကျ: ဆိုင်ဖွင့်ချိန်ကတည်းက {systems} ကို မဖွင့်ရသေးပါ။",
   'Closed now · {n}': 'ယခု ပိတ်ထား · {n}',
   'no data · POS offline': 'ဒေတာ မရှိ · POS အော့ဖ်လိုင်း',
   'Closed · opens {time}': 'ပိတ်ထား · {time} ဖွင့်မည်', 'Closed': 'ပိတ်ထား',

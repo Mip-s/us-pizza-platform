@@ -49,7 +49,9 @@ export const getChannelSummaries = (channelsByOutlet, outletId, lan) => {
     // period before confirmation and is intentionally treated the same
     // as 'normal' here so it never surfaces in the UI or notifications.
     const closedCount = stations.filter((s) => s.status === 'confirmed' && s.cause === 'app_closed').length;
-    const confirmedCount = stations.filter((s) => s.status === 'confirmed').length - closedCount;
+    // 'opened_late' = not switched on since the outlet opened (worker core.js isOpenedLate): own colour, not "down"
+    const lateCount = stations.filter((s) => s.status === 'confirmed' && s.cause === 'opened_late').length;
+    const confirmedCount = stations.filter((s) => s.status === 'confirmed').length - closedCount - lateCount;
     // 'unknown' = no heartbeat has ever reported this station (not monitored yet)
     const monitored = stations.filter((s) => s.status !== 'unknown').length;
     // 'stale' = checked by the POS, but the POS hasn't reported for a while (no recent data)
@@ -63,6 +65,7 @@ export const getChannelSummaries = (channelsByOutlet, outletId, lan) => {
       downCount: confirmedCount,
       pingDownCount: stations.filter((s) => s.status === 'confirmed' && s.cause === 'ping').length, // KDS / SOK found down by ping: counted as a LAN device for the outlet banner
       closedCount, // device on, app closed -> staff must open it (not a breakdown)
+      lateCount, // not switched on since opening time (outlet opened late)
       total: stations.length,
       monitored,
       staleCount,

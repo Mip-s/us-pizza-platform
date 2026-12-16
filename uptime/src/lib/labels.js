@@ -28,6 +28,13 @@ export function alertText(msg) {
     prefix = `${t('✅ {systems} back online.', { systems: m[1] })} `;
     s = m[2];
   }
+  // Opened-late sentence appended last by composeAlert
+  let lateSuffix = '';
+  const ml = s.match(/^(.*?) ?🕒 Opened late: (.+) not switched on since opening time\.$/s);
+  if (ml && ml[1]) {
+    s = ml[1];
+    lateSuffix = ` ${t('🕒 Opened late: {systems} not switched on since opening time.', { systems: ml[2] })}`;
+  }
   // App-closed sentence appended by composeAlert
   const mc = s.match(/^(.*?) ?📴 App closed \(device is on\): (.+)\. Please contact the outlet staff to open it\.$/s);
   let suffix = '';
@@ -36,6 +43,8 @@ export function alertText(msg) {
     suffix = ` ${t('📴 App closed (device is on): {systems}. Please contact the outlet staff to open it.', { systems: mc[2] })}`;
   }
   const rules = [
+    [/^🕒 OPENED LATE: (.+) has not opened yet -- (.+) not switched on since opening time\.$/s,
+      (x) => t('🕒 OPENED LATE: {name} has not opened yet -- {systems} not switched on since opening time.', { name: x[1], systems: x[2] })],
     [/^🚨 CRITICAL: (.+) cannot take any orders -- the POS app is closed\.$/s,
       (x) => t('🚨 CRITICAL: {name} cannot take any orders -- the POS app is closed.', { name: x[1] })],
     [/^🚨 CRITICAL: (.+) has apps closed on several channels\.$/s,
@@ -50,14 +59,14 @@ export function alertText(msg) {
   ];
   for (const [re, fn] of rules) {
     m = s.match(re);
-    if (m) return prefix + fn(m) + suffix;
+    if (m) return prefix + fn(m) + suffix + lateSuffix;
   }
   m = s.match(/^⚠️ DEGRADED SERVICE: (.+?) is operating at reduced capacity\.(.*)$/s);
   if (m) {
     const rest = m[2].replace(/ (Still fully down|Fully down|Still partially down|Partially down): (.+?)\.(?= |$)/g, (_, what, list) => ` ${t(what)}: ${list}.`);
-    return prefix + t('⚠️ DEGRADED SERVICE: {name} is operating at reduced capacity.', { name: m[1] }) + rest + suffix;
+    return prefix + t('⚠️ DEGRADED SERVICE: {name} is operating at reduced capacity.', { name: m[1] }) + rest + suffix + lateSuffix;
   }
-  return prefix + s + suffix;
+  return prefix + s + suffix + lateSuffix;
 }
 
 // Role display labels

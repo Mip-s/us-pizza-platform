@@ -116,6 +116,35 @@ export function isClosedEarly(outlet, s, now = Date.now()) {
   return close - last <= CONFIG.CLOSED_EARLY_MIN * MIN;
 }
 
+// Opening time (ms timestamp) of the session the outlet is in at `now`; null when closed or no hours set.
+export function sessionOpen(outlet, now = Date.now()) {
+  const close = sessionClose(outlet, now);
+  if (close === null || close === Infinity) return null;
+  // step back 15 min at a time, then 1 min at a time, until the outlet was closed (pure maths, no D1)
+  let t = now;
+  for (let i = 0; i < 4 * 24 * 2 && sessionClose(outlet, t - 15 * MIN) === close; i++) t -= 15 * MIN;
+  for (let i = 0; i < 15 && sessionClose(outlet, t - MIN) === close; i++) t -= MIN;
+  return Math.floor(t / MIN) * MIN;
+}
+
+// 'Opened late' (mip 16/12): the outlet is open, but a device with its own agent (POS / KDS / SOK) has not reported
+// at all since this session opened, AND it was last seen at a normal switch-off (after closing time, or within
+// CLOSED_EARLY_MIN before closing = closed early). So it simply has not been switched on yet: the outlet opened late.
+// A device that went silent mid-session (a real outage carried over from the night before) is still 'down'.
+// Worked out from times only (no extra D1 column or write), so it costs nothing per minute.
+export function isOpenedLate(outlet, s, now = Date.now()) {
+  if (!outlet || isPinged(s)) return false;
+  const last = s.last_seen_at;
+  if (!last || now - last <= CONFIG.HEARTBEAT_TIMEOUT_MIN * MIN) return false; // still reporting
+  const close = sessionClose(outlet, now);
+  if (close === null || close === Infinity) return false; // closed now, or no hours set
+  const prev = sessionClose(outlet, last);
+  if (prev === close) return false; // it was up earlier in THIS session -> a normal down
+  if (prev === null) return true; // last seen while the outlet was closed (switched off at closing)
+  if (prev === Infinity) return false;
+  return prev - last <= CONFIG.CLOSED_EARLY_MIN * MIN; // switched off shortly before closing (closed early)
+}
+
 // ---------------------------------------------------------------------------
 // Severity (port of public.get_channel_severity)
 // ---------------------------------------------------------------------------
@@ -136,11 +165,12 @@ function groupByChannel(stations) {
   const byChan = {};
   for (const s of stations) {
     if (s.status === 'unknown') continue;
-    (byChan[s.channel] ||= { total: 0, confirmed: 0, closed: 0 });
+    (byChan[s.channel] ||= { total: 0, confirmed: 0, closed: 0, late: 0 });
     byChan[s.channel].total += 1;
     if (s.status === 'confirmed') {
       byChan[s.channel].confirmed += 1;
       if (s.cause === 'app_closed') byChan[s.channel].closed += 1;
+      if (s.cause === 'opened_late') byChan[s.channel].late += 1;
     }
   }
   return byChan;
@@ -163,10 +193,12 @@ const STATION_LABEL = {};
 //  'app_closed' = the device is on and still reporting, but its app is not running
 //                 (Telegraf says procstat running = 0) -> staff must open the app again
 //  'down'       = the device itself stopped reporting / is unreachable (broke, power, network)
-// Only devices with their own agent can be 'app_closed'; a pinged ODS is just up or down.
-export function stationCause(s, now = Date.now()) {
+//  'opened_late' = not switched on since the outlet opened, after a normal switch-off (isOpenedLate; needs `outlet`)
+// Only devices with their own agent can be 'app_closed' / 'opened_late'; a pinged ODS is just up or down.
+export function stationCause(s, now = Date.now(), outlet = null) {
   const fresh = s.last_seen_at && now - s.last_seen_at <= CONFIG.HEARTBEAT_TIMEOUT_MIN * MIN;
-  return fresh && s.reported_ok === 0 && !isPinged(s) ? 'app_closed' : 'down';
+  if (fresh && s.reported_ok === 0 && !isPinged(s)) return 'app_closed';
+  return isOpenedLate(outlet, s, now) ? 'opened_late' : 'down';
 }
 
 // The device reports (alive) but its 'app running = 0' is old: no app report for APP_WATCH_STALE_MIN.
@@ -200,8 +232,10 @@ function namedSystems(stations, pick) {
   return parts;
 }
 const isClosed = (s) => s.status === 'confirmed' && s.cause === 'app_closed';
-export const downSystems = (stations) => namedSystems(stations, (s) => s.status === 'confirmed' && s.cause !== 'app_closed');
+const isLate = (s) => s.status === 'confirmed' && s.cause === 'opened_late';
+export const downSystems = (stations) => namedSystems(stations, (s) => s.status === 'confirmed' && s.cause !== 'app_closed' && s.cause !== 'opened_late');
 export const closedSystems = (stations) => namedSystems(stations, isClosed);
+export const lateSystems = (stations) => namedSystems(stations, isLate);
 
 // Systems that came back in this monitoring pass (recovered = Set of "channel|station").
 // Named like downSystems: the whole category if all of it recovered, else the stations.
@@ -230,10 +264,17 @@ export function pushTitle(outletName, overall, stations, now = Date.now(), recov
   const name = (outletName || T('Unknown Outlet')).replace(/^US Pizza\s+/i, '');
   if (overall === 'HEALTHY') return T('✅ {name} · BACK ONLINE', { name });
 
+  const late = lateSystems(stations);
+  const lateTail = late.length ? ` · ${T('🕒 {what} NOT ON YET', { what: names(late) })}` : '';
+  // Only 'opened late' (nothing broken, devices just not switched on since opening): say so, not DOWN / NO SIGNAL
+  if (late.length && !downSystems(stations).length && !closedSystems(stations).length && !recoveredSystems(stations, recovered).length) {
+    return T('🕒 {name} · OPENED LATE · {what} NOT ON YET', { name, what: names(late) });
+  }
+
   // Outlet went silent: every device with an agent stopped reporting at all
   // -> likely power / internet loss, nothing at the outlet is visible.
   const agents = stations.filter((s) => AGENT_CHANNELS.has(s.channel) && s.status !== 'unknown');
-  const silent = agents.length > 0 && agents.some((s) => s.channel === 'pos') && agents.every(
+  const silent = agents.length > 0 && agents.some((s) => s.channel === 'pos') && !agents.some(isLate) && agents.every(
     (s) => s.status === 'confirmed' && s.last_seen_at && now - s.last_seen_at > CONFIG.HEARTBEAT_TIMEOUT_MIN * MIN
   );
   if (silent) return T('🚨 {name} · ALL SYSTEMS DOWN (NO SIGNAL)', { name });
@@ -246,17 +287,18 @@ export function pushTitle(outletName, overall, stations, now = Date.now(), recov
     const stillClosed = closedSystems(stations);
     const icon = overall === 'CRITICAL_DOWN' ? '🚨' : '⚠️';
     if (!still.length && stillClosed.length) {
-      return T('✅ {name} · {back} BACK UP · {icon} {closed} APP CLOSED', { back: names(back), icon, closed: names(stillClosed), name });
+      return T('✅ {name} · {back} BACK UP · {icon} {closed} APP CLOSED', { back: names(back), icon, closed: names(stillClosed), name }) + lateTail;
     }
-    return still.length
+    if (!still.length && late.length) return T('✅ {name} · {back} BACK UP', { back: names(back), name }) + lateTail;
+    return (still.length
       ? T('✅ {name} · {back} BACK UP · {icon} {still} STILL DOWN', { back: names(back), icon, still: names(still), name })
-      : T('✅ {name} · {back} BACK UP · {icon} {status}', { back: names(back), icon, status, name });
+      : T('✅ {name} · {back} BACK UP · {icon} {status}', { back: names(back), icon, status, name })) + lateTail;
   }
 
   // Every monitored category is completely down
   const monitoredChans = [...new Set(stations.filter((s) => s.status !== 'unknown').map((s) => s.channel))];
   const allDown = monitoredChans.length >= 2 && monitoredChans.every((c) =>
-    stations.filter((s) => s.channel === c && s.status !== 'unknown').every((s) => s.status === 'confirmed' && s.cause !== 'app_closed')
+    stations.filter((s) => s.channel === c && s.status !== 'unknown').every((s) => s.status === 'confirmed' && s.cause !== 'app_closed' && s.cause !== 'opened_late')
   );
   if (allDown) return T('🚨 {name} · ALL SYSTEMS DOWN', { name });
 
@@ -264,9 +306,9 @@ export function pushTitle(outletName, overall, stations, now = Date.now(), recov
   const closed = closedSystems(stations);
   const icon = overall === 'CRITICAL_DOWN' ? '🚨' : '⚠️';
   // App closed (device is on): tell the staff to open it, rather than calling it a breakdown
-  if (closed.length && down.length) return T('{icon} {name} · {what} DOWN · {closed} APP CLOSED', { icon, what: names(down), closed: names(closed), name });
-  if (closed.length) return T('{icon} {name} · {what} APP CLOSED', { icon, what: names(closed), name });
-  return down.length ? T('{icon} {name} · {what} DOWN', { icon, what: names(down), name }) : `${icon} ${name} · ${status}`;
+  if (closed.length && down.length) return T('{icon} {name} · {what} DOWN · {closed} APP CLOSED', { icon, what: names(down), closed: names(closed), name }) + lateTail;
+  if (closed.length) return T('{icon} {name} · {what} APP CLOSED', { icon, what: names(closed), name }) + lateTail;
+  return (down.length ? T('{icon} {name} · {what} DOWN', { icon, what: names(down), name }) : `${icon} ${name} · ${status}`) + lateTail;
 }
 
 export function evaluateOverall(stations) {
@@ -297,7 +339,7 @@ export function composeAlert(outletName, overall, stations, recovered = null, la
   for (const chan of CHANNELS) {
     const c = byChan[chan];
     if (!c || c.confirmed === 0) continue;
-    const downN = c.confirmed - c.closed; // app-closed stations are reported separately below
+    const downN = c.confirmed - c.closed - c.late; // app-closed / opened-late stations are reported separately below
     if (downN === 0) continue;
     const label = `${T(CHANNEL_LABEL[chan] || chan.toUpperCase())} (${downN}/${c.total})`;
     if (downN === c.total) {
@@ -309,23 +351,29 @@ export function composeAlert(outletName, overall, stations, recovered = null, la
   }
   const closed = closedSystems(stations).map((p) => T(p));
   const closedText = closed.length ? ` ${T('📴 App closed (device is on): {systems}. Please contact the outlet staff to open it.', { systems: closed.join(', ') })}` : '';
+  const late = lateSystems(stations).map((p) => T(p));
+  const lateText = late.length ? ` ${T('🕒 Opened late: {systems} not switched on since opening time.', { systems: late.join(', ') })}` : '';
   switch (overall) {
     case 'CRITICAL_DOWN':
+      if (fully.length === 0 && !closed.length && late.length) {
+        // Nothing is broken: the POS has just not been switched on since opening time (mip 16/12)
+        return backText + T('🕒 OPENED LATE: {name} has not opened yet -- {systems} not switched on since opening time.', { name, systems: late.join(', ') });
+      }
       if (fully.length === 0 && closed.length) {
         // Nothing is broken: the POS app is just closed (device on)
         const posClosed = stations.some((x) => x.channel === 'pos' && isClosed(x));
         return backText + (posClosed
           ? T('🚨 CRITICAL: {name} cannot take any orders -- the POS app is closed.', { name })
-          : T('🚨 CRITICAL: {name} has apps closed on several channels.', { name })) + closedText;
+          : T('🚨 CRITICAL: {name} has apps closed on several channels.', { name })) + closedText + lateText;
       }
       return backText + (posFullyDown
         ? T('🚨 CRITICAL OUTAGE: {name} cannot take any orders -- POS is completely down ({systems}). Dispatch immediately to restore service.', { name, systems: fully.join(', ') })
-        : T('🚨 CRITICAL OUTAGE: {name} has multiple channels completely down: {systems}. Dispatch immediately to restore service.', { name, systems: fully.join(', ') })) + closedText;
+        : T('🚨 CRITICAL OUTAGE: {name} has multiple channels completely down: {systems}. Dispatch immediately to restore service.', { name, systems: fully.join(', ') })) + closedText + lateText;
     case 'DEGRADED':
       return backText + T('⚠️ DEGRADED SERVICE: {name} is operating at reduced capacity.', { name }) +
         (fully.length ? ` ${T(back.length ? 'Still fully down' : 'Fully down')}: ${fully.join(', ')}.` : '') +
         (partially.length ? ` ${T(back.length ? 'Still partially down' : 'Partially down')}: ${partially.join(', ')}.` : '') +
-        closedText;
+        closedText + lateText;
     case 'HEALTHY':
       return T('✅ RESOLVED: {name} has recovered to normal operations. All channels online.', { name });
     default:
@@ -512,7 +560,7 @@ export async function runMonitor(db, now = Date.now(), outlets = null, stationSe
       if (!s.last_seen_at) continue; // never reported -> not monitored ('unknown')
 
       const fresh = now - s.last_seen_at <= timeout;
-      s.cause = stationCause(s, now);
+      s.cause = stationCause(s, now, outlet);
       // Pinged devices (ODS) are only judged while the device pinging them still reports, 
       // devices with their own agent (POS / KDS / SOK) go down when they fall silent.
       if (!fresh && isPinged(s)) continue;
@@ -556,7 +604,9 @@ export async function runMonitor(db, now = Date.now(), outlets = null, stationSe
         set({ status: 'suspected', suspected_since: now });
         s.status = 'suspected';
       } else if (s.status === 'suspected' && now - s.suspected_since >= CONFIG.CONFIRM_AFTER_MIN * MIN) {
-        const since = s.last_ok_at || s.last_seen_at || s.suspected_since;
+        // Opened late: the outage starts at opening time, not at last night's switch-off (closed hours aren't downtime)
+        const opened = s.cause === 'opened_late' ? sessionOpen(outlet, now) : null;
+        const since = opened || s.last_ok_at || s.last_seen_at || s.suspected_since;
         const idle = (now - since) / MIN;
         const log = await db
           .prepare(
