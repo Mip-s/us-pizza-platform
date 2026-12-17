@@ -341,7 +341,7 @@ export default function HodPanel({ scoped = false }) {
           <div id="hod-attention">
           <ul className="attention">
             {attShown.map((o) => (
-              <li key={o.outlet_id}>
+              <li key={o.outlet_id} className={o.open === false ? 'row-closed' : undefined}>
                 <StatusPill status="red" />
                 <div className="att-main">
                   <strong>
