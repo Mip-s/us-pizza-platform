@@ -185,6 +185,9 @@ section + section { margin-top: 48px; }
 .outlet-table tbody th { font-weight: 600; white-space: nowrap; }
 .outlet-table tbody th .dot { margin-right: 8px; }
 .o-code { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Closed outlets semi-transparent in the outlet table; full on hover (mip 17/12) */
+.outlet-table tr.row-closed { opacity: .55; transition: opacity .15s ease; }
+.outlet-table tr.row-closed:hover { opacity: 1; }
 .closed-tag { margin-left: 8px; color: var(--muted); background: #f1f4fa; border-radius: 6px; font-size: 11px; font-weight: 700; padding: 2px 6px; }
 @media (max-width: 560px) {
   .region-row { grid-template-columns: 1fr auto; }
