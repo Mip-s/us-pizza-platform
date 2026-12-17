@@ -17,12 +17,12 @@ outlet_code,device,kind,ip,note,mac
 041,CCTV Store,camera,192.168.100.9,arp 30/11 (MAC ec-b9-31-fb-32-c1 confirmed in Omada),EC-B9-31-FB-32-C1
 007,NVR,nvr,10.1.2.195,Dang Wangi NVR (Omada),EC-B9-31-63-AE-20
 007,CCTV Back Door,camera,10.1.2.180,,D4-D6-DF-F3-03-56
-007,CCTV Cashier,camera,10.1.2.112,,60-15-6F-7E-61-9C
+007,CCTV Cashier,camera,10.1.2.113,,60-15-6F-7E-61-9C
 007,CCTV Cashier Customer Side,camera,10.1.2.177,,D4-D6-DF-F3-03-B1
 007,CCTV Dining,camera,10.1.2.170,,D4-D6-DF-F3-05-35
-007,CCTV Fridge,camera,10.1.2.117,,EC-B9-31-FB-3E-E1
+007,CCTV Fridge,camera,10.1.2.118,,EC-B9-31-FB-3E-E1
 007,CCTV Oven In,camera,10.1.2.176,,60-15-6F-7E-62-5A
-007,CCTV Packaging and Oven Out,camera,10.1.2.163,,A8-29-DC-67-01-BF
+007,CCTV Packaging and Oven Out,camera,10.1.2.164,,A8-29-DC-67-01-BF
 007,CCTV Slapping and Topping,camera,10.1.2.178,,EC-B9-31-FB-3E-DA
 010,NVR,nvr,192.168.0.39,,D4-D6-DF-91-6A-34
 010,CCTV Back Door,camera,192.168.0.38,,EC-B9-31-FB-32-41
