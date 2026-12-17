@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import AccountMenu, { BackLink } from '../AccountMenu';
 import { IN_HUB, hubHome } from '../lib/env';
 import { CHANNEL_META, CHANNEL_ORDER, ROLE_LABELS, statusLabel } from '../lib/labels';
-import { groupByOutlet, getEffectiveStatus, isOutletClosed } from '../lib/outletStatus';
+import { groupByOutlet, getEffectiveStatus, isOutletClosed, getChannelSummaries, isQuietOutlet } from '../lib/outletStatus';
 import useStatus from '../hooks/useStatus';
 import { useSticky, useValidPicks, anyFilter, clearLinkParams } from '../sticky';
 import usePush from '../hooks/usePush';
@@ -52,6 +52,17 @@ export default function Dashboard({ session, profile, onLogout }) {
   const setFOutlet = setter('outlet');
   const setFDevice = setter('device');
   const setSearchQuery = setter('q');
+  // Region / outlet / device / sort sit behind one Filters button (17/12); the status buttons stay visible
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Quiet outlets (healthy or closed) opened from their one-line row into a full card (17/12)
+  const [openQuiet, setOpenQuiet] = useState(() => new Set());
+  const toggleQuiet = (id) =>
+    setOpenQuiet((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const [refreshing, setRefreshing] = useState(false);
   const push = usePush(session);
   const { updateReady, checkForUpdate } = useUpdateCheck();
@@ -129,6 +140,14 @@ export default function Dashboard({ session, profile, onLogout }) {
       const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
       return dir * c || STATUS_ORDER[getEffectiveStatus(a)] - STATUS_ORDER[getEffectiveStatus(b)] || a.code.localeCompare(b.code);
     });
+
+  // Problem outlets get full cards first; healthy and closed ones follow as one short line each (17/12). One outlet
+  // picked (hub / push link, Outlet filter) always shows its full card.
+  const allFull = !!fOutlet || filteredOutlets.length <= 1;
+  const quiet = (o) => !allFull && isQuietOutlet(o, getChannelSummaries(channelsByOutlet, o.outlet_id, o.lan));
+  const fullOutlets = filteredOutlets.filter((o) => !quiet(o));
+  const quietOutlets = filteredOutlets.filter(quiet);
+  const scopeOn = [fRegion, fOutlet, fDevice].filter(Boolean).length; // shown on the Filters button
 
   const closedNow = outlets.filter(isOutletClosed).length;
   const statusStats = {
@@ -242,6 +261,24 @@ export default function Dashboard({ session, profile, onLogout }) {
               {filteredOutlets.length === 1 ? t('1 match') : t('{n} matches', { n: filteredOutlets.length })}
             </span>
           )}
+          <button
+            type="button"
+            className={`filter-button filters-toggle ${filtersOpen ? 'filters-open' : ''}`}
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            aria-controls="uptime-scope-filters"
+          >
+            ⚙ {t('Filters')}{scopeOn > 0 && <b className="filters-count">{scopeOn}</b>} <span aria-hidden="true">{filtersOpen ? '▲' : '▼'}</span>
+          </button>
+          {anyFilter({ filterStatus, fRegion, fOutlet, fDevice, searchQuery }) && (
+            <button
+              type="button"
+              className="filter-button clear-filters"
+              onClick={() => { setUf((p) => ({ ...p, status: 'ALL', region: '', outlet: '', device: '', q: '' })); clearLinkParams(); }}
+            >
+              ✕ {t('Clear filters')}
+            </button>
+          )}
         </div>
         <div className="filter-row">
           <span className="filter-label">{t('Filter by status')}</span>
@@ -270,7 +307,8 @@ export default function Dashboard({ session, profile, onLogout }) {
           </div>
         </div>
         {/* Cascading filters (Region -> Outlet -> Device) + sort */}
-        <div className="scope-row" role="group" aria-label={t('Filters and sorting')}>
+        {filtersOpen && (
+        <div className="scope-row" id="uptime-scope-filters" role="group" aria-label={t('Filters and sorting')}>
           <label className="scope-field">
             <span>{t('Region')}</span>
             <select value={fRegion} onChange={(e) => { setFRegion(e.target.value); setFOutlet(''); setFDevice(''); }}>
@@ -312,16 +350,8 @@ export default function Dashboard({ session, profile, onLogout }) {
           >
             {sortDir === 'asc' ? '↑' : '↓'} {sortDir === 'asc' ? t('Ascending') : t('Descending')}
           </button>
-          {anyFilter({ filterStatus, fRegion, fOutlet, fDevice, searchQuery }) && (
-            <button
-              type="button"
-              className="filter-button clear-filters"
-              onClick={() => { setUf((p) => ({ ...p, status: 'ALL', region: '', outlet: '', device: '', q: '' })); clearLinkParams(); }}
-            >
-              ✕ {t('Clear filters')}
-            </button>
-          )}
         </div>
+        )}
 
         {/* Toast Notifications */}
         <div className="toast-stack">
@@ -349,19 +379,44 @@ export default function Dashboard({ session, profile, onLogout }) {
             <div>{query ? t('Nothing matches "{q}". Try another name or clear the search.', { q: searchQuery.trim() }) : t('Try selecting a different status filter.')}</div>
           </div>
         ) : (
-          <div className="outlets-grid">
-            {filteredOutlets.map((outlet) => (
-              <OutletCard
-                key={outlet.outlet_id}
-                outlet={outlet}
-                channelsByOutlet={channelsByOutlet}
-                expandedChannels={expandedChannels}
-                toggleChannel={toggleChannel}
-                openDevices={openDevices}
-                toggleDevice={toggleDevice}
-              />
-            ))}
-          </div>
+          <>
+            {fullOutlets.length > 0 && (
+              <div className="outlets-grid">
+                {fullOutlets.map((outlet) => (
+                  <OutletCard
+                    key={outlet.outlet_id}
+                    outlet={outlet}
+                    channelsByOutlet={channelsByOutlet}
+                    expandedChannels={expandedChannels}
+                    toggleChannel={toggleChannel}
+                    openDevices={openDevices}
+                    toggleDevice={toggleDevice}
+                  />
+                ))}
+              </div>
+            )}
+            {quietOutlets.length > 0 && (
+              <>
+                <h3 className="compact-heading">{t('Healthy or closed · {n}', { n: quietOutlets.length })}</h3>
+                <div className="compact-list">
+                  {quietOutlets.map((outlet) => (
+                    <div key={outlet.outlet_id} className={openQuiet.has(outlet.outlet_id) ? 'compact-open' : undefined}>
+                      <OutletCard
+                        outlet={outlet}
+                        channelsByOutlet={channelsByOutlet}
+                        expandedChannels={expandedChannels}
+                        toggleChannel={toggleChannel}
+                        openDevices={openDevices}
+                        toggleDevice={toggleDevice}
+                        compact={!openQuiet.has(outlet.outlet_id)}
+                        onToggleCompact={() => toggleQuiet(outlet.outlet_id)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
         )}
       </div>
 

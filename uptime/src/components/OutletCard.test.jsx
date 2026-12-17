@@ -71,3 +71,20 @@ test('POS offline -> LAN devices grey "no data · POS offline", not down', () =>
   expect(screen.queryByText(/LAN device/)).toBeNull();
   expect(container.querySelectorAll('.channel-down').length).toBe(1);
 });
+
+test('compact healthy outlet -> one short line with a dot per device type, tap opens it', () => {
+  let opened = false;
+  const { container } = render(<OutletCard {...props({})} compact onToggleCompact={() => { opened = true; }} />);
+  const row = container.firstChild;
+  expect(row.tagName).toBe('BUTTON');
+  expect(row).toHaveClass('outlet-compact', 'outlet-healthy');
+  expect(container.querySelector('.compact-dot.channel-ok')).not.toBeNull();
+  expect(screen.queryByText(/operational/)).toBeNull(); // no banner on the short line
+  row.click();
+  expect(opened).toBe(true);
+});
+
+test('opened from the short line -> full card with a Show less button', () => {
+  render(<OutletCard {...props({})} onToggleCompact={() => {}} />);
+  expect(screen.getByText(/Show less/)).toBeInTheDocument();
+});

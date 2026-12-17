@@ -276,3 +276,48 @@ html, body { overscroll-behavior-y: contain; }
 .scope-field select { font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); min-width: 140px; max-width: 220px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .sort-dir { flex: none; }
 @media (max-width: 760px) { .scope-field { flex: 1 1 140px; } .scope-field select { max-width: none; width: 100%; } }
+
+/* 17/12 readability: Filters button, one-line healthy/closed outlets, compact phone tiles */
+.search-row { flex-wrap: wrap; }
+.filters-toggle { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.filters-open { border-color: var(--blue); color: var(--blue); }
+.filters-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--blue); color: white; font-size: 11px; }
+.clear-filters { flex: none; }
+.compact-heading { color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; margin: 26px 0 10px; }
+.compact-list { display: grid; grid-template-columns: repeat(2, 1fr); align-items: start; gap: 8px; }
+.compact-list > .compact-open { grid-column: 1 / -1; }
+.outlet-card.outlet-compact { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px 10px 16px; border-radius: 12px; cursor: pointer; font-family: inherit; color: var(--ink); text-align: left; box-shadow: none; }
+.outlet-card.outlet-compact:hover { transform: none; box-shadow: 0 6px 16px #203a640f; }
+.outlet-compact .outlet-icon { width: 26px; height: 26px; font-size: 14px; flex: none; }
+.compact-main { display: flex; flex-direction: column; min-width: 0; }
+.compact-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.outlet-compact .outlet-status { margin-top: 2px; font-size: 10px; }
+.outlet-closed.outlet-compact .compact-name { color: #5f6b7d; }
+.compact-dots { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; margin-left: auto; color: var(--muted); font-size: 10.5px; font-weight: 700; }
+.compact-dot { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.compact-dot .channel-dot { width: 7px; height: 7px; }
+.compact-less { align-self: flex-start; flex: none; border: 1px solid var(--line); background: var(--surface); color: #65738a; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 11px; font-weight: 700; padding: 6px 10px; }
+.compact-less:hover { border-color: #aebbe6; color: var(--blue); }
+@media (max-width: 700px) {
+  /* Phone first screen: the three tiles become one short row so outlets show straight away */
+  .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stat-card { min-height: 0; padding: 10px 12px; gap: 0; border-radius: 12px; box-shadow: none; }
+  .stat-icon, .stat-arrow { display: none; }
+  .stat-card strong { font-size: 22px; }
+  .stat-card span { font-size: 11px; margin-top: 3px; line-height: 1.2; }
+  .dashboard-header p { display: none; }
+  .section-heading { flex-direction: row; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .section-heading .section-kicker { display: none; }
+  .section-heading h2 { font-size: 17px; margin: 0; }
+  .outlet-count { font-size: 11px; text-align: right; }
+  .filter-row { margin-bottom: 12px; }
+  .filter-label { display: none; }
+  .filter-row .filter-buttons { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
+  .filter-row .filter-buttons::-webkit-scrollbar { display: none; }
+  .filter-row .filter-button { flex: none; white-space: nowrap; padding: 8px 11px; }
+  .search-input { flex: 1 1 0; min-width: 0; }
+  .search-row .filter-button { flex: none; }
+  .compact-list { grid-template-columns: 1fr; }
+  .compact-dots { max-width: 30%; gap: 5px; }
+  .compact-dot-label { display: none; } /* phone: dots only (name has the room), labels on hover/desktop */
+}

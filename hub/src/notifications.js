@@ -9,7 +9,7 @@ export const MODULE_LABEL = { uptime: 'Uptime', review: 'Reviews', maintenance: 
 
 // Types per module (category column). Unknown ones are shown as they are.
 export const TYPES = {
-  uptime: { critical_down: 'Outlet down', degraded: 'Partly down', healthy: 'Back online', lan_down: 'LAN device down', lan_ok: 'LAN device back' },
+  uptime: { critical_down: 'Outlet down', opened_late: 'Opened late', degraded: 'Partly down', healthy: 'Back online', lan_down: 'LAN device down', lan_ok: 'LAN device back' },
   review: { critical: 'Food safety', fs_check: 'Possible food safety', high: 'Low rating', warning: 'Complaint' },
   maintenance: {
     technician: 'Repair job', central_kitchen: 'Stock at risk', back_working: 'Back working', no_technician: 'No technician free',
@@ -20,7 +20,7 @@ export const TYPES = {
 };
 // red = needs someone now, amber = follow up, green = good news, blue = information
 export const TONE = {
-  'uptime:critical_down': 'red', 'uptime:degraded': 'amber', 'uptime:healthy': 'green', 'uptime:lan_down': 'amber', 'uptime:lan_ok': 'green',
+  'uptime:critical_down': 'red', 'uptime:opened_late': 'purple', 'uptime:degraded': 'amber', 'uptime:healthy': 'green', 'uptime:lan_down': 'amber', 'uptime:lan_ok': 'green',
   'review:critical': 'red', 'review:fs_check': 'red', 'review:high': 'amber', 'review:warning': 'amber',
   'maintenance:technician': 'amber', 'maintenance:central_kitchen': 'red', 'maintenance:no_technician': 'red',
   'maintenance:back_working': 'green', 'maintenance:on_hold': 'amber', 'maintenance:queue_waiting': 'amber',
@@ -28,6 +28,32 @@ export const TONE = {
   'grn:chase': 'amber', 'grn:escalation': 'red', 'grn:summary': 'blue', 'grn:upload_reminder': 'blue',
   'exception:sales_drop': 'red', 'exception:daily': 'red',
 };
+
+// Opened late (mip 16/12, shown purple 17/12): the uptime Worker saves these as critical_down (the outlet still counts
+// as down), but the push title starts with 🕒 ("🕒 Seremban · OPENED LATE · POS NOT ON YET"). Mixed cases (a real
+// down plus a late device) start with 🚨 and stay "Outlet down".
+export const kindOf = (n) => (n.module === 'uptime' && n.category === 'critical_down' && String(n.title || '').startsWith('🕒') ? 'opened_late' : n.category);
+
+// Bell count (17/12): only alerts that came in since this person last opened Notifications (and are still unread),
+// not every unread alert from the last 90 days (it always showed 99+). Kept per account on this device; the first
+// time, the last 24 hours count as new. hub/static/nav.js reads the same key for the module pages' bell.
+const SEEN_KEY = 'ops.notifsSeen.';
+export function seenSince(uid) {
+  let v = null;
+  try {
+    v = localStorage.getItem(SEEN_KEY + uid);
+  } catch {
+    /* storage blocked */
+  }
+  return v && !Number.isNaN(Date.parse(v)) ? v : new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+}
+export function markSeen(uid) {
+  try {
+    localStorage.setItem(SEEN_KEY + uid, new Date().toISOString());
+  } catch {
+    /* storage blocked */
+  }
+}
 
 export const PAGE = 50;
 const CHANGED = 'ops-notifs-changed';
@@ -64,7 +90,10 @@ export async function fetchNotifications({ module, type, unread, q: search }, of
     .order('created_at', { ascending: false })
     .range(offset, offset + PAGE - 1);
   if (module) q = q.eq('module', module);
-  if (module && type) q = q.eq('category', type);
+  // opened late isn't its own category in the table (see kindOf): filter it by the 🕒 at the start of the title
+  if (module === 'uptime' && type === 'opened_late') q = q.eq('category', 'critical_down').like('title', '🕒%');
+  else if (module && type) q = q.eq('category', type);
+  if (module === 'uptime' && type === 'critical_down') q = q.not('title', 'like', '🕒%');
   if (unread) q = q.is('read_at', null);
   for (const alts of await searchTerms(search)) {
     q = q.or(alts.flatMap((v) => [`title.ilike."*${v}*"`, `body.ilike."*${v}*"`]).join(','));
@@ -90,12 +119,19 @@ export async function markAllRead() {
 }
 
 export async function unreadCount() {
-  const { count, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+  const { data } = await supabase.auth.getSession();
+  const uid = data?.session?.user?.id;
+  if (!uid) return 0;
+  const { count, error } = await supabase
+    .from('notifications')
+    .select('id', { count: 'exact', head: true })
+    .is('read_at', null)
+    .gt('created_at', seenSince(uid));
   if (error) throw error;
   return count || 0;
 }
 
-// Unread count for the header bell: every minute, when the tab comes back, and right after marking things read.
+// New-alert count for the header bell (see seenSince): every minute, when the tab comes back, and right after marking things read.
 export function useUnreadCount(enabled = true) {
   const [count, setCount] = useState(0);
   const refresh = useCallback(() => {

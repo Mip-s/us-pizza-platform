@@ -22,7 +22,7 @@ export default function Layout() {
   const name = profile?.full_name || user?.email || '';
   const isAdmin = profile?.role === 'admin';
   const push = usePush(isAdmin ? null : user);
-  const unread = useUnreadCount(Boolean(user) && !isAdmin); // 15/10: notification centre bell
+  const unread = useUnreadCount(Boolean(user) && !isAdmin); // 15/10: notification centre bell; 17/12: counts only alerts new since Notifications was last opened
   const desktop = isDesktop();
   const [skipped, setSkipped] = useState(isAlertsSkipped);
   const skipAlerts = () => {
@@ -96,7 +96,7 @@ export default function Layout() {
           <Link
             to="/notifications"
             className={`header-bell${location.pathname === '/notifications' ? ' is-active' : ''}`}
-            aria-label={unread ? t('Notifications ({n} unread)', { n: unread }) : t('Notifications')}
+            aria-label={unread ? t('Notifications ({n} new)', { n: unread }) : t('Notifications')}
             title={t('Notifications')}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

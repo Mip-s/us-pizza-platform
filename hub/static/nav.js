@@ -39,10 +39,10 @@
   // pages put an empty <span class="ops-bell-slot"></span> there and this script fills it (link + unread count).
   var BELL = '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>';
   var LABELS = {
-    en: { home: 'Home', uptime: 'Uptime', review: 'Reviews', maintenance: 'Repairs', grn: 'GRN', exception: 'Sales', notifications: 'Notifications', unread: 'unread', nav: 'Dashboards' },
-    ms: { home: 'Utama', uptime: 'Uptime', review: 'Ulasan', maintenance: 'Baiki', grn: 'GRN', exception: 'Jualan', notifications: 'Pemberitahuan', unread: 'belum dibaca', nav: 'Papan pemuka' },
-    zh: { home: '主页', uptime: '在线监控', review: '评价', maintenance: '维修', grn: 'GRN', exception: '销售', notifications: '通知', unread: '未读', nav: '看板' },
-    my: { home: 'ပင်မ', uptime: 'Uptime', review: 'သုံးသပ်ချက်', maintenance: 'ပြုပြင်ရေး', grn: 'GRN', exception: 'ရောင်းအား', notifications: 'အသိပေး', unread: 'မဖတ်ရသေး', nav: 'Dashboard များ' },
+    en: { home: 'Home', uptime: 'Uptime', review: 'Reviews', maintenance: 'Repairs', grn: 'GRN', exception: 'Sales', notifications: 'Notifications', unread: 'new', nav: 'Dashboards' },
+    ms: { home: 'Utama', uptime: 'Uptime', review: 'Ulasan', maintenance: 'Baiki', grn: 'GRN', exception: 'Jualan', notifications: 'Pemberitahuan', unread: 'baharu', nav: 'Papan pemuka' },
+    zh: { home: '主页', uptime: '在线监控', review: '评价', maintenance: '维修', grn: 'GRN', exception: '销售', notifications: '通知', unread: '新', nav: '看板' },
+    my: { home: 'ပင်မ', uptime: 'Uptime', review: 'သုံးသပ်ချက်', maintenance: 'ပြုပြင်ရေး', grn: 'GRN', exception: 'ရောင်းအား', notifications: 'အသိပေး', unread: 'အသစ်', nav: 'Dashboard များ' },
   };
 
   var CSS =
@@ -185,13 +185,17 @@
       .then(function () { loading = false; });
   }
 
-  // Unread notifications (own rows only, row-level security): a HEAD-style count, at most once a minute
+  // New unread notifications (own rows only, row-level security): a HEAD-style count, at most once a minute
   // unless forced (tab comes back, or the hub says something was just marked read)
   function loadUnread(s, force) {
     if (!s || role === 'admin') return;
     if (!force && Date.now() - unreadAt < 60000) return;
     unreadAt = Date.now();
-    fetch(SUPABASE_URL + '/rest/v1/notifications?select=id&read_at=is.null', {
+    // 17/12: only alerts since this person last opened Notifications (same key as hub/src/notifications.js seenSince)
+    var since = null;
+    try { since = localStorage.getItem('ops.notifsSeen.' + s.uid); } catch (e) { /* storage blocked */ }
+    if (!since || isNaN(Date.parse(since))) since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    fetch(SUPABASE_URL + '/rest/v1/notifications?select=id&read_at=is.null&created_at=gt.' + encodeURIComponent(since), {
       headers: { apikey: PUBLISHABLE_KEY, Authorization: 'Bearer ' + s.token, Prefer: 'count=exact', Range: '0-0' },
     })
       .then(function (r) {
@@ -237,6 +241,7 @@
     setInterval(check, 3000);
     window.addEventListener('storage', function (e) {
       if (e.key === TOKEN_KEY || e.key === 'ops.lang') { shownFor = null; check(); }
+      if (e.key && e.key.indexOf('ops.notifsSeen.') === 0) loadUnread(session(), true); // Notifications opened in another tab
     });
     window.addEventListener('ops-lang', function () { shownFor = null; draw(); }); // language changed in this tab
     window.addEventListener('ops-notifs-changed', function () { loadUnread(session(), true); }); // marked read in the hub

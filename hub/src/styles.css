@@ -440,6 +440,7 @@ section + section { margin-top: 48px; }
 .tone-amber { color: #9a6200; background: #fff8ea; }
 .tone-green { color: var(--green); background: var(--green-light); }
 .tone-blue { color: var(--blue); background: var(--blue-light); }
+.tone-purple { color: #6b3fb5; background: #f4effc; } /* opened late (17/12), same purple as the uptime card */
 .notif-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
 .notif-title { display: flex; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .notif-item.is-unread .notif-title { font-weight: 800; }
