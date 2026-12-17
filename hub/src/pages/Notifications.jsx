@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { t, locale } from '../i18n.js';
+import { supabase } from '../supabase.js';
 import {
   MODULE_KEYS, MODULE_LABEL, TYPES, TONE, PAGE,
-  fetchNotifications, markRead, markAllRead, announceChange,
+  fetchNotifications, markRead, markAllRead, announceChange, kindOf, markSeen,
 } from '../notifications.js';
 
 // Notification centre (15/10): the alerts every dashboard pushed to this person, newest first, kept 90 days.
@@ -89,6 +90,21 @@ export default function Notifications() {
   }, [load]);
   useEffect(() => {
     document.title = `${t('Notifications')} · US Pizza ${t('Operations')}`;
+  }, []);
+  // Opening this page clears the bell: only alerts that arrive after this count as new (17/12)
+  useEffect(() => {
+    const seen = () =>
+      supabase.auth.getSession().then(({ data }) => {
+        const uid = data?.session?.user?.id;
+        if (uid) {
+          markSeen(uid);
+          announceChange();
+        }
+      });
+    seen();
+    const onVisible = () => document.visibilityState === 'visible' && seen();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
   // new alerts while the page is open: reload when the tab comes back
   useEffect(() => {
@@ -243,7 +259,8 @@ export default function Notifications() {
             <h3 className="notif-day-label">{g.label}</h3>
             <ul className="notif-list">
               {g.items.map((n) => {
-                const tone = TONE[`${n.module}:${n.category}`] || 'blue';
+                const kind = kindOf(n);
+                const tone = TONE[`${n.module}:${kind}`] || 'blue';
                 return (
                   <li key={n.id}>
                     <button type="button" className={`notif-item${n.read_at ? '' : ' is-unread'}`} onClick={() => open(n)}>
@@ -259,7 +276,7 @@ export default function Notifications() {
                         </span>
                         {n.body && <span className="notif-body">{n.body}</span>}
                         <span className="notif-meta">
-                          <span className={`notif-tag tone-${tone}`}>{t(MODULE_LABEL[n.module] || n.module)} · {typeLabel(n.module, n.category)}</span>
+                          <span className={`notif-tag tone-${tone}`}>{t(MODULE_LABEL[n.module] || n.module)} · {typeLabel(n.module, kind)}</span>
                           <span>{timeOf(n.created_at)}</span>
                           {!n.delivered && <span className="notif-missed">{t('Not on your phone: alerts were off')}</span>}
                         </span>

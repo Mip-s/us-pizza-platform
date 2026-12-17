@@ -86,3 +86,13 @@ export const getEffectiveStatus = (outlet) => {
 // Outlet outside its opening hours right now (/api/status is_open, from Supabase hours). Shown as a grey "Closed" card
 // and sorted to the end of the list.
 export const isOutletClosed = (outlet) => outlet.is_open === false;
+
+// Quiet outlet (17/12): nothing for anyone to do, so the list shows it as one short line instead of a full card.
+// Closed outlets are always quiet (they show as closed even with a device left down, mip 9/12); open ones only when
+// healthy with no device down, app closed, opened late, closed early or LAN device down.
+export const isQuietOutlet = (outlet, summaries) => {
+  if (isOutletClosed(outlet)) return true;
+  if ((outlet.overall_status || 'UNMONITORED') !== 'HEALTHY') return false;
+  if ((outlet.lan || []).some((d) => d.state === 'down')) return false;
+  return summaries.every((c) => c.downCount === 0 && c.closedCount === 0 && c.lateCount === 0 && c.closedEarlyCount === 0);
+};

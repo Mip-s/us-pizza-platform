@@ -41,7 +41,9 @@ const opensLabel = (at) => {
   return day(d) === day(new Date()) ? time : `${d.toLocaleDateString(locale(), { weekday: 'short', timeZone: TZ })} ${time}`;
 };
 
-export default function OutletCard({ outlet, channelsByOutlet, expandedChannels, toggleChannel, openDevices, toggleDevice }) {
+// compact (17/12): healthy and closed outlets show as one short line (name, status, a dot per device type); tapping it
+// opens the full card, which then has a "show less" button (onToggleCompact). Problem outlets always get the full card.
+export default function OutletCard({ outlet, channelsByOutlet, expandedChannels, toggleChannel, openDevices, toggleDevice, compact = false, onToggleCompact }) {
   // "seen" = the last time the device itself answered (last_ok_at), not the last time the POS checked it.
   const seenLabel = (okAt) => {
     if (!okAt) return t('never seen');
@@ -92,6 +94,43 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
     </div>
   );
 
+  const statusText = isClosed ? closedText : closedEarly ? t('CLOSED EARLY') : openedLate ? t('OPENED LATE') : statusLabel(effectiveStatus);
+  const statusIcon = isClosed ? '💤' : closedEarly ? '🌙' : openedLate ? '🕒' : getStatusIcon(effectiveStatus);
+
+  if (compact) {
+    // One dot per device type (POS, KDS, CCTV...), same colours as the full card's chips
+    const dots = [
+      ...channelSummaries.map((c) => ({
+        key: c.key,
+        label: t(c.label),
+        cls: c.downCount > 0 || c.closedCount > 0 ? 'channel-down' : c.lateCount > 0 ? 'channel-late' : c.closedEarlyCount > 0 ? 'channel-early' : c.monitored === 0 || c.staleCount === c.monitored ? 'channel-unknown' : 'channel-ok',
+      })),
+      ...LAN_KIND_ORDER.filter((k) => (outlet.lan || []).some((d) => (LAN_KIND_LABEL[d.kind] ? d.kind : 'other') === k)).map((kind) => {
+        const lan = outlet.lan.filter((d) => (LAN_KIND_LABEL[d.kind] ? d.kind : 'other') === kind);
+        const stale = lan.filter((d) => d.state === 'stale' || d.state === 'pos_offline').length;
+        return { key: `lan-${kind}`, label: t(LAN_KIND_LABEL[kind]), cls: lan.some((d) => d.state === 'down') ? 'channel-down' : stale === lan.length ? 'channel-unknown' : 'channel-ok' };
+      }),
+    ];
+    return (
+      <button type="button" className={`${cardClass} outlet-compact`} onClick={onToggleCompact} aria-expanded="false" title={t('Show details')}>
+        <span className="outlet-icon">{statusIcon}</span>
+        <span className="compact-main">
+          <span className="compact-name">{outlet.outlet_name || t('Unknown Outlet')}</span>
+          <span className="outlet-status"><span className="status-pulse" /> {statusText}</span>
+        </span>
+        <span className="compact-dots">
+          {dots.map((d) => (
+            <span key={d.key} className={`compact-dot ${d.cls}`} title={d.label}>
+              <span className="channel-dot" />
+              <span className="compact-dot-label">{d.label}</span>
+            </span>
+          ))}
+        </span>
+        <span className="channel-caret" aria-hidden="true">▼</span>
+      </button>
+    );
+  }
+
   return (
   <div
     className={cardClass}
@@ -100,13 +139,18 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
     <div className="outlet-header">
       <div>
         <div className="outlet-title">
-          <span className="outlet-icon">{isClosed ? '💤' : closedEarly ? '🌙' : openedLate ? '🕒' : getStatusIcon(effectiveStatus)}</span>
+          <span className="outlet-icon">{statusIcon}</span>
           <h3>{outlet.outlet_name || t('Unknown Outlet')}</h3>
         </div>
         <div className="outlet-status">
-          <span className="status-pulse" /> {isClosed ? closedText : closedEarly ? t('CLOSED EARLY') : openedLate ? t('OPENED LATE') : statusLabel(effectiveStatus)}
+          <span className="status-pulse" /> {statusText}
         </div>
       </div>
+      {onToggleCompact && (
+        <button type="button" className="compact-less" onClick={onToggleCompact} aria-expanded="true">
+          ▲ {t('Show less')}
+        </button>
+      )}
       {!isClosed && (outlet.active_downtime_count || 0) > 0 && (
         <div className="downtime-badge">
           {t('{n} down', { n: outlet.active_downtime_count })}
