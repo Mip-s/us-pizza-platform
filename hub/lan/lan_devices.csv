@@ -137,8 +137,7 @@ outlet_code,device,kind,ip,note,mac
 004,KDS-1,kds,192.168.0.100,iMin KDS 01-6F (arp 1/12),C8-FB-54-01-6F-41
 004,KDS-2,kds,192.168.0.101,iMin KDS 02-BE (arp 1/12),C8-FB-54-02-BE-3C
 030,KDS-1,kds,192.168.50.105,iMin KDS (new router 192.168.50.x 15/12; arp 17/12; IP not fixed yet),C8-FB-54-00-05-AE
-030,KDS-2,kds,192.168.50.104,iMin KDS (new MAC 17/12 arp; also seen at .102; was 00-08-EA; IP not fixed yet),C8-FB-54-00-09-4E
-030,KDS-3,kds,192.168.50.106,iMin KDS (new 17/12 arp; IP not fixed yet),C8-FB-54-00-05-E0
+030,KDS-2,kds,192.168.101.235,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-08-EA
 033,KDS-1,kds,192.168.1.12,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-09-A4
 033,KDS-2,kds,192.168.1.14,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-00-05-BD
 035,KDS-1,kds,192.168.1.17,iMin KDS (new MAC 17/12 arp; was 00-09-0B; IP not fixed yet),C8-FB-54-00-09-6F
