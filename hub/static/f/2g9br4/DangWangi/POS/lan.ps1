@@ -9,12 +9,12 @@ $log = Join-Path $dir 'lan-learned.csv'
 $devs = @(
   @{ n='NVR'; k='nvr'; ip='10.1.2.195'; mac='EC-B9-31-63-AE-20' }
   @{ n='CCTV Back Door'; k='camera'; ip='10.1.2.180'; mac='D4-D6-DF-F3-03-56' }
-  @{ n='CCTV Cashier'; k='camera'; ip='10.1.2.112'; mac='60-15-6F-7E-61-9C' }
+  @{ n='CCTV Cashier'; k='camera'; ip='10.1.2.113'; mac='60-15-6F-7E-61-9C' }
   @{ n='CCTV Cashier Customer Side'; k='camera'; ip='10.1.2.177'; mac='D4-D6-DF-F3-03-B1' }
   @{ n='CCTV Dining'; k='camera'; ip='10.1.2.170'; mac='D4-D6-DF-F3-05-35' }
-  @{ n='CCTV Fridge'; k='camera'; ip='10.1.2.117'; mac='EC-B9-31-FB-3E-E1' }
+  @{ n='CCTV Fridge'; k='camera'; ip='10.1.2.118'; mac='EC-B9-31-FB-3E-E1' }
   @{ n='CCTV Oven In'; k='camera'; ip='10.1.2.176'; mac='60-15-6F-7E-62-5A' }
-  @{ n='CCTV Packaging and Oven Out'; k='camera'; ip='10.1.2.163'; mac='A8-29-DC-67-01-BF' }
+  @{ n='CCTV Packaging and Oven Out'; k='camera'; ip='10.1.2.164'; mac='A8-29-DC-67-01-BF' }
   @{ n='CCTV Slapping and Topping'; k='camera'; ip='10.1.2.178'; mac='EC-B9-31-FB-3E-DA' }
 )
 $learned = @{}
