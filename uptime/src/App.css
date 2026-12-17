@@ -106,6 +106,9 @@ html, body { overscroll-behavior-y: contain; }
 .outlet-closed .outlet-title h3 { color: #5f6b7d; }
 .outlet-closed .outlet-icon { background: #e6eaf0; }
 .outlet-closed .channel-chip { background: #eef1f5; }
+/* Semi-transparent so open outlets stand out; full opacity on hover/focus to read details (mip 17/12) */
+.outlet-closed { opacity: .55; transition: opacity .15s ease; }
+.outlet-closed:hover, .outlet-closed:focus-within { opacity: 1; }
 .outlet-header { display: flex; justify-content: space-between; gap: 12px; }
 .outlet-title { display: flex; align-items: center; gap: 10px; }
 .outlet-title h3 { font-size: 17px; margin: 0; }

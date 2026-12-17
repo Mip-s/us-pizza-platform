@@ -478,7 +478,7 @@ export default function HodPanel({ scoped = false }) {
                       </thead>
                       <tbody>
                         {list.map((o) => (
-                          <tr key={o.outlet_id}>
+                          <tr key={o.outlet_id} className={o.open === false ? 'row-closed' : undefined}>
                             <th scope="row">
                               <span className={`dot dot-${o.health}`} title={t(HEALTH[o.health].label)}>{HEALTH[o.health].icon}</span>
                               <span className="o-code">{o.code}</span> {o.name.replace(/^US Pizza /, '')}
