@@ -16,7 +16,7 @@ $devs = @(
   @{ n='CCTV Slapping and Topping'; k='camera'; ip='192.168.1.88'; mac='60-15-6F-7E-62-53' }
   @{ n='CCTV Packaging Oven In and Out'; k='camera'; ip='192.168.1.44'; mac='60-15-6F-7E-62-DE' }
   @{ n='CCTV Dining'; k='camera'; ip='192.168.1.33'; mac='60-15-6F-7E-63-15' }
-  @{ n='KDS-1'; k='kds'; ip='192.168.1.13'; mac='C8-FB-54-00-09-0B' }
+  @{ n='KDS-1'; k='kds'; ip='192.168.1.17'; mac='C8-FB-54-00-09-6F' }
   @{ n='KDS-2'; k='kds'; ip='192.168.1.16'; mac='C8-FB-54-01-7A-46' }
 )
 $learned = @{}

@@ -167,7 +167,7 @@ export const LAN_MAC_BY_DEVICE = {
     "CCTV Packaging Oven In and Out": "60-15-6F-7E-62-DE",
     "CCTV Slapping and Topping": "60-15-6F-7E-62-53",
     "CCTV Store": "60-15-6F-7E-61-BF",
-    "KDS-1": "C8-FB-54-00-09-0B",
+    "KDS-1": "C8-FB-54-00-09-6F",
     "KDS-2": "C8-FB-54-01-7A-46",
     "NVR": "D4-D6-DF-91-6A-50"
   },
