@@ -48,6 +48,28 @@ test('closed outlet that closed early keeps the blue closed-early banner', () =>
   expect(container.querySelector('.channel-early')).not.toBeNull();
 });
 
+test('closed outlet that closed early says so on the one-line row', () => {
+  const opens = new Date();
+  opens.setHours(opens.getHours() + 3);
+  const { container } = render(
+    <OutletCard
+      compact
+      {...props({ is_open: false, opens_at: opens.getTime() }, [
+        { outlet_id: 'o1', channel: 'pos', station: 'POS-1', status: 'closed_early', last_ok_at: Date.now() - 3600000 },
+      ])}
+    />
+  );
+  expect(container.firstChild).toHaveClass('closed-after-early');
+  expect(screen.getByText(/Closed early .* · opens/)).toBeInTheDocument();
+  expect(screen.getByText('🌙')).toBeInTheDocument();
+});
+
+test('closed outlet without closed early keeps the plain closed row', () => {
+  const { container } = render(<OutletCard compact {...props({ is_open: false, opens_at: null })} />);
+  expect(container.firstChild).not.toHaveClass('closed-after-early');
+  expect(screen.getByText('💤')).toBeInTheDocument();
+});
+
 test('open outlet -> normal colours', () => {
   const { container } = render(<OutletCard {...props({ is_open: true })} />);
   expect(container.firstChild).toHaveClass('outlet-healthy');
