@@ -94,8 +94,15 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
     </div>
   );
 
-  const statusText = isClosed ? closedText : closedEarly ? t('CLOSED EARLY') : openedLate ? t('OPENED LATE') : statusLabel(effectiveStatus);
-  const statusIcon = isClosed ? '💤' : closedEarly ? '🌙' : openedLate ? '🕒' : getStatusIcon(effectiveStatus);
+  // Closed outlet whose devices were switched off shortly before closing: the one-line row (17/12) has no room for the
+  // blue banner, so the status line itself says "Closed early 1:45 AM · opens 10:00 AM" with the 🌙 (mip 18/12).
+  const earlyTime = earlyAt ? new Date(earlyAt).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit', timeZone: TZ }) : '';
+  const closedEarlyText = outlet.opens_at
+    ? t('Closed early {early} · opens {time}', { early: earlyTime, time: opensLabel(outlet.opens_at) })
+    : t('Closed early {early}', { early: earlyTime });
+  const closedAfterEarly = isClosed && earlyStations.length > 0;
+  const statusText = closedAfterEarly ? closedEarlyText : isClosed ? closedText : closedEarly ? t('CLOSED EARLY') : openedLate ? t('OPENED LATE') : statusLabel(effectiveStatus);
+  const statusIcon = closedAfterEarly ? '🌙' : isClosed ? '💤' : closedEarly ? '🌙' : openedLate ? '🕒' : getStatusIcon(effectiveStatus);
 
   if (compact) {
     // One dot per device type (POS, KDS, CCTV...), same colours as the full card's chips
@@ -112,7 +119,7 @@ export default function OutletCard({ outlet, channelsByOutlet, expandedChannels,
       }),
     ];
     return (
-      <button type="button" className={`${cardClass} outlet-compact`} onClick={onToggleCompact} aria-expanded="false" title={t('Show details')}>
+      <button type="button" className={`${cardClass} outlet-compact${closedAfterEarly ? ' closed-after-early' : ''}`} onClick={onToggleCompact} aria-expanded="false" title={t('Show details')}>
         <span className="outlet-icon">{statusIcon}</span>
         <span className="compact-main">
           <span className="compact-name">{outlet.outlet_name || t('Unknown Outlet')}</span>

@@ -321,3 +321,6 @@ html, body { overscroll-behavior-y: contain; }
   .compact-dots { max-width: 30%; gap: 5px; }
   .compact-dot-label { display: none; } /* phone: dots only (name has the room), labels on hover/desktop */
 }
+/* closed outlet that closed early (18/12): blue moon + blue status text on the one-line row */
+.outlet-closed.closed-after-early .outlet-status { color: #3f6fd1; }
+.outlet-closed.closed-after-early .status-pulse { background: #5b8def; }
