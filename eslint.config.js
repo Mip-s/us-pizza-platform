@@ -9,7 +9,7 @@ export default [
   {
     ignores: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/.wrangler/**', '**/.wstate/**', 'modal/**', 'hub/static/f/**',
       // copies made by scripts/sync-shared.mjs (lint shared/ instead)
-      '*/src/i18n.js', '*/src/AccountMenu.jsx', '*/src/sticky.js', '*/src/platform.js', '*/static/sw.js',
+      '*/src/i18n.js', '*/src/AccountMenu.jsx', '*/src/sticky.js', '*/src/platform.js', '*/src/shortcuts.js', '*/static/sw.js',
       'uptime/public/sw.js', '*/scripts/i18n-check.mjs', '*/worker/webpush.js', '{review,grn,maintenance,exception}/src/{hooks.js,Paged.jsx,LangSelect.jsx,main.jsx}', '*/worker/sb-client.js', 'uptime/worker/lan-macs.generated.js'],
   },
   js.configs.recommended,
