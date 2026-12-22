@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Monitor setup</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e2e2dc; --red:#c8102e; --green:#1a7f37; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151514; --card:#202020; --ink:#f0f0ec; --muted:#a3a39c; --line:#33332f; --red:#ff5a6e; --green:#4ac26b; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:4px 0 2px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:0 0 12px; }
+  .step { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 8px; }
+  .small { font-size:13px; color:var(--muted); }
+  .small a { color:inherit; }
+  select, input, textarea { font:inherit; padding:8px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  select.full, input.full, textarea { width:100%; margin:4px 0 8px; }
+  textarea { min-height:90px; font:13px/1.4 ui-monospace, Consolas, monospace; }
+  button { font:inherit; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }
+  button.main { background:var(--red); color:#fff; border-color:var(--red); font-weight:600; padding:12px 14px; width:100%; }
+  button.main:disabled { opacity:.5; cursor:default; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; color:var(--muted); font-weight:600; padding:4px; }
+  td { padding:3px 4px; vertical-align:middle; }
+  td input, td select { width:100%; padding:6px 7px; }
+  td:first-child { width:34%; }
+  td.x { width:36px; }
+  td.x button { padding:5px 9px; }
+  #picks td { font-size:14px; }
+  #picks td:first-child { width:32px; }
+  #picks tr.have { color:var(--muted); }
+  #picks input[type=checkbox] { width:18px; height:18px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .errs { color:var(--red); font-size:14px; margin:8px 0 0; padding-left:20px; }
+  .ok { color:var(--green); font-size:14px; }
+  .hide { display:none; }
+  @media (max-width:640px) { thead { display:none; } tr { display:grid; grid-template-columns:1fr 1fr; gap:4px; border-bottom:1px solid var(--line); padding:6px 0; } td.x { width:auto; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Monitor setup</h1>
+  <p class="sub" id="who">Build install.cmd for a Windows POS: which app to watch and which LAN devices to check</p>
+
+  <div class="card">
+    <p class="step">1 · Outlet</p>
+    <select class="full" id="outlet"><option value="">Outlet…</option></select>
+    <p class="small" id="loadmsg"></p>
+  </div>
+
+  <div id="form" class="hide">
+    <div class="card">
+      <p class="step">2 · POS app to watch</p>
+      <select class="full" id="appmode">
+        <option value="pick">Choose from the apps running on the POS (install.cmd lists them, Zeoniq pre-picked)</option>
+        <option value="Zeoniq.Pos.exe">Zeoniq POS (Zeoniq.Pos.exe), no question</option>
+        <option value="exe">Other app: type its .exe name</option>
+        <option value="none">Don't watch an app (only "PC is on")</option>
+      </select>
+      <input class="full hide" id="exe" placeholder="Program file name, like MyPos.exe" autocomplete="off">
+      <p class="small">The dashboard shows "app closed, contact staff" when this program isn't running. With the first choice, install.cmd reads the apps running on the POS (like Task Manager) and pre-picks the POS app, so pressing Enter is enough; type part of a name to search the list. Keep the POS app open while installing.</p>
+    </div>
+
+    <div class="card">
+      <p class="step">3 · LAN devices (CCTV, printers, KDS, TVs …)</p>
+      <table>
+        <thead><tr><th>Name</th><th>Type</th><th>IP address</th><th>MAC (optional)</th><th></th></tr></thead>
+        <tbody id="devs"></tbody>
+      </table>
+      <p class="small hide" id="nodevs">No LAN devices yet. Add one, or paste an arp list below.</p>
+      <div class="row">
+        <button id="add">+ Add device</button>
+        <button id="arpbtn">Paste scan / arp -a</button>
+      </div>
+      <div id="arpbox" class="hide">
+        <p class="small">On the POS, double-click <a href="scan.cmd" download="scan.cmd">scan.cmd</a> (no admin needed). It finds every device on the network, asks CCTV for their names and copies the list. Paste it here with Ctrl+V. The output of <code>arp -a</code> or an Omada client list (IP and MAC) works too.</p>
+        <textarea id="arptext" placeholder="Paste here (Ctrl+V)"></textarea>
+        <div id="picklist" class="hide">
+          <table><thead><tr><th></th><th>IP</th><th>MAC</th><th>Looks like</th></tr></thead><tbody id="picks"></tbody></table>
+          <div class="row"><button id="arpadd">Add ticked devices</button> <span class="small" id="arpmsg"></span></div>
+        </div>
+      </div>
+      <p class="small">With a MAC the POS still finds the device after its IP changes. Leave it empty and the POS learns it the first time the device answers. POS, SOK and ODS have their own agents: don't list them here.</p>
+    </div>
+
+    <div class="card">
+      <p class="step">4 · Download and run</p>
+      <button class="main" id="dl">Download install.cmd</button>
+      <ul class="errs" id="errs"></ul>
+      <p class="small">Copy it to the outlet POS (AnyDesk), right-click &gt; Run as administrator. It installs Telegraf with exactly this setup; nothing is saved on the website.</p>
+      <details>
+        <summary class="small">Keep the repo list in step (lan_devices.csv rows)</summary>
+        <p class="small">Send these rows to Claude so the normal install.cmd for this outlet gets the same LAN devices.</p>
+        <textarea id="csv" readonly></textarea>
+        <button id="copycsv">Copy rows</button> <span class="small ok" id="copied"></span>
+      </details>
+    </div>
+  </div>
+</main>
+<script src="monitor-build.js"></script>
+<script>
+(function () {
+  var B = window.MonitorBuild;
+  var $ = function (id) { return document.getElementById(id); };
+  var KIND_NAMES = { nvr: 'NVR', camera: 'CCTV camera', kds: 'KDS screen', kiosk: 'Kiosk (SOK)', printer: 'Printer', card_reader: 'Card reader',
+    speaker: 'Speaker', router: 'Router', switch: 'Switch', ap: 'Wi-Fi access point', display: 'TV / display', other: 'Other' };
+  var outlets = [], lanAll = {}, prefixes = {}, template = '', cur = null; // cur = { o, conf, install }
+  var q = new URLSearchParams(location.search);
+
+  function get(url) {
+    return fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.text(); });
+  }
+
+  function addRow(d) {
+    d = d || { n: '', k: 'camera', ip: '', mac: '' };
+    var tr = document.createElement('tr');
+    var kinds = B.KINDS.map(function (k) { return '<option value="' + k + '">' + KIND_NAMES[k] + '</option>'; }).join('');
+    tr.innerHTML = '<td><input data-f="n" placeholder="CCTV Cashier" maxlength="40"></td>' +
+      '<td><select data-f="k">' + kinds + '</select></td>' +
+      '<td><input data-f="ip" placeholder="192.168.0.20" inputmode="decimal"></td>' +
+      '<td><input data-f="mac" placeholder="AA-BB-CC-DD-EE-FF"></td>' +
+      '<td class="x"><button title="Remove">✕</button></td>';
+    tr.querySelector('[data-f=n]').value = d.n;
+    tr.querySelector('[data-f=k]').value = B.KINDS.indexOf(d.k) >= 0 ? d.k : 'other';
+    tr.querySelector('[data-f=ip]').value = d.ip;
+    tr.querySelector('[data-f=mac]').value = d.mac || '';
+    tr.querySelector('button').addEventListener('click', function () { tr.remove(); refresh(); });
+    tr.addEventListener('input', refresh);
+    tr.addEventListener('change', refresh);
+    $('devs').appendChild(tr);
+    return tr;
+  }
+
+  function rows() {
+    return [].map.call($('devs').children, function (tr) {
+      var v = function (f) { return tr.querySelector('[data-f=' + f + ']').value.trim(); };
+      return { n: v('n'), k: v('k'), ip: v('ip'), mac: B.normMac(v('mac')) };
+    });
+  }
+
+  function app() {
+    var m = $('appmode').value;
+    if (m === 'pick' || m === 'none') return { mode: m };
+    if (m === 'exe') return { mode: 'exe', exe: $('exe').value.trim() };
+    return { mode: 'exe', exe: m };
+  }
+
+  function problems() {
+    return B.checkApp(app()).concat(B.checkDevices(rows()));
+  }
+
+  function refresh() {
+    $('exe').classList.toggle('hide', $('appmode').value !== 'exe');
+    $('nodevs').classList.toggle('hide', $('devs').children.length > 0);
+    var errs = problems();
+    $('errs').innerHTML = '';
+    errs.slice(0, 8).forEach(function (e) { var li = document.createElement('li'); li.textContent = e; $('errs').appendChild(li); });
+    $('dl').disabled = !!errs.length;
+    if (cur) $('csv').value = B.csvRows(cur.o.code, rows());
+  }
+
+  function setApp(a) {
+    var known = [].some.call($('appmode').options, function (op) { return op.value === a.exe; });
+    // default: let install.cmd read the running apps (it pre-picks Zeoniq); keep an outlet's other app or "none"
+    $('exe').value = '';
+    if (a.mode === 'none') $('appmode').value = 'none';
+    else if (known) $('appmode').value = 'pick';
+    else { $('appmode').value = 'exe'; $('exe').value = a.exe; }
+  }
+
+  function open(folder) {
+    var o = outlets.find(function (x) { return x.folder === folder; });
+    $('form').classList.add('hide');
+    cur = null;
+    if (!o) return;
+    $('loadmsg').textContent = 'Loading the current setup…';
+    var base = '/f/2g9br4/' + o.folder + '/POS/';
+    Promise.all([get(base + 'telegraf.conf'), get(base + 'install.cmd')]).then(function (r) {
+      cur = { o: o, conf: r[0], install: r[1] };
+      $('who').textContent = (o.code ? o.code + ' ' : '') + o.name.replace(/^US Pizza\s+/, '') + ' · Windows POS';
+      setApp(B.currentApp(r[0]));
+      $('devs').innerHTML = '';
+      (lanAll[o.code] || []).forEach(addRow);
+      $('loadmsg').textContent = 'Filled in with what this outlet has now. Change anything, then download.';
+      $('form').classList.remove('hide');
+      refresh();
+      history.replaceState(null, '', '?o=' + encodeURIComponent(o.folder));
+    }).catch(function (e) { $('loadmsg').textContent = 'Could not load this outlet (' + e.message + ').'; });
+  }
+
+  Promise.all([get('flows.json'), get('lan.json'), get('lan-template.ps1')]).then(function (r) {
+    outlets = JSON.parse(r[0]).filter(function (o) { return o.devices.POS && o.devices.POS.windows; });
+    lanAll = JSON.parse(r[1]);
+    prefixes = B.prefixKinds(lanAll);
+    template = r[2];
+    outlets.forEach(function (o) {
+      var op = document.createElement('option');
+      op.value = o.folder; op.textContent = (o.code ? o.code + ' · ' : '') + o.name.replace(/^US Pizza\s+/, '');
+      $('outlet').appendChild(op);
+    });
+    if (q.get('o')) { $('outlet').value = q.get('o'); open(q.get('o')); }
+  }).catch(function (e) { $('loadmsg').textContent = 'Could not load the outlet list (' + e.message + ').'; });
+
+  $('outlet').addEventListener('change', function () { open(this.value); });
+  $('appmode').addEventListener('change', refresh);
+  $('exe').addEventListener('input', refresh);
+  $('add').addEventListener('click', function () { addRow().querySelector('input').focus(); refresh(); });
+  $('arpbtn').addEventListener('click', function () { $('arpbox').classList.toggle('hide'); });
+  // pasted scan -> tick list (devices already in the table shown greyed, unticked)
+  var scanned = [];
+  function showPicks() {
+    var have = {};
+    rows().forEach(function (d) { have[d.ip] = 1; if (d.mac) have[d.mac] = 1; });
+    scanned = B.parseArp($('arptext').value).map(function (e) {
+      var g = B.suggest(e, prefixes);
+      return { ip: e.ip, mac: e.mac, info: e.info, kind: g.kind, why: g.why, have: !!(have[e.ip] || have[e.mac]) };
+    });
+    var tb = $('picks'); tb.innerHTML = '';
+    scanned.forEach(function (e, i) {
+      var tr = document.createElement('tr');
+      if (e.have) tr.className = 'have';
+      tr.innerHTML = '<td><input type="checkbox"></td><td></td><td></td><td></td>';
+      var cb = tr.querySelector('input'); cb.dataset.i = i; cb.disabled = e.have;
+      cb.checked = !e.have && e.kind !== 'other' && e.kind !== 'router';
+      tr.children[1].textContent = e.ip;
+      tr.children[2].textContent = e.mac;
+      tr.children[3].textContent = e.have ? 'already in the list' : [KIND_NAMES[e.kind] + (e.why ? ' (' + e.why + ')' : ''), e.info.replace(/^router \(gateway\)( \/ )?/, '')].filter(function (x) { return x && x !== 'Other'; }).join(' · ') || 'unknown';
+      tb.appendChild(tr);
+    });
+    $('picklist').classList.toggle('hide', !scanned.length);
+    $('arpmsg').textContent = scanned.length ? '' : ($('arptext').value.trim() ? 'No IP + MAC pairs found in that text.' : '');
+  }
+  $('arptext').addEventListener('input', showPicks);
+  $('arpadd').addEventListener('click', function () {
+    var n = 0;
+    [].forEach.call($('picks').querySelectorAll('input:checked'), function (cb) {
+      var e = scanned[+cb.dataset.i];
+      var name = e.kind === 'router' ? 'Router' : '';
+      addRow({ n: name, k: e.kind, ip: e.ip, mac: e.mac }); n++;
+    });
+    showPicks();
+    $('arpmsg').textContent = n ? n + ' added above: type a name for each (and check the type).' : 'Tick the devices to add first.';
+    refresh();
+  });
+  $('copycsv').addEventListener('click', function () {
+    navigator.clipboard.writeText($('csv').value).then(function () { $('copied').textContent = 'Copied'; setTimeout(function () { $('copied').textContent = ''; }, 2000); });
+  });
+  $('dl').addEventListener('click', function () {
+    if (!cur || problems().length) return;
+    var devs = rows();
+    try {
+      var conf = B.buildConf(cur.conf, app(), devs.length);
+      var lan = devs.length ? B.buildLan(template, cur.o.code, devs) : null;
+      var cmd = B.buildInstall(cur.o, cur.install, conf, lan);
+    } catch (e) { $('errs').innerHTML = '<li></li>'; $('errs').firstChild.textContent = e.message; return; }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([cmd], { type: 'application/octet-stream' }));
+    a.download = 'install-' + cur.o.folder + '.cmd';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  });
+})();
+</script>
+</body>
+</html>

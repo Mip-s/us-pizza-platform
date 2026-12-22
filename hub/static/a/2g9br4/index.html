@@ -42,6 +42,7 @@
       <p class="step">This POS runs Windows</p>
       <a class="btn" id="wincmd" href="#">Download install.cmd (Telegraf)</a>
       <p class="small">Run it on the POS. The Automate flows below are only for Android devices.</p>
+      <p class="small"><a id="wincustom" href="monitor.html">Change the POS app or LAN devices first (monitor setup)</a></p>
     </div>
 
     <div class="card">
@@ -108,6 +109,7 @@
     var base = location.origin + '/f/2g9br4/' + o.folder + '/' + d + '/';
     $('win').classList.toggle('hide', !dev.windows);
     $('wincmd').href = base + 'install.cmd';
+    $('wincustom').href = 'monitor.html?o=' + encodeURIComponent(o.folder);
     var box = $('flows'); box.innerHTML = '';
     dev.flows.forEach(function (f) {
       var key = f.replace('.flo', '');
