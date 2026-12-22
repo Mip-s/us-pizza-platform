@@ -122,7 +122,7 @@ test('scan.cmd list: tick list guesses', () => {
   assert.equal(got[1].info, 'CCTV VIGI NVR1008H');
   const pre = B.prefixKinds(lanAll);
   assert.deepEqual(got.map((d) => B.suggest(d, pre).kind), ['router', 'nvr', 'kds', 'other']);
-  assert.match(B.suggest(got[2], pre).why, /same maker as \d+ kds/);
+  assert.match(B.suggest(got[2], pre).why, /same maker as \d+ KDS screens/);
 });
 
 test('scan.cmd carries its script after exit', () => {
