@@ -56,13 +56,10 @@
     <div class="card">
       <p class="step">2 · POS app to watch</p>
       <select class="full" id="appmode">
-        <option value="pick">Choose from the apps running on the POS (install.cmd lists them, Zeoniq pre-picked)</option>
-        <option value="Zeoniq.Pos.exe">Zeoniq POS (Zeoniq.Pos.exe), no question</option>
-        <option value="exe">Other app: type its .exe name</option>
-        <option value="none">Don't watch an app (only "PC is on")</option>
+        <option value="Zeoniq.Pos.exe">Zeoniq POS (Zeoniq.Pos.exe)</option>
+        <option value="feedmepos.exe">FeedMe POS (feedmepos.exe)</option>
       </select>
-      <input class="full hide" id="exe" placeholder="Program file name, like MyPos.exe" autocomplete="off">
-      <p class="small">The dashboard shows "app closed, contact staff" when this program isn't running. With the first choice, install.cmd reads the apps running on the POS (like Task Manager) and pre-picks the POS app, so pressing Enter is enough; type part of a name to search the list. Keep the POS app open while installing.</p>
+      <p class="small">The dashboard shows "app closed, contact staff" when this program isn't running.</p>
     </div>
 
     <div class="card">
@@ -143,10 +140,8 @@
   }
 
   function app() {
-    var m = $('appmode').value;
-    if (m === 'pick' || m === 'none') return { mode: m };
-    if (m === 'exe') return { mode: 'exe', exe: $('exe').value.trim() };
-    return { mode: 'exe', exe: m };
+    // only the two POS apps US Pizza uses (mip 22/12)
+    return { mode: 'exe', exe: $('appmode').value };
   }
 
   function problems() {
@@ -154,7 +149,6 @@
   }
 
   function refresh() {
-    $('exe').classList.toggle('hide', $('appmode').value !== 'exe');
     $('nodevs').classList.toggle('hide', $('devs').children.length > 0);
     var errs = problems();
     $('errs').innerHTML = '';
@@ -164,13 +158,10 @@
   }
 
   function setApp(a) {
-    var known = [].some.call($('appmode').options, function (op) { return op.value === a.exe; });
-    // default: let install.cmd read the running apps (it pre-picks Zeoniq); keep an outlet's other app or "none"
-    $('exe').value = '';
-    if (a.mode === 'none') $('appmode').value = 'none';
-    else if (known) $('appmode').value = 'pick';
-    else { $('appmode').value = 'exe'; $('exe').value = a.exe; }
+    // the outlet's current app if it is FeedMe, otherwise Zeoniq
+    $('appmode').value = a.mode === 'exe' && /^feedmepos\.exe$/i.test(a.exe) ? 'feedmepos.exe' : 'Zeoniq.Pos.exe';
   }
+
 
   function open(folder) {
     var o = outlets.find(function (x) { return x.folder === folder; });
@@ -207,7 +198,6 @@
 
   $('outlet').addEventListener('change', function () { open(this.value); });
   $('appmode').addEventListener('change', refresh);
-  $('exe').addEventListener('input', refresh);
   $('add').addEventListener('click', function () { addRow().querySelector('input').focus(); refresh(); });
   $('arpbtn').addEventListener('click', function () { $('arpbox').classList.toggle('hide'); });
   // pasted scan -> tick list (devices already in the table shown greyed, unticked)
