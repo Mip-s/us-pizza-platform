@@ -20,7 +20,7 @@
   var EXEC_CMD = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:/Program Files/InfluxData/telegraf/lan.ps1"';
 
   var NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$/;
-  var EXE_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,60}\.exe$/i; // Telegraf reads it as a pattern: keep to plain characters
+  var EXE_RE = /^[^'"\\/:*?<>|\x00-\x1f]{1,80}\.exe$/i; // a Windows file name (no quotes) ending in .exe
 
   function normMac(m) {
     return String(m || '').trim().toUpperCase().replace(/[:.]/g, '-');
@@ -74,6 +74,21 @@
     return out;
   }
 
+  // scan.cmd's running programs ("#app<TAB>exe<TAB>window title<TAB>app|background") -> [{ exe, title, app }]
+  function parseApps(text) {
+    var out = [];
+    var seen = {};
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var f = line.split('\t');
+      if (f[0] !== '#app' || !f[1] || !EXE_RE.test(f[1].trim())) return;
+      var exe = f[1].trim();
+      if (seen[exe.toLowerCase()]) return;
+      seen[exe.toLowerCase()] = true;
+      out.push({ exe: exe, title: (f[2] || '').trim(), app: f[3] !== 'background', known: KNOWN_APPS.indexOf(exe) >= 0 });
+    });
+    return out;
+  }
+
   // MAC maker prefix (first 3 bytes) -> the kind most devices with that prefix have in lan.json (all outlets)
   function prefixKinds(lanAll) {
     var count = {};
@@ -113,12 +128,18 @@
 
   function procstatBlock(app) {
     if (app.mode === 'none') return '';
-    var exe = app.mode === 'pick' ? PICK : app.exe;
+    // Telegraf matches exe as a regular expression: escape anything special (a dot may stay as is); with a
+    // backslash in it, write a TOML 'literal string' so the backslashes need no doubling
+    var exe = '"' + PICK + '"';
+    if (app.mode !== 'pick') {
+      var pat = app.exe.replace(/[\\^$*+?()[\]{}|]/g, '\\$&');
+      exe = pat.indexOf('\\') >= 0 ? "'" + pat + "'" : '"' + pat + '"';
+    }
     return APP_BEGIN + '\n' +
       '# POS app running? -> "app closed, contact staff" within ~1 min (set on the monitor setup page)\n' +
       '[[inputs.procstat]]\n' +
       '  pid_finder = "native"\n' +
-      '  exe = "' + exe + '"\n' +
+      '  exe = ' + exe + '\n' +
       '  fieldinclude = ["running"]\n' +
       APP_END + '\n\n';
   }
@@ -308,7 +329,7 @@
   }
 
   var api = {
-    KINDS: KINDS, PICK: PICK, normMac: normMac, checkDevices: checkDevices, checkApp: checkApp, parseArp: parseArp, prefixKinds: prefixKinds, suggest: suggest,
+    KINDS: KINDS, PICK: PICK, normMac: normMac, checkDevices: checkDevices, checkApp: checkApp, parseArp: parseArp, parseApps: parseApps, prefixKinds: prefixKinds, suggest: suggest,
     currentApp: currentApp, buildConf: buildConf, buildLan: buildLan, buildInstall: buildInstall, csvRows: csvRows,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

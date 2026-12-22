@@ -30,6 +30,13 @@
   td:first-child { width:34%; }
   td.x { width:36px; }
   td.x button { padding:5px 9px; }
+  .applist { max-height:300px; overflow:auto; border:1px solid var(--line); border-radius:8px; margin:0 0 8px; }
+  .applist button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:8px 10px; }
+  .applist button:last-child { border-bottom:0; }
+  .applist button.on { background:var(--green); color:#fff; }
+  .applist .t { color:var(--muted); font-size:13px; margin-left:6px; }
+  .applist button.on .t { color:#fff; }
+  .applist .empty { padding:8px 10px; color:var(--muted); font-size:14px; }
   #picks td { font-size:14px; }
   #picks td:first-child { width:32px; }
   #picks tr.have { color:var(--muted); }
@@ -54,32 +61,43 @@
 
   <div id="form" class="hide">
     <div class="card">
-      <p class="step">2 · POS app to watch</p>
+      <p class="step">2 · Scan the POS (recommended)</p>
+      <p class="small">On the POS, double-click <a href="scan.cmd" download="scan.cmd">scan.cmd</a> (no admin needed). It lists the programs running on the POS (like Task Manager) and every device on its network, and copies it all. Click below and press Ctrl+V. The output of <code>arp -a</code> or an Omada client list (IP and MAC) works too.</p>
+      <textarea id="arptext" placeholder="Paste the scan here (Ctrl+V)"></textarea>
+      <p class="small ok" id="scanmsg"></p>
+    </div>
+
+    <div class="card">
+      <p class="step">3 · POS app to watch</p>
+      <div id="appbox" class="hide">
+        <input class="full" id="appq" placeholder="Search the running programs (name or window title)" autocomplete="off">
+        <div id="apps" class="applist"></div>
+        <label class="small"><input type="checkbox" id="showbg"> also show background programs</label>
+      </div>
       <select class="full" id="appmode">
-        <option value="pick">Choose from the apps running on the POS (install.cmd lists them, Zeoniq pre-picked)</option>
+        <option value="scan" hidden>The program picked from the scan list</option>
+        <option value="pick">No scan: choose on the POS while installing (install.cmd lists the running apps, Zeoniq pre-picked)</option>
         <option value="Zeoniq.Pos.exe">Zeoniq POS (Zeoniq.Pos.exe), no question</option>
         <option value="exe">Other app: type its .exe name</option>
         <option value="none">Don't watch an app (only "PC is on")</option>
       </select>
       <input class="full hide" id="exe" placeholder="Program file name, like MyPos.exe" autocomplete="off">
-      <p class="small">The dashboard shows "app closed, contact staff" when this program isn't running. With the first choice, install.cmd reads the apps running on the POS (like Task Manager) and pre-picks the POS app, so pressing Enter is enough; type part of a name to search the list. Keep the POS app open while installing.</p>
+      <p class="small">The dashboard shows "app closed, contact staff" when this program isn't running. Paste a scan above to pick it from the programs running on the POS. Keep the POS app open while scanning.</p>
     </div>
 
     <div class="card">
-      <p class="step">3 · LAN devices (CCTV, printers, KDS, TVs …)</p>
+      <p class="step">4 · LAN devices (CCTV, printers, KDS, TVs …)</p>
       <table>
         <thead><tr><th>Name</th><th>Type</th><th>IP address</th><th>MAC (optional)</th><th></th></tr></thead>
         <tbody id="devs"></tbody>
       </table>
-      <p class="small hide" id="nodevs">No LAN devices yet. Add one, or paste an arp list below.</p>
+      <p class="small hide" id="nodevs">No LAN devices yet. Add one, or paste a scan above.</p>
       <div class="row">
         <button id="add">+ Add device</button>
-        <button id="arpbtn">Paste scan / arp -a</button>
       </div>
-      <div id="arpbox" class="hide">
-        <p class="small">On the POS, double-click <a href="scan.cmd" download="scan.cmd">scan.cmd</a> (no admin needed). It finds every device on the network, asks CCTV for their names and copies the list. Paste it here with Ctrl+V. The output of <code>arp -a</code> or an Omada client list (IP and MAC) works too.</p>
-        <textarea id="arptext" placeholder="Paste here (Ctrl+V)"></textarea>
+      <div>
         <div id="picklist" class="hide">
+          <p class="step" style="margin-top:12px">Found by the scan: tick to add</p>
           <table><thead><tr><th></th><th>IP</th><th>MAC</th><th>Looks like</th></tr></thead><tbody id="picks"></tbody></table>
           <div class="row"><button id="arpadd">Add ticked devices</button> <span class="small" id="arpmsg"></span></div>
         </div>
@@ -88,7 +106,7 @@
     </div>
 
     <div class="card">
-      <p class="step">4 · Download and run</p>
+      <p class="step">5 · Download and run</p>
       <button class="main" id="dl">Download install.cmd</button>
       <ul class="errs" id="errs"></ul>
       <p class="small">Copy it to the outlet POS (AnyDesk), right-click &gt; Run as administrator. It installs Telegraf with exactly this setup; nothing is saved on the website.</p>
@@ -109,6 +127,7 @@
   var KIND_NAMES = { nvr: 'NVR', camera: 'CCTV camera', kds: 'KDS screen', kiosk: 'Kiosk (SOK)', printer: 'Printer', card_reader: 'Card reader',
     speaker: 'Speaker', router: 'Router', switch: 'Switch', ap: 'Wi-Fi access point', display: 'TV / display', other: 'Other' };
   var outlets = [], lanAll = {}, prefixes = {}, template = '', cur = null; // cur = { o, conf, install }
+  var scanApps = [], chosenApp = ''; // programs from a pasted scan, and the one picked
   var q = new URLSearchParams(location.search);
 
   function get(url) {
@@ -145,11 +164,13 @@
   function app() {
     var m = $('appmode').value;
     if (m === 'pick' || m === 'none') return { mode: m };
+    if (m === 'scan') return { mode: 'exe', exe: chosenApp };
     if (m === 'exe') return { mode: 'exe', exe: $('exe').value.trim() };
     return { mode: 'exe', exe: m };
   }
 
   function problems() {
+    if ($('appmode').value === 'scan' && !chosenApp) return ['POS app: click the POS program in the scan list (or choose another option)'].concat(B.checkDevices(rows()));
     return B.checkApp(app()).concat(B.checkDevices(rows()));
   }
 
@@ -185,6 +206,8 @@
       setApp(B.currentApp(r[0]));
       $('devs').innerHTML = '';
       (lanAll[o.code] || []).forEach(addRow);
+      if (scanApps.length) $('appmode').value = 'scan';
+      showPicks();
       $('loadmsg').textContent = 'Filled in with what this outlet has now. Change anything, then download.';
       $('form').classList.remove('hide');
       refresh();
@@ -209,7 +232,6 @@
   $('appmode').addEventListener('change', refresh);
   $('exe').addEventListener('input', refresh);
   $('add').addEventListener('click', function () { addRow().querySelector('input').focus(); refresh(); });
-  $('arpbtn').addEventListener('click', function () { $('arpbox').classList.toggle('hide'); });
   // pasted scan -> tick list (devices already in the table shown greyed, unticked)
   var scanned = [];
   function showPicks() {
@@ -232,9 +254,49 @@
       tb.appendChild(tr);
     });
     $('picklist').classList.toggle('hide', !scanned.length);
-    $('arpmsg').textContent = scanned.length ? '' : ($('arptext').value.trim() ? 'No IP + MAC pairs found in that text.' : '');
+    $('arpmsg').textContent = '';
   }
-  $('arptext').addEventListener('input', showPicks);
+  function showApps() {
+    var q = $('appq').value.trim().toLowerCase();
+    var bg = $('showbg').checked || !!q;
+    var box = $('apps'); box.innerHTML = '';
+    var list = scanApps.filter(function (a) {
+      if (q) return (a.exe + ' ' + a.title).toLowerCase().indexOf(q) >= 0;
+      return bg || a.app || a.exe === chosenApp;
+    });
+    list.forEach(function (a) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      if (a.exe === chosenApp) b.className = 'on';
+      b.textContent = (a.exe === chosenApp ? '✓ ' : '') + a.exe;
+      var t = document.createElement('span'); t.className = 't';
+      t.textContent = [a.title, a.app ? '' : 'background', a.known ? 'POS app' : ''].filter(Boolean).join(' · ');
+      b.appendChild(t);
+      b.addEventListener('click', function () { chosenApp = a.exe; $('appmode').value = 'scan'; showApps(); refresh(); });
+      box.appendChild(b);
+    });
+    if (!list.length) box.innerHTML = '<div class="empty">' + (q ? 'Nothing running matches that.' : 'No apps with a window: tick "background programs".') + '</div>';
+  }
+  function onScan() {
+    var apps = B.parseApps($('arptext').value);
+    if (apps.length && !scanApps.length) {
+      var known = apps.filter(function (a) { return a.known; })[0];
+      chosenApp = known ? known.exe : '';
+      $('appmode').value = 'scan';
+    }
+    scanApps = apps;
+    $('appbox').classList.toggle('hide', !apps.length);
+    $('appmode').querySelector('[value=scan]').hidden = !apps.length;
+    if (!apps.length && $('appmode').value === 'scan') { $('appmode').value = 'pick'; chosenApp = ''; }
+    showApps();
+    showPicks();
+    var nd = B.parseArp($('arptext').value).length;
+    $('scanmsg').textContent = $('arptext').value.trim() ? (apps.length ? apps.filter(function (a) { return a.app; }).length + ' apps open on the POS, ' : '') + nd + ' network devices found.' : '';
+    refresh();
+  }
+  $('arptext').addEventListener('input', onScan);
+  $('appq').addEventListener('input', showApps);
+  $('showbg').addEventListener('change', showApps);
   $('arpadd').addEventListener('click', function () {
     var n = 0;
     [].forEach.call($('picks').querySelectorAll('input:checked'), function (cb) {

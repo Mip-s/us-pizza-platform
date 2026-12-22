@@ -2,7 +2,7 @@
 setlocal
 title LAN scan - monitor setup page
 REM Double-click on the outlet POS. Finds the devices on its network and copies the list for the
-REM monitor setup page (/a/2g9br4/monitor.html, "Paste scan"). The scan script is at the end of this file.
+REM monitor setup page (/a/2g9br4/monitor), with the running programs. The scan script is at the end of this file.
 set "SELF=%~f0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELF); $m=[regex]::Match($s,'(?s)::==FILE scan.ps1==\r\n(.*?)\r\n::==END=='); if(-not $m.Success){exit 1}; [IO.File]::WriteAllText($env:TEMP+'\usp-scan.ps1',$m.Groups[1].Value)" || goto :fail
 powershell -NoProfile -ExecutionPolicy Bypass -File "%TEMP%\usp-scan.ps1"
@@ -14,8 +14,8 @@ echo *** Could not start the scan. Take a photo of this window and send it to Fa
 pause
 exit /b 1
 ::==FILE scan.ps1==
-# LAN scan for the monitor setup page. Finds every device on this POS's network (ping sweep + ARP), asks CCTV for
-# their names (ONVIF), looks up host names, then copies the list to the clipboard for the page's "Paste scan" box.
+# Scan for the monitor setup page. Finds every device on this POS's network (ping sweep + ARP), asks CCTV for
+# their names (ONVIF), looks up host names, lists the running programs, then copies it all for the page's scan box.
 $ErrorActionPreference = 'SilentlyContinue'
 $c = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1
 if (-not $c) { Write-Host 'No network with a gateway found on this PC.'; exit 1 }
@@ -69,10 +69,21 @@ $rows = foreach ($d in $n) {
   [pscustomobject]@{ IP = $ip; MAC = $mac; Info = $note }
 }
 $rows | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+# Running programs (Task Manager): apps with a window first, then background programs outside the Windows folder,
+# so the page can offer them as the POS app to watch
+$win = $env:WINDIR
+$procs = Get-Process | Where-Object { $_.Path -and -not $_.Path.StartsWith($win, [StringComparison]::OrdinalIgnoreCase) } |
+  Group-Object { Split-Path $_.Path -Leaf } | ForEach-Object {
+    $w = $_.Group | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
+    if ($w) { [pscustomobject]@{ Exe = $_.Name; Title = $w.MainWindowTitle; App = 1 } }
+    else { [pscustomobject]@{ Exe = $_.Name; Title = ''; App = 0 } }
+  } | Sort-Object @{ e = { -$_.App } }, Exe
+foreach ($a in $procs) { $lines += ('#app' + "`t" + $a.Exe + "`t" + (($a.Title -replace '\t', ' ').Trim()) + "`t" + $(if ($a.App) { 'app' } else { 'background' })) }
+Write-Host ("$(@($procs | Where-Object App).Count) apps open, $(@($procs).Count) programs running.")
 $text = $lines -join "`r`n"
 try { Set-Clipboard -Value $text } catch { $text | clip.exe }
 $out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'lan-scan.txt'
 try { Set-Content -Path $out -Value $text -Encoding ASCII } catch {}
-Write-Host ("$(@($rows).Count) devices found. The list is COPIED: open the monitor setup page, click 'Paste scan', press Ctrl+V.")
+Write-Host ("$(@($rows).Count) devices found. The list is COPIED: on the monitor setup page click the scan box and press Ctrl+V.")
 Write-Host "(Also saved to $out)"
 ::==END==
