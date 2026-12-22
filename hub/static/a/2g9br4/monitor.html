@@ -48,6 +48,7 @@
 
   <div class="card">
     <p class="step">1 · Outlet</p>
+    <input class="full" id="outletq" placeholder="Search outlet (name or code)" autocomplete="off">
     <select class="full" id="outlet"><option value="">Outlet…</option></select>
     <p class="small" id="loadmsg"></p>
   </div>
@@ -188,14 +189,36 @@
     lanAll = JSON.parse(r[1]);
     prefixes = B.prefixKinds(lanAll);
     template = r[2];
-    outlets.forEach(function (o) {
-      var op = document.createElement('option');
-      op.value = o.folder; op.textContent = (o.code ? o.code + ' · ' : '') + o.name.replace(/^US Pizza\s+/, '');
-      $('outlet').appendChild(op);
-    });
+    // by name, name first, so typing a letter in the list jumps to outlets starting with it (d -> Dang Wangi)
+    outlets.forEach(function (o) { o.label = o.name.replace(/^US Pizza\s+/, '') + (o.code ? ' (' + o.code + ')' : ''); });
+    outlets.sort(function (a, b) { return a.label.localeCompare(b.label); });
+    fillOutlets('');
     if (q.get('o')) { $('outlet').value = q.get('o'); open(q.get('o')); }
   }).catch(function (e) { $('loadmsg').textContent = 'Could not load the outlet list (' + e.message + ').'; });
 
+  function fillOutlets(q) {
+    var sel = $('outlet'), keep = sel.value;
+    q = q.trim().toLowerCase();
+    var list = outlets.filter(function (o) { return !q || o.label.toLowerCase().indexOf(q) >= 0; });
+    sel.innerHTML = '<option value="">' + (q ? list.length + ' match' + (list.length === 1 ? '' : 'es') + '…' : 'Outlet…') + '</option>';
+    list.forEach(function (o) {
+      var op = document.createElement('option');
+      op.value = o.folder; op.textContent = o.label;
+      sel.appendChild(op);
+    });
+    if (list.some(function (o) { return o.folder === keep; })) sel.value = keep;
+    return list;
+  }
+  $('outletq').addEventListener('input', function () {
+    var list = fillOutlets(this.value);
+    // one match left: open it straight away
+    if (list.length === 1 && $('outlet').value !== list[0].folder) { $('outlet').value = list[0].folder; open(list[0].folder); }
+  });
+  $('outletq').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var first = $('outlet').options[1];
+    if (first) { $('outlet').value = first.value; open(first.value); }
+  });
   $('outlet').addEventListener('change', function () { open(this.value); });
   $('appmode').addEventListener('change', refresh);
   $('add').addEventListener('click', function () { addRow().querySelector('input').focus(); refresh(); });
