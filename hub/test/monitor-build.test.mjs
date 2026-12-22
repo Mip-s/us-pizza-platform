@@ -125,9 +125,13 @@ test('scan.cmd list: tick list guesses', () => {
   assert.match(B.suggest(got[2], pre).why, /same maker as \d+ KDS screens/);
 });
 
-test('scan.cmd carries its script after exit', () => {
-  const cmd = read(path.join(page, 'scan.cmd'));
-  assert.ok(!/[^\r]\n/.test(cmd), 'CRLF only');
-  assert.match(part(cmd, 'scan.ps1'), /Set-Clipboard/);
-  assert.deepEqual(cmd.split('\r\n').filter((l) => /^:[^:]/.test(l)), [':fail']);
+test('helper.ps1 answers only the setup page addresses, on the CSP port', async () => {
+  const ps = read(path.join(page, 'helper.ps1'));
+  const { HUB_URL } = await import('../../shared/platform.js');
+  const { SETUP_HELPER, headersFile } = await import('../../shared/security-headers.js');
+  const origins = ps.match(/\$ORIGINS = @\(([^)]*)\)/)[1];
+  assert.ok(origins.includes(new URL(HUB_URL).origin), 'hub address allowed');
+  assert.equal(SETUP_HELPER, 'http://127.0.0.1:' + ps.match(/\$PORT = (\d+)/)[1]);
+  assert.match(headersFile(), new RegExp('/a/\\*[\\s\\S]*connect-src \'self\' ' + SETUP_HELPER.replace(/[.]/g, '\\.')));
+  assert.match(read(path.join(page, 'monitor.html')), new RegExp("HELPER = '" + SETUP_HELPER + "'"));
 });

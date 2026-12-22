@@ -52,10 +52,15 @@ export function withSecurityHeaders(response) {
   return res;
 }
 
-// The same headers as a dist/_headers block for every static file. The Automate setup pages under /a/ use one
-// small inline script, so there the policy also allows inline scripts (those pages have no login or data).
+// Port of the monitor setup helper (hub/static/a/2g9br4/helper.ps1), which answers only on the POS's own 127.0.0.1
+export const SETUP_HELPER = 'http://127.0.0.1:47615';
+
+// The same headers as a dist/_headers block for every static file. The setup pages under /a/ use one small inline
+// script, so there the policy also allows inline scripts (those pages have no login or data), and the monitor setup
+// page may talk to the helper running on the same PC.
 export function headersFile() {
   const lines = ['/*', ...Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`), ''];
-  lines.push('/a/*', '  ! Content-Security-Policy', `  Content-Security-Policy: ${CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")}`, '');
+  const a = CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'").replace("connect-src 'self'", `connect-src 'self' ${SETUP_HELPER}`);
+  lines.push('/a/*', '  ! Content-Security-Policy', `  Content-Security-Policy: ${a}`, '');
   return lines.join('\n');
 }

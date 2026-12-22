@@ -61,10 +61,18 @@
 
   <div id="form" class="hide">
     <div class="card">
-      <p class="step">2 · Scan the POS (recommended)</p>
-      <p class="small">On the POS, double-click <a href="scan.cmd" download="scan.cmd">scan.cmd</a> (no admin needed). It lists the programs running on the POS (like Task Manager) and every device on its network, and copies it all. Click below and press Ctrl+V. The output of <code>arp -a</code> or an Omada client list (IP and MAC) works too.</p>
-      <textarea id="arptext" placeholder="Paste the scan here (Ctrl+V)"></textarea>
-      <p class="small ok" id="scanmsg"></p>
+      <p class="step">2 · Connect to this POS (recommended)</p>
+      <p class="small">Open this page <b>on the POS</b> (AnyDesk). Then: press <b>Win+R</b>, paste the command (Ctrl+V), press Enter. A PowerShell window opens; keep it open. Nothing is downloaded or installed, and it stops when you close it.</p>
+      <div class="row" style="margin:0 0 8px">
+        <input id="helpercmd" readonly style="flex:1;min-width:0;font:13px ui-monospace,Consolas,monospace">
+        <button id="copycmd">Copy command</button>
+      </div>
+      <button id="connect">Connect to this POS</button> <span class="small" id="helpermsg"></span>
+      <div class="row hide" id="helperbtns"><button id="reapps">Refresh apps</button><button id="redevs">Scan network again</button></div>
+      <details style="margin-top:10px">
+        <summary class="small">No helper? Paste arp -a or an Omada client list instead</summary>
+        <textarea id="arptext" placeholder="Paste here (Ctrl+V)"></textarea>
+      </details>
     </div>
 
     <div class="card">
@@ -75,14 +83,14 @@
         <label class="small"><input type="checkbox" id="showbg"> also show background programs</label>
       </div>
       <select class="full" id="appmode">
-        <option value="scan" hidden>The program picked from the scan list</option>
-        <option value="pick">No scan: choose on the POS while installing (install.cmd lists the running apps, Zeoniq pre-picked)</option>
+        <option value="scan" hidden>The program picked from the list above</option>
+        <option value="pick">Not connected: choose on the POS while installing (install.cmd lists the running apps, Zeoniq pre-picked)</option>
         <option value="Zeoniq.Pos.exe">Zeoniq POS (Zeoniq.Pos.exe), no question</option>
         <option value="exe">Other app: type its .exe name</option>
         <option value="none">Don't watch an app (only "PC is on")</option>
       </select>
       <input class="full hide" id="exe" placeholder="Program file name, like MyPos.exe" autocomplete="off">
-      <p class="small">The dashboard shows "app closed, contact staff" when this program isn't running. Paste a scan above to pick it from the programs running on the POS. Keep the POS app open while scanning.</p>
+      <p class="small">The dashboard shows "app closed, contact staff" when this program isn't running. Connect to the POS above to pick it from the programs running there (keep the POS app open).</p>
     </div>
 
     <div class="card">
@@ -91,13 +99,13 @@
         <thead><tr><th>Name</th><th>Type</th><th>IP address</th><th>MAC (optional)</th><th></th></tr></thead>
         <tbody id="devs"></tbody>
       </table>
-      <p class="small hide" id="nodevs">No LAN devices yet. Add one, or paste a scan above.</p>
+      <p class="small hide" id="nodevs">No LAN devices yet. Add one, or connect to the POS above to scan its network.</p>
       <div class="row">
         <button id="add">+ Add device</button>
       </div>
       <div>
         <div id="picklist" class="hide">
-          <p class="step" style="margin-top:12px">Found by the scan: tick to add</p>
+          <p class="step" style="margin-top:12px">Found on the POS network: tick to add</p>
           <table><thead><tr><th></th><th>IP</th><th>MAC</th><th>Looks like</th></tr></thead><tbody id="picks"></tbody></table>
           <div class="row"><button id="arpadd">Add ticked devices</button> <span class="small" id="arpmsg"></span></div>
         </div>
@@ -109,7 +117,7 @@
       <p class="step">5 · Download and run</p>
       <button class="main" id="dl">Download install.cmd</button>
       <ul class="errs" id="errs"></ul>
-      <p class="small">Copy it to the outlet POS (AnyDesk), right-click &gt; Run as administrator. It installs Telegraf with exactly this setup; nothing is saved on the website.</p>
+      <p class="small">On the POS: right-click the downloaded file &gt; Run as administrator. It installs Telegraf with exactly this setup; nothing is saved on the website.</p>
       <details>
         <summary class="small">Keep the repo list in step (lan_devices.csv rows)</summary>
         <p class="small">Send these rows to Claude so the normal install.cmd for this outlet gets the same LAN devices.</p>
@@ -237,7 +245,11 @@
   function showPicks() {
     var have = {};
     rows().forEach(function (d) { have[d.ip] = 1; if (d.mac) have[d.mac] = 1; });
-    scanned = B.parseArp($('arptext').value).map(function (e) {
+    var seenIp = {};
+    scanned = helperDevs.concat(B.parseArp($('arptext').value)).filter(function (e) {
+      if (seenIp[e.ip]) return false;
+      seenIp[e.ip] = 1; return true;
+    }).map(function (e) {
       var g = B.suggest(e, prefixes);
       return { ip: e.ip, mac: e.mac, info: e.info, kind: g.kind, why: g.why, have: !!(have[e.ip] || have[e.mac]) };
     });
@@ -277,8 +289,21 @@
     });
     if (!list.length) box.innerHTML = '<div class="empty">' + (q ? 'Nothing running matches that.' : 'No apps with a window: tick "background programs".') + '</div>';
   }
-  function onScan() {
-    var apps = B.parseApps($('arptext').value);
+  // ---- live helper on the POS (helper.ps1, answers on 127.0.0.1 while its window is open) ----
+  var HELPER = 'http://127.0.0.1:47615';
+  var helperDevs = [];
+  var connected = false;
+  $('helpercmd').value = 'powershell -NoP -EP Bypass -c "[Net.ServicePointManager]::SecurityProtocol=\'Tls12\'; irm ' + location.origin + '/a/2g9br4/helper.ps1 | iex"';
+  function hget(path, ms) {
+    var ctl = new AbortController();
+    var t = setTimeout(function () { ctl.abort(); }, ms || 5000);
+    return fetch(HELPER + path, { cache: 'no-store', signal: ctl.signal }).then(function (r) {
+      clearTimeout(t);
+      if (!r.ok) throw new Error('helper said ' + r.status);
+      return r.json();
+    }, function (e) { clearTimeout(t); throw e; });
+  }
+  function setApps(apps) {
     if (apps.length && !scanApps.length) {
       var known = apps.filter(function (a) { return a.known; })[0];
       chosenApp = known ? known.exe : '';
@@ -289,11 +314,45 @@
     $('appmode').querySelector('[value=scan]').hidden = !apps.length;
     if (!apps.length && $('appmode').value === 'scan') { $('appmode').value = 'pick'; chosenApp = ''; }
     showApps();
-    showPicks();
-    var nd = B.parseArp($('arptext').value).length;
-    $('scanmsg').textContent = $('arptext').value.trim() ? (apps.length ? apps.filter(function (a) { return a.app; }).length + ' apps open on the POS, ' : '') + nd + ' network devices found.' : '';
     refresh();
   }
+  function loadApps() {
+    return hget('/apps').then(function (j) {
+      setApps(B.parseApps((j.apps || []).map(function (a) { return ['#app', a.exe, a.title || '', a.app ? 'app' : 'background'].join('\t'); }).join('\n')));
+    });
+  }
+  function loadDevs() {
+    $('helpermsg').textContent = 'Connected. Scanning the POS network (about 15 seconds)…';
+    return hget('/devices', 60000).then(function (j) {
+      helperDevs = (j.devices || []).map(function (d) { return { ip: d.ip, mac: B.normMac(d.mac), info: d.info || '' }; });
+      showPicks();
+      $('helpermsg').textContent = 'Connected to ' + (connected || 'the POS') + ': ' + scanApps.filter(function (a) { return a.app; }).length + ' apps open, ' + helperDevs.length + ' network devices' + (j.me ? ' (POS is ' + j.me + ')' : '') + '.';
+    }).catch(function (e) { $('helpermsg').textContent = 'Network scan failed (' + e.message + ').'; });
+  }
+  var tries = 0;
+  function connect(auto) {
+    $('helpermsg').textContent = 'Connecting…';
+    hget('/hello', 3000).then(function (j) {
+      connected = j.pc || 'the POS';
+      tries = 0;
+      $('helperbtns').classList.remove('hide');
+      $('connect').textContent = 'Reconnect';
+      return loadApps().then(loadDevs);
+    }).catch(function () {
+      // the helper may still be starting: keep trying for a minute after Copy / Connect
+      if (auto && tries++ < 30) { setTimeout(function () { connect(true); }, 2000); $('helpermsg').textContent = 'Waiting for the helper window… (run the command with Win+R on this POS)'; return; }
+      tries = 0;
+      $('helpermsg').textContent = 'Not connected. Is the helper window open on THIS PC? If the browser asked about "apps on this device", allow it and try again.';
+    });
+  }
+  $('copycmd').addEventListener('click', function () {
+    navigator.clipboard.writeText($('helpercmd').value).then(function () { $('copycmd').textContent = 'Copied'; setTimeout(function () { $('copycmd').textContent = 'Copy command'; }, 2000); });
+    tries = 0; connect(true);
+  });
+  $('connect').addEventListener('click', function () { tries = 0; connect(true); });
+  $('reapps').addEventListener('click', function () { loadApps().catch(function (e) { $('helpermsg').textContent = 'Lost the helper (' + e.message + ').'; }); });
+  $('redevs').addEventListener('click', loadDevs);
+  function onScan() { showPicks(); refresh(); }
   $('arptext').addEventListener('input', onScan);
   $('appq').addEventListener('input', showApps);
   $('showbg').addEventListener('change', showApps);

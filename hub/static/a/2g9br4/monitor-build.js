@@ -20,6 +20,7 @@
   var EXEC_CMD = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:/Program Files/InfluxData/telegraf/lan.ps1"';
 
   var NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$/;
+  // eslint-disable-next-line no-control-regex
   var EXE_RE = /^[^'"\\/:*?<>|\x00-\x1f]{1,80}\.exe$/i; // a Windows file name (no quotes) ending in .exe
 
   function normMac(m) {
