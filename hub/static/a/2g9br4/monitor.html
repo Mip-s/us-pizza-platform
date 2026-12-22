@@ -30,6 +30,10 @@
   td:first-child { width:34%; }
   td.x { width:36px; }
   td.x button { padding:5px 9px; }
+  #picks td { font-size:14px; }
+  #picks td:first-child { width:32px; }
+  #picks tr.have { color:var(--muted); }
+  #picks input[type=checkbox] { width:18px; height:18px; }
   .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   .errs { color:var(--red); font-size:14px; margin:8px 0 0; padding-left:20px; }
   .ok { color:var(--green); font-size:14px; }
@@ -70,12 +74,15 @@
       <p class="small hide" id="nodevs">No LAN devices yet. Add one, or paste an arp list below.</p>
       <div class="row">
         <button id="add">+ Add device</button>
-        <button id="arpbtn">Paste arp -a / Omada list</button>
+        <button id="arpbtn">Paste scan / arp -a</button>
       </div>
       <div id="arpbox" class="hide">
-        <p class="small">On the POS open CMD, run <code>arp -a</code>, copy everything and paste it here (an Omada client list with IP and MAC works too). Devices not in the table yet are added; type their names after.</p>
-        <textarea id="arptext" placeholder="Interface: 192.168.0.10 --- 0x7&#10;  192.168.0.20     d4-d6-df-91-6a-5e     dynamic"></textarea>
-        <button id="arpadd">Add these devices</button> <span class="small" id="arpmsg"></span>
+        <p class="small">On the POS, double-click <a href="scan.cmd" download="scan.cmd">scan.cmd</a> (no admin needed). It finds every device on the network, asks CCTV for their names and copies the list. Paste it here with Ctrl+V. The output of <code>arp -a</code> or an Omada client list (IP and MAC) works too.</p>
+        <textarea id="arptext" placeholder="Paste here (Ctrl+V)"></textarea>
+        <div id="picklist" class="hide">
+          <table><thead><tr><th></th><th>IP</th><th>MAC</th><th>Looks like</th></tr></thead><tbody id="picks"></tbody></table>
+          <div class="row"><button id="arpadd">Add ticked devices</button> <span class="small" id="arpmsg"></span></div>
+        </div>
       </div>
       <p class="small">With a MAC the POS still finds the device after its IP changes. Leave it empty and the POS learns it the first time the device answers. POS, SOK and ODS have their own agents: don't list them here.</p>
     </div>
@@ -101,7 +108,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var KIND_NAMES = { nvr: 'NVR', camera: 'CCTV camera', kds: 'KDS screen', kiosk: 'Kiosk (SOK)', printer: 'Printer', card_reader: 'Card reader',
     speaker: 'Speaker', router: 'Router', switch: 'Switch', ap: 'Wi-Fi access point', display: 'TV / display', other: 'Other' };
-  var outlets = [], lanAll = {}, template = '', cur = null; // cur = { o, conf, install }
+  var outlets = [], lanAll = {}, prefixes = {}, template = '', cur = null; // cur = { o, conf, install }
   var q = new URLSearchParams(location.search);
 
   function get(url) {
@@ -188,6 +195,7 @@
   Promise.all([get('flows.json'), get('lan.json'), get('lan-template.ps1')]).then(function (r) {
     outlets = JSON.parse(r[0]).filter(function (o) { return o.devices.POS && o.devices.POS.windows; });
     lanAll = JSON.parse(r[1]);
+    prefixes = B.prefixKinds(lanAll);
     template = r[2];
     outlets.forEach(function (o) {
       var op = document.createElement('option');
@@ -202,16 +210,40 @@
   $('exe').addEventListener('input', refresh);
   $('add').addEventListener('click', function () { addRow().querySelector('input').focus(); refresh(); });
   $('arpbtn').addEventListener('click', function () { $('arpbox').classList.toggle('hide'); });
-  $('arpadd').addEventListener('click', function () {
+  // pasted scan -> tick list (devices already in the table shown greyed, unticked)
+  var scanned = [];
+  function showPicks() {
     var have = {};
     rows().forEach(function (d) { have[d.ip] = 1; if (d.mac) have[d.mac] = 1; });
-    var n = 0;
-    B.parseArp($('arptext').value).forEach(function (e) {
-      if (have[e.ip] || have[e.mac]) return;
-      addRow({ n: '', k: 'other', ip: e.ip, mac: e.mac }); n++;
+    scanned = B.parseArp($('arptext').value).map(function (e) {
+      var g = B.suggest(e, prefixes);
+      return { ip: e.ip, mac: e.mac, info: e.info, kind: g.kind, why: g.why, have: !!(have[e.ip] || have[e.mac]) };
     });
-    $('arpmsg').textContent = n ? n + ' added: type a name and type for each.' : 'Nothing new found in that text.';
-    if (n) $('arptext').value = '';
+    var tb = $('picks'); tb.innerHTML = '';
+    scanned.forEach(function (e, i) {
+      var tr = document.createElement('tr');
+      if (e.have) tr.className = 'have';
+      tr.innerHTML = '<td><input type="checkbox"></td><td></td><td></td><td></td>';
+      var cb = tr.querySelector('input'); cb.dataset.i = i; cb.disabled = e.have;
+      cb.checked = !e.have && e.kind !== 'other' && e.kind !== 'router';
+      tr.children[1].textContent = e.ip;
+      tr.children[2].textContent = e.mac;
+      tr.children[3].textContent = e.have ? 'already in the list' : [KIND_NAMES[e.kind] + (e.why ? ' (' + e.why + ')' : ''), e.info.replace(/^router \(gateway\)( \/ )?/, '')].filter(function (x) { return x && x !== 'Other'; }).join(' · ') || 'unknown';
+      tb.appendChild(tr);
+    });
+    $('picklist').classList.toggle('hide', !scanned.length);
+    $('arpmsg').textContent = scanned.length ? '' : ($('arptext').value.trim() ? 'No IP + MAC pairs found in that text.' : '');
+  }
+  $('arptext').addEventListener('input', showPicks);
+  $('arpadd').addEventListener('click', function () {
+    var n = 0;
+    [].forEach.call($('picks').querySelectorAll('input:checked'), function (cb) {
+      var e = scanned[+cb.dataset.i];
+      var name = e.kind === 'router' ? 'Router' : '';
+      addRow({ n: name, k: e.kind, ip: e.ip, mac: e.mac }); n++;
+    });
+    showPicks();
+    $('arpmsg').textContent = n ? n + ' added above: type a name for each (and check the type).' : 'Tick the devices to add first.';
     refresh();
   });
   $('copycsv').addEventListener('click', function () {

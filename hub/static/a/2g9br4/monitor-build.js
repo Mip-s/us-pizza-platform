@@ -52,11 +52,13 @@
     return [];
   }
 
-  // `arp -a` (Windows) or Omada-style "IP  MAC" text -> [{ ip, mac }], skipping broadcast / multicast entries
+  // scan.cmd output ("#usp-scan" then ip<TAB>mac<TAB>info), `arp -a` (Windows) or Omada-style "IP  MAC" text
+  // -> [{ ip, mac, info }], skipping broadcast / multicast entries
   function parseArp(text) {
     var out = [];
     var seen = {};
     String(text || '').split(/\r?\n/).forEach(function (line) {
+      if (/^\s*(#|Interface:)/i.test(line)) return; // scan header / "Interface: 192.168.0.5 --- 0x7"
       var ip = line.match(/\b(\d{1,3}(?:\.\d{1,3}){3})\b/);
       var mac = line.match(/\b([0-9a-fA-F]{2}(?:[-:][0-9a-fA-F]{2}){5})\b/);
       if (!ip || !mac || !validIp(ip[1])) return;
@@ -64,12 +66,43 @@
       var last = +ip[1].split('.')[3];
       var first = +ip[1].split('.')[0];
       if (m === 'FF-FF-FF-FF-FF-FF' || /^01-00-5E/.test(m) || /^33-33/.test(m) || last === 255 || first >= 224) return;
-      if (/^Interface:/i.test(line.trim())) return; // "Interface: 192.168.0.5 --- 0x7" header
       if (seen[ip[1]]) return;
       seen[ip[1]] = true;
-      out.push({ ip: ip[1], mac: m });
+      var tab = line.split('\t');
+      out.push({ ip: ip[1], mac: m, info: tab.length >= 3 ? tab.slice(2).join(' ').trim() : '' });
     });
     return out;
+  }
+
+  // MAC maker prefix (first 3 bytes) -> the kind most devices with that prefix have in lan.json (all outlets)
+  function prefixKinds(lanAll) {
+    var count = {};
+    Object.keys(lanAll || {}).forEach(function (code) {
+      lanAll[code].forEach(function (d) {
+        if (!d.mac) return;
+        var p = normMac(d.mac).slice(0, 8);
+        count[p] = count[p] || {};
+        count[p][d.k] = (count[p][d.k] || 0) + 1;
+      });
+    });
+    var out = {};
+    Object.keys(count).forEach(function (p) {
+      var ks = Object.keys(count[p]).sort(function (a, b) { return count[p][b] - count[p][a]; });
+      out[p] = { kind: ks[0], n: count[p][ks[0]] };
+    });
+    return out;
+  }
+
+  // a scanned device -> { kind, why } guess for the pick list
+  function suggest(dev, prefixes) {
+    var info = dev.info || '';
+    if (/router \(gateway\)/i.test(info)) return { kind: 'router', why: 'the network gateway' };
+    if (/NVR/i.test(info)) return { kind: 'nvr', why: 'answered ONVIF' };
+    if (/^CCTV /.test(info)) return { kind: 'camera', why: 'answered ONVIF' };
+    var p = (prefixes || {})[normMac(dev.mac).slice(0, 8)];
+    var NOUN = { kds: 'KDS screen', nvr: 'NVR', camera: 'camera', kiosk: 'kiosk', printer: 'printer', card_reader: 'card reader', display: 'TV' };
+    if (p) return { kind: p.kind, why: 'same maker as ' + p.n + ' ' + (NOUN[p.kind] || p.kind) + (p.n > 1 ? 's' : '') + ' at other outlets' };
+    return { kind: 'other', why: '' };
   }
 
   // telegraf.conf -> the POS app it watches now ({ mode, exe })
@@ -275,7 +308,7 @@
   }
 
   var api = {
-    KINDS: KINDS, PICK: PICK, normMac: normMac, checkDevices: checkDevices, checkApp: checkApp, parseArp: parseArp,
+    KINDS: KINDS, PICK: PICK, normMac: normMac, checkDevices: checkDevices, checkApp: checkApp, parseArp: parseArp, prefixKinds: prefixKinds, suggest: suggest,
     currentApp: currentApp, buildConf: buildConf, buildLan: buildLan, buildInstall: buildInstall, csvRows: csvRows,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

@@ -108,8 +108,26 @@ test('device checks and arp paste', () => {
   224.0.0.22            01-00-5e-00-00-16     static
   192.168.0.20          d4-d6-df-91-6a-5e     dynamic`;
   assert.deepEqual(plain(B.parseArp(arp)), [
-    { ip: '192.168.0.1', mac: '50-91-E3-AA-BB-CC' },
-    { ip: '192.168.0.20', mac: 'D4-D6-DF-91-6A-5E' },
+    { ip: '192.168.0.1', mac: '50-91-E3-AA-BB-CC', info: '' },
+    { ip: '192.168.0.20', mac: 'D4-D6-DF-91-6A-5E', info: '' },
   ]);
   assert.equal(B.csvRows('008', [{ n: 'NVR', k: 'nvr', ip: '1.2.3.4', mac: '' }]), '008,NVR,nvr,1.2.3.4,monitor setup page,');
+});
+
+test('scan.cmd list: tick list guesses', () => {
+  const scan = '#usp-scan 192.168.0.0 from 192.168.0.10\r\n192.168.0.1\t50-91-E3-AA-BB-CC\trouter (gateway)\r\n' +
+    '192.168.0.240\tD4-D6-DF-91-6A-5E\tCCTV VIGI NVR1008H\r\n192.168.0.30\tC8-FB-54-11-22-33\t\r\n192.168.0.31\t02-11-22-33-44-55\tdesktop-x';
+  const got = plain(B.parseArp(scan));
+  assert.equal(got.length, 4);
+  assert.equal(got[1].info, 'CCTV VIGI NVR1008H');
+  const pre = B.prefixKinds(lanAll);
+  assert.deepEqual(got.map((d) => B.suggest(d, pre).kind), ['router', 'nvr', 'kds', 'other']);
+  assert.match(B.suggest(got[2], pre).why, /same maker as \d+ kds/);
+});
+
+test('scan.cmd carries its script after exit', () => {
+  const cmd = read(path.join(page, 'scan.cmd'));
+  assert.ok(!/[^\r]\n/.test(cmd), 'CRLF only');
+  assert.match(part(cmd, 'scan.ps1'), /Set-Clipboard/);
+  assert.deepEqual(cmd.split('\r\n').filter((l) => /^:[^:]/.test(l)), [':fail']);
 });
