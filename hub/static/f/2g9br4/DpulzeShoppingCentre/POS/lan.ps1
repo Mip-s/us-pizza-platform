@@ -19,9 +19,14 @@ function Get-Arp {
   Get-NetNeighbor -AddressFamily IPv4 |
     Where-Object { $_.LinkLayerAddress -and $_.LinkLayerAddress -notmatch '^(00-00-00-00-00-00|FF-FF-FF-FF-FF-FF)$' -and $_.State -notin 'Unreachable','Incomplete' } |
     Sort-Object { $_.State -eq 'Reachable' } |
-    ForEach-Object { $m[$_.LinkLayerAddress.ToUpper().Replace(':','-')] = $_.IPAddress }
+    ForEach-Object {
+      $k = $_.LinkLayerAddress.ToUpper().Replace(':','-')
+      $m[$k] = $_.IPAddress
+      if ($_.State -eq 'Reachable') { $script:reach[$k] = $true }
+    }
   return $m
 }
+$reach = @{}
 $clock = [Diagnostics.Stopwatch]::StartNew()
 function Test-Up($ip) {
   # Sleepy Wi-Fi screens (KDS) can take a second or more to answer the first ping, so give each device
@@ -34,13 +39,28 @@ function Test-Up($ip) {
   }
   return $false
 }
+# Every /24 the POS can see on its LAN: each of its own IPv4 addresses, its router's range, and ranges of devices
+# already in ARP. 23/12 Pandan Indah: POS kept a fixed 192.168.0.222 after a new router moved everything else to
+# 192.168.50.x, so sweeping only the POS's own range never found the cameras.
+function Get-Prefixes {
+  $p = @()
+  foreach ($c in @(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway })) {
+    foreach ($a in @($c.IPv4Address)) { $p += (($a.IPAddress -split '\.')[0..2] -join '.') }
+    foreach ($g in @($c.IPv4DefaultGateway)) { $p += (($g.NextHop -split '\.')[0..2] -join '.') }
+  }
+  foreach ($ip in $arp.Values) { $p += (($ip -split '\.')[0..2] -join '.') }
+  return @($p | Where-Object { $_ -match '^(10|172\.(1[6-9]|2\d|3[01])|192\.168)\.' } | Select-Object -Unique | Select-Object -First 4)
+}
 function Sweep-Subnet {
-  $c = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1
-  if (-not $c) { return }
-  $p = ($c.IPv4Address.IPAddress -split '\.')[0..2] -join '.'
-  $t = 1..254 | ForEach-Object { (New-Object Net.NetworkInformation.Ping).SendPingAsync("$p.$_", 500) }
-  try { [void][Threading.Tasks.Task]::WaitAll($t) } catch {}
+  $t = foreach ($p in (Get-Prefixes)) { 1..254 | ForEach-Object { (New-Object Net.NetworkInformation.Ping).SendPingAsync("$p.$_", 500) } }
+  if (-not $t) { return }
+  try { [void][Threading.Tasks.Task]::WaitAll(@($t)) } catch {}
   Start-Sleep -Seconds 1
+}
+# IPv4 addresses of the POS's LAN adapters, so ONVIF discovery goes out from each one (a camera answers to the
+# address the probe came from, and can only reach one in its own range).
+function Get-LocalIPs {
+  return @(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { @($_.IPv4Address) | ForEach-Object { $_.IPAddress } } | Select-Object -Unique)
 }
 function Esc($v) { return ([string]$v) -replace '([ ,=])', '\$1' }
 # CCTV (NVR + cameras) also answer ONVIF discovery with their own MAC (VIGI: in the endpoint uuid and the
@@ -49,13 +69,18 @@ function Esc($v) { return ([string]$v) -replace '([ ,=])', '\$1' }
 function Get-Onvif {
   $m = @{}
   try {
-    $u = New-Object Net.Sockets.UdpClient(0)
-    $u.Client.ReceiveTimeout = 500
+    $us = @()
+    foreach ($l in (Get-LocalIPs)) {
+      try { $lep = New-Object Net.IPEndPoint([Net.IPAddress]::Parse($l), 0); $us += New-Object Net.Sockets.UdpClient($lep) } catch {}
+    }
+    if (-not $us) { $us = @(New-Object Net.Sockets.UdpClient(0)) }
     $msg = '<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:a="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery" xmlns:dn="http://www.onvif.org/ver10/network/wsdl"><s:Header><a:MessageID>uuid:' + [guid]::NewGuid() + '</a:MessageID><a:To s:mustUnderstand="1">urn:schemas-xmlsoap-org:ws:2005:04:discovery</a:To><a:Action s:mustUnderstand="1">http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</a:Action></s:Header><s:Body><d:Probe><d:Types>dn:NetworkVideoTransmitter</d:Types></d:Probe></s:Body></s:Envelope>'
     $b = [Text.Encoding]::UTF8.GetBytes($msg)
-    [void]$u.Send($b, $b.Length, '239.255.255.250', 3702)
+    foreach ($u in $us) { try { [void]$u.Send($b, $b.Length, '239.255.255.250', 3702) } catch {} }
     $t = [Diagnostics.Stopwatch]::StartNew()
     while ($t.Elapsed.TotalSeconds -lt 3) {
+      $u = $us | Where-Object { $_.Available -gt 0 } | Select-Object -First 1
+      if (-not $u) { Start-Sleep -Milliseconds 50; continue }
       try {
         $ep = New-Object Net.IPEndPoint([Net.IPAddress]::Any, 0)
         $r = [Text.Encoding]::UTF8.GetString($u.Receive([ref]$ep))
@@ -70,7 +95,7 @@ function Get-Onvif {
       }
       if ($hex) { $m[(($hex.ToUpper() -split '(..)' | Where-Object { $_ }) -join '-')] = $ep.Address.ToString() }
     }
-    $u.Close()
+    foreach ($u in $us) { $u.Close() }
   } catch {}
   return $m
 }
@@ -95,9 +120,12 @@ foreach ($d in $devs) {
   } elseif ($mac) {
     if ($arp[$mac]) { $ip = $arp[$mac]; $ok = Test-Up $ip }
     if (-not $ok -and -not $swept) {
-      Sweep-Subnet; $swept = $true; $arp = Get-Arp
+      Sweep-Subnet; $swept = $true; $reach = @{}; $arp = Get-Arp
       if ($arp[$mac]) { $ip = $arp[$mac]; $ok = Test-Up $ip }
     }
+    # It answered ARP in the sweep just now but not ping (e.g. its reply to the POS's address has to go via the
+    # router): it is on the LAN, so up.
+    if (-not $ok -and $swept -and $arp[$mac] -and $reach[$mac]) { $ip = $arp[$mac]; $ok = $true }
     # MAC not found or not answering: fall back to the listed IP, so a MAC lookup problem never makes a device
     # look worse than plain IP monitoring did.
     # Skipped when another camera answered ONVIF on that IP (its IP moved to a different camera).
