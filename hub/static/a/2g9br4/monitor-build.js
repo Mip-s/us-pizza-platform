@@ -74,6 +74,57 @@
     return out;
   }
 
+  // Omada Cloud device list (Surveillance > Devices, copied with Ctrl+A / Ctrl+C, or just the rows)
+  // -> [{ n, k, ip, mac, omada }] named like the repo list: "Channel 4-POS Cashier" -> "CCTV POS Cashier",
+  // the NVR -> "NVR". Cameras still on their factory name ("Channel 2-VIGI C340 2.20_18BB") -> "CCTV 2".
+  var IP_TOKEN = /^(\d{1,3}(?:\.\d{1,3}){3})$/;
+  var MAC_TOKEN = /^([0-9a-fA-F]{2}(?:[-:][0-9a-fA-F]{2}){5})$/;
+  function cleanName(s) {
+    return String(s).replace(/&/g, ' and ').replace(/[^A-Za-z0-9 _.-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function omadaName(raw, k, used) {
+    var n;
+    if (k === 'nvr') n = 'NVR';
+    else {
+      var m = raw.match(/^Channel\s*(\d+)\s*[-–:]?\s*(.*)$/i);
+      var rest = cleanName(m[2]);
+      var factory = !rest || /^(VIGI|InSight|TP-?Link)\b/i.test(rest) || /_[0-9A-F]{4}$/i.test(m[2].trim());
+      n = factory ? 'CCTV ' + (+m[1]) : 'CCTV ' + rest;
+    }
+    n = n.slice(0, 40).trim();
+    var base = n, i = 2;
+    while (used[n.toLowerCase()]) n = (base.slice(0, 37) + ' ' + i++).trim();
+    used[n.toLowerCase()] = true;
+    return n;
+  }
+  function parseOmada(text) {
+    var out = [], used = {}, seen = {}, pending = [];
+    var tokens = String(text || '').split(/[\t\r\n]+/).map(function (t) { return t.trim(); }).filter(Boolean);
+    tokens.forEach(function (t) {
+      var ip = t.match(IP_TOKEN), mm = t.match(MAC_TOKEN);
+      if (mm) return;
+      if (!ip) { pending.push(t); return; }
+      if (validIp(ip[1]) && !seen[ip[1]]) {
+        var cam = pending.filter(function (p) { return /^Channel\s*\d+/i.test(p); })[0];
+        var nvr = !cam && pending.filter(function (p) { return /\bNVR/i.test(p); })[0];
+        if (cam || nvr) {
+          var k = cam ? 'camera' : 'nvr';
+          seen[ip[1]] = true;
+          out.push({ n: omadaName(cam || nvr, k, used), k: k, ip: ip[1], mac: '', omada: cam || nvr });
+        }
+      }
+      pending = [];
+    });
+    // the MAC column (if shown) comes after the IP in Omada: a MAC right after a device's IP belongs to it
+    var last = null;
+    tokens.forEach(function (t) {
+      var ip = t.match(IP_TOKEN), mm = t.match(MAC_TOKEN);
+      if (ip) last = out.filter(function (d) { return d.ip === ip[1]; })[0] || null;
+      else if (mm && last && !last.mac) { last.mac = normMac(mm[1]); last = null; }
+    });
+    return out;
+  }
+
   // MAC maker prefix (first 3 bytes) -> the kind most devices with that prefix have in lan.json (all outlets)
   function prefixKinds(lanAll) {
     var count = {};
@@ -308,7 +359,7 @@
   }
 
   var api = {
-    KINDS: KINDS, PICK: PICK, normMac: normMac, checkDevices: checkDevices, checkApp: checkApp, parseArp: parseArp, prefixKinds: prefixKinds, suggest: suggest,
+    KINDS: KINDS, PICK: PICK, normMac: normMac, checkDevices: checkDevices, checkApp: checkApp, parseArp: parseArp, parseOmada: parseOmada, prefixKinds: prefixKinds, suggest: suggest,
     currentApp: currentApp, buildConf: buildConf, buildLan: buildLan, buildInstall: buildInstall, csvRows: csvRows,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

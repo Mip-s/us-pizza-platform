@@ -131,3 +131,29 @@ test('scan.cmd carries its script after exit', () => {
   assert.match(part(cmd, 'scan.ps1'), /Set-Clipboard/);
   assert.deepEqual(cmd.split('\r\n').filter((l) => /^:[^:]/.test(l)), [':fail']);
 });
+
+test('Omada device list -> CCTV names by channel (factory names -> channel number), NVR -> NVR', () => {
+  const text = [
+    '\tUS PIzza - Seri Kembangan NVR\tConnected\tSeri Kembangan\t192.168.0.164',
+    '\tChannel 1-Cashier POS',
+    'US PIzza - Seri Kembangan NVR\tConnected\tSeri Kembangan\t192.168.0.51',
+    'Channel 9-Slapping & Oven In',
+    'US PIzza - Seri Kembangan NVR',
+    'Connected',
+    'Seri Kembangan',
+    '192.168.0.223',
+    'Channel 2-VIGI C340 2.20_18BB\tVIGI NVR4016H(UN) 1.0\tConnected\tKota Warisan\t192.168.0.27',
+    'Channel 4-Dining\tx\tConnected\tx\t192.168.0.30',
+    'Channel 7-Dining\tx\tConnected\tx\t192.168.0.31',
+  ].join('\n');
+  const got = plain(B.parseOmada(text)).map((d) => [d.n, d.k, d.ip]);
+  assert.deepEqual(got, [
+    ['NVR', 'nvr', '192.168.0.164'],
+    ['CCTV Cashier POS', 'camera', '192.168.0.51'],
+    ['CCTV Slapping and Oven In', 'camera', '192.168.0.223'],
+    ['CCTV 2', 'camera', '192.168.0.27'],
+    ['CCTV Dining', 'camera', '192.168.0.30'],
+    ['CCTV Dining 2', 'camera', '192.168.0.31'],
+  ]);
+  assert.deepEqual(plain(B.checkDevices(got.map(([n, k, ip]) => ({ n, k, ip, mac: '' })))), []);
+});
