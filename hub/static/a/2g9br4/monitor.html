@@ -73,6 +73,12 @@
       <div class="row">
         <button id="add">+ Add device</button>
         <button id="arpbtn">Paste scan / arp -a</button>
+        <button id="omadabtn">Name CCTV from Omada</button>
+      </div>
+      <div id="omadabox" class="hide">
+        <p class="small">In Omada Cloud open this outlet's Surveillance device list (the NVR with its Channel rows), select the whole table (Ctrl+A) and copy it (Ctrl+C), then paste it here. Each camera gets its Omada channel name ("Channel 4-POS Cashier" becomes "CCTV POS Cashier"), matched by IP address; cameras not in the list yet are added. Cameras still on their factory name (like "VIGI C340 2.20_18BB") get their channel number ("CCTV 2").</p>
+        <textarea id="omadatext" placeholder="Paste the Omada device list here (Ctrl+V)"></textarea>
+        <div class="row"><button id="omadaapply">Apply names</button> <span class="small ok" id="omadamsg"></span></div>
       </div>
       <div id="arpbox" class="hide">
         <p class="small">On the POS, double-click <a href="scan.cmd" download="scan.cmd">scan.cmd</a> (no admin needed). It finds every device on the network, asks CCTV for their names and copies the list. Paste it here with Ctrl+V. The output of <code>arp -a</code> or an Omada client list (IP and MAC) works too.</p>
@@ -176,6 +182,7 @@
       $('who').textContent = (o.code ? o.code + ' ' : '') + o.name.replace(/^US Pizza\s+/, '') + ' · Windows POS';
       setApp(B.currentApp(r[0]));
       $('devs').innerHTML = '';
+      omadaByIp = {}; $('omadatext').value = ''; $('omadamsg').textContent = '';
       (lanAll[o.code] || []).forEach(addRow);
       $('loadmsg').textContent = 'Filled in with what this outlet has now. Change anything, then download.';
       $('form').classList.remove('hide');
@@ -252,13 +259,61 @@
     var n = 0;
     [].forEach.call($('picks').querySelectorAll('input:checked'), function (cb) {
       var e = scanned[+cb.dataset.i];
-      var name = e.kind === 'router' ? 'Router' : '';
-      addRow({ n: name, k: e.kind, ip: e.ip, mac: e.mac }); n++;
+      var om = omadaByIp[e.ip];
+      var name = om ? om.n : e.kind === 'router' ? 'Router' : '';
+      addRow({ n: name, k: om ? om.k : e.kind, ip: e.ip, mac: e.mac }); n++;
     });
     showPicks();
     $('arpmsg').textContent = n ? n + ' added above: type a name for each (and check the type).' : 'Tick the devices to add first.';
     refresh();
   });
+
+  // Omada device list -> CCTV / NVR names (by IP; new cameras added)
+  var omadaByIp = {};
+  $('omadabtn').addEventListener('click', function () { $('omadabox').classList.toggle('hide'); $('omadatext').focus(); });
+  function applyOmada() {
+    var text = $('omadatext').value;
+    var list = B.parseOmada(text);
+    if (!list.length) { $('omadamsg').textContent = text.trim() ? 'No NVR or "Channel n-…" rows with an IP found in that text.' : ''; return; }
+    var trs = [].slice.call($('devs').children);
+    var f = function (tr, k) { return tr.querySelector('[data-f=' + k + ']'); };
+    var renamed = 0, added = 0, moved = 0, same = 0, inList = {};
+    list.forEach(function (d) {
+      omadaByIp[d.ip] = d;
+      inList[d.ip] = true;
+      var tr = trs.filter(function (t) { return f(t, 'ip').value.trim() === d.ip; })[0];
+      if (!tr) {
+        // same name at an IP Omada doesn't list = the same camera after an IP change
+        tr = trs.filter(function (t) { var ip = f(t, 'ip').value.trim(); return f(t, 'n').value.trim().toLowerCase() === d.n.toLowerCase() && !list.some(function (x) { return x.ip === ip; }); })[0];
+        if (tr) { f(tr, 'ip').value = d.ip; moved++; tr.dataset.moved = 1; }
+      }
+      if (tr) {
+        if (tr.dataset.moved) delete tr.dataset.moved;
+        else if (f(tr, 'n').value.trim() === d.n && f(tr, 'k').value === d.k) same++; else renamed++;
+        f(tr, 'n').value = d.n;
+        f(tr, 'k').value = d.k;
+        if (d.mac && !f(tr, 'mac').value.trim()) f(tr, 'mac').value = d.mac;
+      } else { addRow({ n: d.n, k: d.k, ip: d.ip, mac: d.mac }); added++; }
+    });
+    // another row already using one of the Omada names: give it a number so names stay unique
+    var taken = {};
+    list.forEach(function (d) { taken[d.n.toLowerCase()] = d.ip; });
+    [].forEach.call($('devs').children, function (tr) {
+      var n = f(tr, 'n').value.trim(), ip = f(tr, 'ip').value.trim();
+      if (taken[n.toLowerCase()] && taken[n.toLowerCase()] !== ip) f(tr, 'n').value = (n.slice(0, 33) + ' (old)').trim();
+    });
+    var left = [].filter.call($('devs').children, function (tr) { var k = f(tr, 'k').value; return (k === 'camera' || k === 'nvr') && !inList[f(tr, 'ip').value.trim()]; }).length;
+    var parts = [list.length + ' from Omada'];
+    if (renamed) parts.push(renamed + ' renamed');
+    if (moved) parts.push(moved + ' with a new IP');
+    if (added) parts.push(added + ' added');
+    if (same) parts.push(same + ' already right');
+    $('omadamsg').textContent = parts.join(', ') + '.' + (left ? ' ' + left + ' CCTV/NVR row' + (left > 1 ? 's are' : ' is') + ' not in the Omada list: check and remove if gone.' : '');
+    refresh();
+  }
+  // a paste applies straight away; the button re-applies after editing the text
+  $('omadatext').addEventListener('paste', function () { setTimeout(applyOmada, 0); });
+  $('omadaapply').addEventListener('click', applyOmada);
   $('copycsv').addEventListener('click', function () {
     navigator.clipboard.writeText($('csv').value).then(function () { $('copied').textContent = 'Copied'; setTimeout(function () { $('copied').textContent = ''; }, 2000); });
   });
