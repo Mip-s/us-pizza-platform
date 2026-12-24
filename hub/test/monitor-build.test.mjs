@@ -157,3 +157,12 @@ test('Omada device list -> CCTV names by channel (factory names -> channel numbe
   ]);
   assert.deepEqual(plain(B.checkDevices(got.map(([n, k, ip]) => ({ n, k, ip, mac: '' })))), []);
 });
+
+test('saved Omada lists (omada.json) give valid, unique names for each outlet', () => {
+  const saved = JSON.parse(read(path.join(page, 'omada.json')));
+  Object.keys(saved).filter((c) => c !== '_about').forEach((code) => {
+    const list = plain(B.parseOmada(saved[code].map((r) => r.join('\t')).join('\n')));
+    assert.equal(list.length, saved[code].length, code);
+    assert.deepEqual(plain(B.checkDevices(list)), [], code);
+  });
+});
