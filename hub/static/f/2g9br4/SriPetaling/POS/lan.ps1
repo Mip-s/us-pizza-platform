@@ -9,6 +9,19 @@ $log = Join-Path $dir 'lan-learned.csv'
 $devs = @(
   @{ n='KDS-1'; k='kds'; ip='192.168.101.229'; mac='C8-FB-54-01-6E-C4' }
   @{ n='KDS-2'; k='kds'; ip='192.168.101.231'; mac='C8-FB-54-01-6E-92' }
+  @{ n='NVR'; k='nvr'; ip='192.168.50.111'; mac='' }
+  @{ n='CCTV Slapping and Topping'; k='camera'; ip='192.168.50.2'; mac='EC-B9-31-36-A7-9E' }
+  @{ n='CCTV Sink'; k='camera'; ip='192.168.50.3'; mac='EC-B9-31-C5-D9-A6' }
+  @{ n='CCTV Oven Out and Packaging'; k='camera'; ip='192.168.50.4'; mac='8C-86-DD-2C-FC-91' }
+  @{ n='CCTV Cashier POS'; k='camera'; ip='192.168.50.5'; mac='EC-B9-31-C5-D6-6B' }
+  @{ n='CCTV Fridge'; k='camera'; ip='192.168.50.6'; mac='EC-B9-31-C5-DB-9C' }
+  @{ n='CCTV Topping and Oven In'; k='camera'; ip='192.168.50.7'; mac='EC-B9-31-C5-DB-47' }
+  @{ n='CCTV Break Room'; k='camera'; ip='192.168.50.8'; mac='EC-B9-31-37-13-5E' }
+  @{ n='CCTV Toilet Hallway'; k='camera'; ip='192.168.50.9'; mac='EC-B9-31-37-19-B2' }
+  @{ n='CCTV Entrance'; k='camera'; ip='192.168.50.10'; mac='EC-B9-31-37-18-6E' }
+  @{ n='CCTV Dining'; k='camera'; ip='192.168.50.11'; mac='EC-B9-31-C5-DB-9A' }
+  @{ n='CCTV Fridges 2'; k='camera'; ip='192.168.50.12'; mac='EC-B9-31-C5-DB-A3' }
+  @{ n='CCTV SOK'; k='camera'; ip='192.168.50.112'; mac='EC-B9-31-C5-DB-3D' }
 )
 $learned = @{}
 if (Test-Path $store) {
