@@ -76,7 +76,7 @@
         <button id="omadabtn">Name CCTV from Omada</button>
       </div>
       <div id="omadabox" class="hide">
-        <p class="small">In Omada Cloud open this outlet's Surveillance device list (the NVR with its Channel rows), select the whole table (Ctrl+A) and copy it (Ctrl+C), then paste it here. Each camera gets its Omada channel name ("Channel 4-POS Cashier" becomes "CCTV POS Cashier"), matched by IP address; cameras not in the list yet are added. Cameras still on their factory name (like "VIGI C340 2.20_18BB") get their channel number ("CCTV 2").</p>
+        <p class="small">Outlets whose Omada device list Claude has (from your screenshots) are named straight away. For another outlet: send Claude a screenshot of its Omada Surveillance device list, or open it in Omada Cloud, select the table (Ctrl+A), copy it (Ctrl+C) and paste it here. Each camera gets its Omada channel name ("Channel 4-POS Cashier" becomes "CCTV POS Cashier"), matched by IP address; cameras not in the list yet are added. Cameras still on their factory name (like "VIGI C340 2.20_18BB") get their channel number ("CCTV 2").</p>
         <textarea id="omadatext" placeholder="Paste the Omada device list here (Ctrl+V)"></textarea>
         <div class="row"><button id="omadaapply">Apply names</button> <span class="small ok" id="omadamsg"></span></div>
       </div>
@@ -112,6 +112,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var KIND_NAMES = { nvr: 'NVR', camera: 'CCTV camera', kds: 'KDS screen', kiosk: 'Kiosk (SOK)', printer: 'Printer', card_reader: 'Card reader',
     speaker: 'Speaker', router: 'Router', switch: 'Switch', ap: 'Wi-Fi access point', display: 'TV / display', other: 'Other' };
+  var omadaSaved = {}, omadaByIp = {};
   var outlets = [], lanAll = {}, prefixes = {}, template = '', cur = null; // cur = { o, conf, install }
   var q = new URLSearchParams(location.search);
 
@@ -182,7 +183,9 @@
       $('who').textContent = (o.code ? o.code + ' ' : '') + o.name.replace(/^US Pizza\s+/, '') + ' · Windows POS';
       setApp(B.currentApp(r[0]));
       $('devs').innerHTML = '';
-      omadaByIp = {}; $('omadatext').value = ''; $('omadamsg').textContent = '';
+      omadaByIp = {}; $('omadatext').value = ''; $('omadamsg').textContent = ''; $('omadabox').classList.add('hide');
+      savedOmada(o).forEach(function (d) { omadaByIp[d.ip] = d; });
+      $('omadabtn').textContent = 'Name CCTV from Omada' + (omadaByIp && Object.keys(omadaByIp).length ? ' (' + Object.keys(omadaByIp).length + ' saved)' : '');
       (lanAll[o.code] || []).forEach(addRow);
       $('loadmsg').textContent = 'Filled in with what this outlet has now. Change anything, then download.';
       $('form').classList.remove('hide');
@@ -191,7 +194,8 @@
     }).catch(function (e) { $('loadmsg').textContent = 'Could not load this outlet (' + e.message + ').'; });
   }
 
-  Promise.all([get('flows.json'), get('lan.json'), get('lan-template.ps1')]).then(function (r) {
+  Promise.all([get('flows.json'), get('lan.json'), get('lan-template.ps1'), get('omada.json').catch(function () { return '{}'; })]).then(function (r) {
+    omadaSaved = JSON.parse(r[3]);
     outlets = JSON.parse(r[0]).filter(function (o) { return o.devices.POS && o.devices.POS.windows; });
     lanAll = JSON.parse(r[1]);
     prefixes = B.prefixKinds(lanAll);
@@ -237,6 +241,8 @@
     rows().forEach(function (d) { have[d.ip] = 1; if (d.mac) have[d.mac] = 1; });
     scanned = B.parseArp($('arptext').value).map(function (e) {
       var g = B.suggest(e, prefixes);
+      var om = omadaByIp[e.ip];
+      if (om) g = { kind: om.k, why: 'Omada: ' + om.omada };
       return { ip: e.ip, mac: e.mac, info: e.info, kind: g.kind, why: g.why, have: !!(have[e.ip] || have[e.mac]) };
     });
     var tb = $('picks'); tb.innerHTML = '';
@@ -269,12 +275,20 @@
   });
 
   // Omada device list -> CCTV / NVR names (by IP; new cameras added)
-  var omadaByIp = {};
-  $('omadabtn').addEventListener('click', function () { $('omadabox').classList.toggle('hide'); $('omadatext').focus(); });
-  function applyOmada() {
-    var text = $('omadatext').value;
-    var list = B.parseOmada(text);
-    if (!list.length) { $('omadamsg').textContent = text.trim() ? 'No NVR or "Channel n-…" rows with an IP found in that text.' : ''; return; }
+  // saved list (from mip's Omada screenshots) -> applied straight away; otherwise the paste box
+  $('omadabtn').addEventListener('click', function () {
+    var list = savedOmada(cur && cur.o);
+    $('omadabox').classList.remove('hide');
+    if (list.length) applyOmada(list);
+    else { $('omadamsg').textContent = 'No Omada list saved for this outlet yet: send Claude a screenshot of its Omada device list, or paste the copied list here.'; $('omadatext').focus(); }
+  });
+  function savedOmada(o) {
+    var rows = o && omadaSaved[o.code];
+    return rows ? B.parseOmada(rows.map(function (r) { return r.join('\t'); }).join('\n')) : [];
+  }
+  function applyOmada(text) {
+    var list = typeof text === 'string' ? B.parseOmada(text) : text;
+    if (!list.length) { $('omadamsg').textContent = typeof text === 'string' && text.trim() ? 'No NVR or "Channel n-…" rows with an IP found in that text.' : ''; return; }
     var trs = [].slice.call($('devs').children);
     var f = function (tr, k) { return tr.querySelector('[data-f=' + k + ']'); };
     var renamed = 0, added = 0, moved = 0, same = 0, inList = {};
@@ -312,8 +326,8 @@
     refresh();
   }
   // a paste applies straight away; the button re-applies after editing the text
-  $('omadatext').addEventListener('paste', function () { setTimeout(applyOmada, 0); });
-  $('omadaapply').addEventListener('click', applyOmada);
+  $('omadatext').addEventListener('paste', function () { setTimeout(function () { applyOmada($('omadatext').value); }, 0); });
+  $('omadaapply').addEventListener('click', function () { applyOmada($('omadatext').value); });
   $('copycsv').addEventListener('click', function () {
     navigator.clipboard.writeText($('csv').value).then(function () { $('copied').textContent = 'Copied'; setTimeout(function () { $('copied').textContent = ''; }, 2000); });
   });
