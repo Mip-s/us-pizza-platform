@@ -134,6 +134,19 @@ outlet_code,device,kind,ip,note,mac
 002,NVR,nvr,192.168.0.240,Jalan Ampang NVR,EC-B9-31-63-AE-28
 028,KDS-1,kds,192.168.101.229,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-C4
 028,KDS-2,kds,192.168.101.231,iMin KDS (arp 27/11; IP not fixed yet),C8-FB-54-01-6E-92
+028,NVR,nvr,192.168.50.111,Omada NVR (24/12),
+028,CCTV Slapping and Topping,camera,192.168.50.2,as installed from monitor page 23/12,EC-B9-31-36-A7-9E
+028,CCTV Sink,camera,192.168.50.3,as installed from monitor page 23/12,EC-B9-31-C5-D9-A6
+028,CCTV Oven Out and Packaging,camera,192.168.50.4,as installed from monitor page 23/12,8C-86-DD-2C-FC-91
+028,CCTV Cashier POS,camera,192.168.50.5,as installed from monitor page 23/12,EC-B9-31-C5-D6-6B
+028,CCTV Fridge,camera,192.168.50.6,as installed from monitor page 23/12,EC-B9-31-C5-DB-9C
+028,CCTV Topping and Oven In,camera,192.168.50.7,as installed from monitor page 23/12,EC-B9-31-C5-DB-47
+028,CCTV Break Room,camera,192.168.50.8,as installed from monitor page 23/12,EC-B9-31-37-13-5E
+028,CCTV Toilet Hallway,camera,192.168.50.9,as installed from monitor page 23/12,EC-B9-31-37-19-B2
+028,CCTV Entrance,camera,192.168.50.10,as installed from monitor page 23/12,EC-B9-31-37-18-6E
+028,CCTV Dining,camera,192.168.50.11,as installed from monitor page 23/12,EC-B9-31-C5-DB-9A
+028,CCTV Fridges 2,camera,192.168.50.12,as installed from monitor page 23/12,EC-B9-31-C5-DB-A3
+028,CCTV SOK,camera,192.168.50.112,as installed from monitor page 23/12,EC-B9-31-C5-DB-3D
 004,KDS-1,kds,192.168.0.100,iMin KDS 01-6F (arp 1/12),C8-FB-54-01-6F-41
 004,KDS-2,kds,192.168.0.101,iMin KDS 02-BE (arp 1/12),C8-FB-54-02-BE-3C
 030,KDS-1,kds,192.168.50.105,iMin KDS (new router 192.168.50.x 15/12; arp 17/12; IP not fixed yet),C8-FB-54-00-05-AE
